@@ -6,17 +6,21 @@ const userSchema = new Schema<UserDocument>(
   {
     firstName: {
       type: String,
-      required: [true, "your name is required"],
+      required: true,
+      trim: true,
     },
     lastName: {
       type: String,
-      required: [true, "your lastname is required"],
+      required: true,
+      trim: true,
     },
     email: {
       type: String,
-      required: [true, "your email is required"],
+      required: true,
       unique: true,
-      validate: [validator.isEmail, "please provide a valid email address"],
+      lowercase: true,
+      trim: true,
+      validate: [validator.isEmail, "Please provide a valid email"],
     },
     profileImage: {
       type: String,
@@ -29,13 +33,9 @@ const userSchema = new Schema<UserDocument>(
     },
     password: {
       type: String,
-      required: [true, "password is required"],
+      required: true,
       minlength: 8,
       select: false,
-    },
-    passwordConfirm: {
-      type: String,
-      required: [true, "please confirm your password"],
     },
     passwordChangedAt: Date,
     passwordResetToken: String,

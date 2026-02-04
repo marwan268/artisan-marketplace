@@ -1,28 +1,65 @@
 import { type Request, type Response } from "express";
 import { User } from "../models/user.model.ts";
 import type { SignUpInput } from "../validators/auth.validator.ts";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+
+const generateToken = (id: string) => {
+  return jwt.sign({ id }, process.env.JWT_SECRET!, {
+    expiresIn: (process.env.JWT_EXPIRES_IN || "7d") as any, // Type assertion
+  });
+};
 
 export const signup = async (
   req: Request<{}, {}, SignUpInput>,
   res: Response,
 ) => {
   try {
-    const isAdded = await User.findOne({ email: req.body.email });
+    const { firstName, lastName, email, password } = req.body;
 
-    if (isAdded) {
-      return res.status(403).json({
+    // Check if user already exists
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      return res.status(409).json({
         status: "failed",
-        message: "This Email already Added!",
+        message: "User with this email already exists",
       });
     }
 
-    const user = await User.create(req.body);
+    // Hash the password
+    const hashedPassword = await bcrypt.hash(password, 12);
+
+    // Create user (passwordConfirm is already validated but not saved)
+    const user = await User.create({
+      firstName,
+      lastName,
+      email,
+      password: hashedPassword,
+    });
+
+    // Generate token
+    const token = generateToken(user._id.toString());
+
+    const userResponse = {
+      id: user._id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      role: user.role,
+      createdAt: user.createdAt,
+    };
 
     res.status(201).json({
-      id: user._id,
-      email: user.email,
+      status: "success",
+      message: "User registered successfully",
+      token,
+      data: {
+        user: userResponse,
+      },
     });
-  } catch (err) {
+  } catch (error) {
+    console.error("Signup error:", error);
+
     res.status(500).json({ message: "Signup failed" });
   }
 };
