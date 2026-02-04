@@ -1,0 +1,40 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/*.local
+frontend/.env            
+frontend/.env.local      
+frontend/.vite/ 
+frontend/coverage/       
+frontend/.env.*.local    
+
+# Backend
+backend/node_modules/
+backend/build/
+backend/dist/
+backend/.env
+backend/.env.local
+backend/logs/
+backend/.env.*.local
+backend/*.log
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

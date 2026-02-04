@@ -1,13 +1,12 @@
 import './App.css'
+import HomePage from './pages/public/HomePage'
 
 function App() {
 
   return (
-    <div className='bg-amber-300 h-screen'>
-      hello
-    </div>
-      
-   
+    <>
+      <HomePage />
+    </>
   )
 }
 
