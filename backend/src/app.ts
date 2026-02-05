@@ -13,7 +13,6 @@ if (process.env.NODE_ENV === "development") {
 
 // MIDDLEWARE
 app.use(express.json());
-
 // Routes
 app.use("/api/auth", userRouter);
 

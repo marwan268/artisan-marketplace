@@ -4,11 +4,14 @@ export interface UserDocument extends Document {
   firstName: string;
   lastName: string;
   email: string;
-  profileImage: string;
+  profileImage?: string;
   role: "user" | "artisan" | "admin";
 
   password: string;
-  passwordConfirm?: string;
+
+  isVerified: boolean;
+  emailVerificationToken?: string;
+  emailVerificationExpires?: Date;
 
   passwordChangedAt?: Date;
   passwordResetToken?: string;
@@ -16,4 +19,7 @@ export interface UserDocument extends Document {
 
   createdAt?: Date;
   updatedAt?: Date;
+
+  // Methods
+  createEmailVerificationToken(): Promise<string>;
 }

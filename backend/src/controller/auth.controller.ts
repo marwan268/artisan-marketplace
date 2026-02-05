@@ -3,6 +3,7 @@ import { User } from "../models/user.model.ts";
 import type { SignUpInput } from "../validators/auth.validator.ts";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { sendVerificationEmail } from "../utils/email.utils.ts";
 
 const generateToken = (id: string) => {
   return jwt.sign({ id }, process.env.JWT_SECRET!, {
@@ -35,10 +36,17 @@ export const signup = async (
       lastName,
       email,
       password: hashedPassword,
+      isVerified: false,
     });
 
     // Generate token
     const token = generateToken(user._id.toString());
+
+    //
+    const verificationToken = await user.createEmailVerificationToken();
+
+    // // Send verification email
+    await sendVerificationEmail(email, verificationToken);
 
     const userResponse = {
       id: user._id,
@@ -46,12 +54,14 @@ export const signup = async (
       lastName: user.lastName,
       email: user.email,
       role: user.role,
+      isVerified: user.isVerified,
       createdAt: user.createdAt,
     };
 
     res.status(201).json({
       status: "success",
-      message: "User registered successfully",
+      message:
+        "User registered successfully! Please check your email to verify your account.",
       token,
       data: {
         user: userResponse,
