@@ -1,7 +1,7 @@
 import express, { type Application } from "express";
 import morgan from "morgan";
 import dotenv from "dotenv";
-import userRouter from "./routes/user.routes.ts";
+import authRouter from "./routes/auth.routes.ts";
 
 dotenv.config();
 
@@ -14,6 +14,6 @@ if (process.env.NODE_ENV === "development") {
 // MIDDLEWARE
 app.use(express.json());
 // Routes
-app.use("/api/auth", userRouter);
+app.use("/api/auth", authRouter);
 
 export default app;

@@ -1,4 +1,4 @@
-import z, { type ZodType } from "zod";
+import z, { ZodError, type ZodType } from "zod";
 import { type Request, type Response, type NextFunction } from "express";
 
 export const validate =
@@ -24,3 +24,40 @@ export const validate =
     req.body = result.data; // sanitized + validated
     next();
   };
+
+// export const validate =
+//   (schema: ZodType) =>
+//   async (req: Request, res: Response, next: NextFunction) => {
+//     try {
+//       // Validate request body against schema
+//       // const validatedData = await schema.parseAsync(req.body);
+//       const validatedData = schema.safeParse(req.body);
+
+//       console.log(validatedData);
+
+//       // Replace body with validated data
+//       req.body = validatedData;
+
+//       next();
+//     } catch (error) {
+//       if (error instanceof ZodError) {
+//         // Format Zod errors
+//         const errors = error?.issues.map((err) => ({
+//           field: err.path.join("."),
+//           message: err.message,
+//         }));
+
+//         return res.status(400).json({
+//           status: "error",
+//           message: "Validation failed",
+//           errors,
+//         });
+//       }
+
+//       // Handle other errors
+//       return res.status(500).json({
+//         status: "error",
+//         message: "Internal server error",
+//       });
+//     }
+//   };

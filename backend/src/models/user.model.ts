@@ -64,7 +64,7 @@ userSchema.methods.createEmailVerificationToken =
       .update(verificationToken)
       .digest("hex");
 
-    // expiration (24h)
+    // expiration in 24
     this.emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
     await this.save({ validateBeforeSave: false });

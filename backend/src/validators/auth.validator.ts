@@ -33,23 +33,27 @@ export const signUpSchema = z
     path: ["passwordConfirm"],
   });
 
+export const resendVerificationSchema = z.object({
+  email: z
+    .string({ message: "Email is required" })
+    .email("Please provide a valid email address")
+    .max(100, "Email is too long"),
+});
+
+// Login Schema
+export const loginSchema = z.object({
+  email: z
+    .string({ message: "Email is required" })
+    .email("Please provide a valid email address")
+    .trim()
+    .toLowerCase(),
+
+  password: z
+    .string({ message: "Password is required" })
+    .min(1, "Password is required"),
+});
+
 // Extract TypeScript type from the schema
 export type SignUpInput = z.infer<typeof signUpSchema>;
-
-//v1: signupSchema
-// export const signUpSchema = z
-//   .object({
-//     firstName: z
-//       .string("your name is required")
-//       .min(1, "your name is required"),
-//     lastName: z
-//       .string("your name is required")
-//       .min(1, "your lastname is required"),
-//     email: z.email("please provide a valid email address"),
-//     password: z.string().min(8, "password must be at least 8 characters"),
-//     passwordConfirm: z.string().min(1, "please confirm your password"),
-//   })
-//   .refine((data) => data.password === data.passwordConfirm, {
-//     message: "password and passwordConfirm are not the same",
-//     path: ["passwordConfirm"],
-//   });
+export type LoginInput = z.infer<typeof loginSchema>;
+export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>;
