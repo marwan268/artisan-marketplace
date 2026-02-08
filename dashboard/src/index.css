@@ -46,7 +46,11 @@
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
+  /* Artisan dashboard - warm beige/brown palette */
+  --artisan-sidebar: oklch(0.97 0.02 75);
+  --artisan-sidebar-active: oklch(0.35 0.08 55);
+  --artisan-background: oklch(0.985 0.01 85);
+  --background: oklch(0.99 0.005 85);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
