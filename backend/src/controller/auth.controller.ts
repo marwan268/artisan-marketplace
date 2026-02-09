@@ -7,7 +7,10 @@ import type {
 } from "../validators/auth.validator.ts";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
-import { sendVerificationEmail } from "../utils/email.utils.ts";
+import {
+  sendPasswordResetEmail,
+  sendVerificationEmail,
+} from "../utils/email.utils.ts";
 import { generateToken } from "../utils/jwt.utils.ts";
 
 export const signup = async (
@@ -235,6 +238,209 @@ export const login = async (
     res.status(500).json({
       status: "error",
       message: "Login failed. Please try again later.",
+    });
+  }
+};
+
+// 1. Request Password Reset
+export const forgotPassword = async (
+  req: Request<{}, {}, { email: string }>,
+  res: Response,
+) => {
+  try {
+    const { email } = req.body;
+
+    // 1) Find user by email
+    const user = await User.findOne({ email });
+
+    // Don't reveal if user doesn't exist (security best practice)
+    if (!user) {
+      return res.status(200).json({
+        status: "success",
+        message: "If an account exists, a password reset link has been sent.",
+      });
+    }
+
+    // 2) Generate password reset token
+    const resetToken = await user.createPasswordResetToken();
+
+    // 3) Create reset URL
+    const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
+
+    // 4) Send email
+    try {
+      await sendPasswordResetEmail(email, resetToken);
+
+      res.status(200).json({
+        status: "success",
+        message: "Password reset link sent to your email",
+      });
+    } catch (emailError) {
+      // If email fails, clear the reset token
+      user.passwordResetToken = undefined as any;
+      user.passwordResetExpires = undefined as any;
+      await user.save({ validateBeforeSave: false });
+
+      return res.status(500).json({
+        status: "error",
+        message: "Error sending email. Please try again later.",
+      });
+    }
+  } catch (error) {
+    console.error("Forgot password error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "An error occurred",
+    });
+  }
+};
+
+// 2. Reset Password (with token)
+export const resetPassword = async (
+  req: Request<
+    { token: string },
+    {},
+    { password: string; passwordConfirm: string }
+  >,
+  res: Response,
+) => {
+  try {
+    const { token } = req.params;
+    const { password, passwordConfirm } = req.body;
+
+    // 1) Validate passwords match
+    if (password !== passwordConfirm) {
+      return res.status(400).json({
+        status: "failed",
+        message: "Passwords do not match",
+      });
+    }
+
+    // 2) Hash the token from the URL
+    const hashedToken = crypto.createHash("sha256").update(token).digest("hex");
+
+    // 3) Find user by token and check expiration
+    const user = await User.findOne({
+      passwordResetToken: hashedToken,
+      passwordResetExpires: { $gt: new Date() }, // Check if not expired
+    });
+
+    if (!user) {
+      return res.status(400).json({
+        status: "failed",
+        message: "Invalid or expired reset token",
+      });
+    }
+
+    // 4) Update password and clear reset token
+    user.password = await bcrypt.hash(password, 12);
+    user.passwordResetToken = undefined as any;
+    user.passwordResetExpires = undefined as any;
+    user.passwordChangedAt = new Date(Date.now() - 1000); // Track password change
+
+    await user.save();
+
+    // 5) Generate new JWT token (user can login immediately)
+    const authToken = generateToken(user._id.toString());
+
+    res.status(200).json({
+      status: "success",
+      message: "Password reset successful",
+      token: authToken,
+      data: {
+        user: {
+          id: user._id,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email,
+        },
+      },
+    });
+  } catch (error) {
+    console.error("Reset password error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "An error occurred",
+    });
+  }
+};
+
+interface AuthRequest extends Request {
+  user?: any;
+}
+
+// 3. Update Password (for logged-in users)
+export const updatePassword = async (
+  req: Request<
+    {},
+    {},
+    { currentPassword: string; newPassword: string; newPasswordConfirm: string }
+  >,
+  res: Response,
+) => {
+  try {
+    const { currentPassword, newPassword, newPasswordConfirm } = req.body;
+
+    // Type assertion for req.user
+    const userId = (req as any).user?.id || (req as any).user?._id;
+
+    // 1) Get user from request (protected route)
+    const user = await User.findById(userId).select("+password");
+
+    if (!user) {
+      return res.status(401).json({
+        status: "failed",
+        message: "User not found",
+      });
+    }
+
+    // 2) Check if current password is correct
+    const isPasswordCorrect = await bcrypt.compare(
+      currentPassword,
+      user.password,
+    );
+
+    if (!isPasswordCorrect) {
+      return res.status(401).json({
+        status: "failed",
+        message: "Current password is incorrect",
+      });
+    }
+
+    // 3) Check if new passwords match
+    if (newPassword !== newPasswordConfirm) {
+      return res.status(400).json({
+        status: "failed",
+        message: "New passwords do not match",
+      });
+    }
+
+    // 4) Update password
+    user.password = await bcrypt.hash(newPassword, 12);
+    user.passwordChangedAt = new Date(Date.now() - 1000);
+    await user.save();
+
+    // 5) Generate new token
+    const token = generateToken(user._id.toString());
+
+    res.status(200).json({
+      status: "success",
+      message: "Password updated successfully",
+      token,
+      data: {
+        user: {
+          id: user._id,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email,
+        },
+      },
+    });
+  } catch (error) {
+    console.error("Update password error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "An error occurred",
     });
   }
 };

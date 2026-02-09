@@ -20,6 +20,9 @@ export interface UserDocument extends Document {
   createdAt?: Date;
   updatedAt?: Date;
 
-  // Methods
+  // Instance methods
   createEmailVerificationToken(): Promise<string>;
+  createPasswordResetToken(): Promise<string>;
+  comparePassword(candidatePassword: string): Promise<boolean>;
+  changedPasswordAfter(JWTTimestamp: number): boolean;
 }
