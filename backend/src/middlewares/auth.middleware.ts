@@ -78,3 +78,18 @@ export const requireVerified = (
   }
   next();
 };
+
+// middlewares/auth.middleware.ts (add this function)
+export const requireAdmin = (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+) => {
+  if (!req.user || req.user.role !== "admin") {
+    return res.status(403).json({
+      status: "failed",
+      message: "Access denied. Admin privileges required.",
+    });
+  }
+  next();
+};

@@ -1,4 +1,5 @@
-import { Document } from "mongoose";
+import { Document, Types } from "mongoose";
+import type { ProductDocument } from "./product.model.ts";
 
 export interface UserDocument extends Document {
   firstName: string;
@@ -16,6 +17,8 @@ export interface UserDocument extends Document {
   passwordChangedAt?: Date;
   passwordResetToken?: string;
   passwordResetExpires?: Date;
+
+  products: Types.ObjectId[] | ProductDocument[];
 
   createdAt?: Date;
   updatedAt?: Date;
