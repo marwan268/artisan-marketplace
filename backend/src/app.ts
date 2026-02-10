@@ -6,6 +6,7 @@ import productRoutes from "./routes/product.routes.ts";
 import categoryRoutes from "./routes/category.routes.ts";
 import orderRoutes from "./routes/order.routes.ts";
 import reviewRoutes from "./routes/review.routes.ts";
+import userRoutes from "./routes/user.routes.ts";
 
 dotenv.config();
 
@@ -19,6 +20,7 @@ if (process.env.NODE_ENV === "development") {
 app.use(express.json());
 
 // Routes
+app.use("/api/users", userRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/categories", categoryRoutes);
