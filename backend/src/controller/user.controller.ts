@@ -196,9 +196,11 @@ export const deleteUser = async (
 export const getCurrentUser = async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user?._id;
+    console.log(userId);
+    
 
     const user = await User.findById(userId).select("+role");
-
+    
     if (!user) {
       return res.status(404).json({
         status: "failed",
