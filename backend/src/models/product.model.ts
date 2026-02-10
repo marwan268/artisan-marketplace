@@ -73,13 +73,7 @@ const productSchema = new Schema<ProductDocument>(
       {
         type: Schema.Types.ObjectId,
         ref: "Category",
-        required: [true, "Product must belong to at least one category"],
-        validate: {
-          validator: function (categories: Types.ObjectId[]) {
-            return categories.length > 0;
-          },
-          message: "Product must belong to at least one category",
-        },
+        required: true,
       },
     ],
     seller: {
