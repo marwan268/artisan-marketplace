@@ -93,3 +93,17 @@ export const requireAdmin = (
   }
   next();
 };
+
+export const requireArtisanOrAdmin = (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+) => {
+  if (!req.user || req.user.role !== "admin" || req.user.role !== "artisan") {
+    return res.status(403).json({
+      status: "failed",
+      message: "Access denied. Admin or Artisan privileges required.",
+    });
+  }
+  next();
+};

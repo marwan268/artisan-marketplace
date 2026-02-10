@@ -2,6 +2,7 @@
 import { model, Schema, Document, Types } from "mongoose";
 import type { CategoryDocument } from "./category.model.ts";
 import type { UserDocument } from "./user.types.ts";
+import type { ReviewDocument } from "./review.model.ts";
 
 export interface ProductDocument extends Document {
   _id: Types.ObjectId;
@@ -12,6 +13,7 @@ export interface ProductDocument extends Document {
   images: string[];
   categories: Types.ObjectId[] | CategoryDocument[];
   seller: Types.ObjectId | UserDocument;
+  reviews: Types.ObjectId[] | ReviewDocument[];
   weight?: number;
   dimensions?: {
     length?: number;
@@ -114,6 +116,12 @@ const productSchema = new Schema<ProductDocument>(
       type: Number,
       default: 0,
     },
+    reviews: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: "Review",
+      },
+    ],
   },
   {
     timestamps: true,
@@ -143,6 +151,13 @@ const productSchema = new Schema<ProductDocument>(
 // Virtuals
 productSchema.virtual("inStock").get(function () {
   return this.quantity > 0;
+});
+
+productSchema.virtual("productReviews", {
+  ref: "Review",
+  localField: "_id",
+  foreignField: "product",
+  options: { sort: { createdAt: -1 } }, // Sort by newest first
 });
 
 // Indexes for better query performance
