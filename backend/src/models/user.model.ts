@@ -2,6 +2,7 @@ import { model, Schema } from "mongoose";
 import validator from "validator";
 import type { UserDocument } from "./user.types.ts";
 import crypto from "crypto";
+import bcrypt from "bcryptjs";
 
 const userSchema = new Schema<UserDocument>(
   {
@@ -47,11 +48,43 @@ const userSchema = new Schema<UserDocument>(
     passwordChangedAt: Date,
     passwordResetToken: String,
     passwordResetExpires: Date,
+    products: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: "Product",
+      },
+    ],
+    orders: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: "Order",
+      },
+    ],
+    reviews: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: "Review",
+      },
+    ],
   },
   {
     timestamps: true,
   },
 );
+
+userSchema.virtual("orderCount", {
+  ref: "Order",
+  localField: "_id",
+  foreignField: "user",
+  count: true,
+});
+
+userSchema.virtual("reviewCount", {
+  ref: "Review",
+  localField: "_id",
+  foreignField: "user",
+  count: true,
+});
 
 userSchema.methods.createEmailVerificationToken =
   async function (): Promise<string> {
@@ -70,6 +103,42 @@ userSchema.methods.createEmailVerificationToken =
     await this.save({ validateBeforeSave: false });
 
     return verificationToken;
+  };
+
+// Optionally add method to compare passwords
+userSchema.methods.comparePassword = async function (
+  candidatePassword: string,
+): Promise<boolean> {
+  return await bcrypt.compare(candidatePassword, this.password);
+};
+
+// Method to check if password changed after token was issued
+userSchema.methods.changedPasswordAfter = function (
+  JWTTimestamp: number,
+): boolean {
+  if (this.passwordChangedAt) {
+    const changedTimestamp = Math.floor(
+      this.passwordChangedAt.getTime() / 1000,
+    );
+    return JWTTimestamp < changedTimestamp;
+  }
+  return false;
+};
+
+userSchema.methods.createPasswordResetToken =
+  async function (): Promise<string> {
+    const resetToken = crypto.randomBytes(32).toString("hex");
+
+    this.passwordResetToken = crypto
+      .createHash("sha256")
+      .update(resetToken)
+      .digest("hex");
+
+    this.passwordResetExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+    await this.save({ validateBeforeSave: false });
+
+    return resetToken;
   };
 
 export const User = model("User", userSchema);

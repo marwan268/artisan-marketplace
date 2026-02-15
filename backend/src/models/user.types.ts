@@ -1,4 +1,7 @@
-import { Document } from "mongoose";
+import { Document, Types } from "mongoose";
+import type { ProductDocument } from "./product.model.ts";
+import type { OrderDocument } from "./order.model.ts";
+import type { ReviewDocument } from "./review.model.ts";
 
 export interface UserDocument extends Document {
   firstName: string;
@@ -17,9 +20,16 @@ export interface UserDocument extends Document {
   passwordResetToken?: string;
   passwordResetExpires?: Date;
 
+  products: Types.ObjectId[] | ProductDocument[];
+  orders: Types.ObjectId[] | OrderDocument[];
+  reviews: Types.ObjectId[] | ReviewDocument[];
+
   createdAt?: Date;
   updatedAt?: Date;
 
-  // Methods
+  // Instance methods
   createEmailVerificationToken(): Promise<string>;
+  createPasswordResetToken(): Promise<string>;
+  comparePassword(candidatePassword: string): Promise<boolean>;
+  changedPasswordAfter(JWTTimestamp: number): boolean;
 }

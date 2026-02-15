@@ -1,9 +1,3 @@
-Good idea 👍 a README like this saves everyone time.
-
-Here’s a **clean, professional `README.md`** you can drop straight into your project. I also added a small security note (important 👀).
-
----
-
 # Project Setup Guide
 
 This project requires environment variables to run correctly.

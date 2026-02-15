@@ -1,7 +1,12 @@
 import express, { type Application } from "express";
 import morgan from "morgan";
 import dotenv from "dotenv";
-import authRouter from "./routes/auth.routes.ts";
+import authRoutes from "./routes/auth.routes.ts";
+import productRoutes from "./routes/product.routes.ts";
+import categoryRoutes from "./routes/category.routes.ts";
+import orderRoutes from "./routes/order.routes.ts";
+import reviewRoutes from "./routes/review.routes.ts";
+import userRoutes from "./routes/user.routes.ts";
 
 dotenv.config();
 
@@ -13,7 +18,13 @@ if (process.env.NODE_ENV === "development") {
 
 // MIDDLEWARE
 app.use(express.json());
+
 // Routes
-app.use("/api/auth", authRouter);
+app.use("/api/users", userRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/products", productRoutes);
+app.use("/api/categories", categoryRoutes);
+app.use("/api/orders", orderRoutes);
+app.use("/api/reviews", reviewRoutes);
 
 export default app;
