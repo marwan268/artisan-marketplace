@@ -7,6 +7,17 @@ import type {
   UpdateProductInput,
 } from "../schemas/product.schema.ts";
 import type { QueryParams } from "../models/product.types.ts";
+import imageUploadService from "../services/imageUpload.service.ts";
+
+interface AuthRequest extends Request {
+  user?: {
+    _id: string;
+    role?: string;
+  };
+  files?:
+    | Express.Multer.File[]
+    | { [fieldname: string]: Express.Multer.File[] };
+}
 
 // Create product
 export const createProduct = async (
@@ -24,52 +35,81 @@ export const createProduct = async (
       });
     }
 
+    // Handle uploaded files
+    let imageUrls: string[] = [];
+    const files = req.files as Express.Multer.File[] | undefined;
+
+    if (files && files.length > 0) {
+      const uploadedImages = await imageUploadService.uploadImages(files);
+      imageUrls = uploadedImages.map((img) => img.url);
+      console.log("Uploaded image URLs:", imageUrls);
+    }
+
+    if (imageUrls.length === 0) {
+      return res.status(400).json({
+        status: "failed",
+        message: "At least one product image is required",
+      });
+    }
+
+    // Categories are already transformed by zod
+    const categories = req.body.categories; // This is already an array from zod transform
+    console.log("Categories from zod:", categories);
+
     // Check if categories exist
-    const categories = await Category.find({
-      _id: { $in: req.body.categories },
+    const categoriesExist = await Category.find({
+      _id: { $in: categories },
     });
 
-    if (categories.length !== req.body.categories.length) {
+    if (categoriesExist.length !== categories.length) {
       return res.status(400).json({
         status: "failed",
         message: "One or more categories not found",
       });
     }
 
-    // Build product object safely
+    // Tags are already transformed by zod
+    const tags = req.body.tags; // This is already an array from zod transform
+    console.log("Tags from zod:", tags);
+
+    // Dimensions are already parsed by zod
+    const dimensions = req.body.dimensions;
+    console.log("Dimensions from zod:", dimensions);
+
     // Prepare product data with proper typing
     const productData: any = {
       name: req.body.name,
       description: req.body.description,
-      price: req.body.price,
-      quantity: req.body.quantity,
-      images: req.body.images,
-      categories: req.body.categories,
+      price: req.body.price, // Already a number from zod transform
+      quantity: req.body.quantity, // Already a number from zod transform
+      images: imageUrls,
+      categories: categories, // Already an array
       seller: sellerId,
     };
 
+    console.log(productData);
+
+    // Add optional fields if they exist
     if (req.body.weight !== undefined) {
-      productData.weight = req.body.weight;
+      productData.weight = req.body.weight; // Already a number from zod transform
     }
 
-    if (req.body.dimensions !== undefined) {
-      // Ensure dimensions has all required properties
+    if (dimensions) {
       productData.dimensions = {
-        length: req.body.dimensions.length || 0,
-        width: req.body.dimensions.width || 0,
-        height: req.body.dimensions.height || 0,
+        length: dimensions.length || 0,
+        width: dimensions.width || 0,
+        height: dimensions.height || 0,
       };
     }
 
-    if (req.body.tags !== undefined) {
-      productData.tags = req.body.tags;
+    if (tags && tags.length > 0) {
+      productData.tags = tags; // Already an array
     }
 
-    if (req.body.isActive !== undefined) {
-      productData.isActive = req.body.isActive;
-    } else {
-      productData.isActive = true; // Default
-    }
+    // Handle isActive
+    productData.isActive = req.body.isActive; // Already a boolean from zod transform
+
+    console.log("Final product data:", productData);
 
     // Create product
     const product = await Product.create(productData);
@@ -102,7 +142,6 @@ export const createProduct = async (
     });
   }
 };
-
 // Update product
 export const updateProduct = async (
   req: Request<{ id: string }, {}, UpdateProductInput>,
@@ -130,8 +169,65 @@ export const updateProduct = async (
       });
     }
 
+    // Handle image updates
+    let updatedImages: string[] = [...product.images];
+    const files = req.files as Express.Multer.File[];
+
+    // Get existing images that should be kept
+    const existingImages = req.body.existingImages
+      ? Array.isArray(req.body.existingImages)
+        ? req.body.existingImages
+        : [req.body.existingImages]
+      : [];
+
+    if (files && files.length > 0) {
+      const uploadedImages = await imageUploadService.uploadImages(files);
+      const newImageUrls = uploadedImages.map((img) => img.url);
+      updatedImages = [...existingImages, ...newImageUrls];
+    } else {
+      updatedImages = existingImages;
+    }
+
+    // Update product data
+    const updateData: any = { ...req.body };
+
+    // Convert string values to appropriate types
+    if (updateData.price) updateData.price = Number(updateData.price);
+    if (updateData.quantity) updateData.quantity = Number(updateData.quantity);
+    if (updateData.weight) updateData.weight = Number(updateData.weight);
+
+    // Handle dimensions
+    if (updateData.dimensions) {
+      updateData.dimensions = {
+        length: Number(updateData.dimensions.length) || 0,
+        width: Number(updateData.dimensions.width) || 0,
+        height: Number(updateData.dimensions.height) || 0,
+      };
+    }
+
+    // Handle tags
+    if (updateData.tags) {
+      updateData.tags = Array.isArray(updateData.tags)
+        ? updateData.tags
+        : typeof updateData.tags === "string"
+          ? updateData.tags.split(",").map((tag: string) => tag.trim())
+          : [];
+    }
+
+    // Handle isActive
+    if (updateData.isActive !== undefined) {
+      updateData.isActive =
+        updateData.isActive === true || updateData.isActive === "true";
+    }
+
+    // Update images
+    updateData.images = updatedImages;
+
+    // Remove existingImages from update data
+    delete updateData.existingImages;
+
     // Update product
-    Object.assign(product, req.body);
+    Object.assign(product, updateData);
     await product.save();
 
     // Populate categories and seller info
@@ -162,7 +258,7 @@ export const deleteProduct = async (
 ) => {
   try {
     const { id } = req.params;
-    const sellerId = (req as any).user?._id;
+    const user = (req as any).user; // Get the full user object
 
     // Find product
     const product = await Product.findById(id);
@@ -174,20 +270,29 @@ export const deleteProduct = async (
       });
     }
 
-    // Check if user owns the product
-    if (product.seller.toString() !== sellerId?.toString()) {
+    // Check if user owns the product OR is an admin
+    const isOwner = product.seller.toString() === user._id.toString();
+    const isAdmin = user.role === "admin";
+
+    if (!isOwner && !isAdmin) {
       return res.status(403).json({
         status: "failed",
-        message: "You can only delete your own products",
+        message:
+          "You can only delete your own products (admins can delete any product)",
       });
     }
 
-    // Soft delete (set isActive to false) or hard delete
-    // Option 1: Soft delete
-    // product.isActive = false;
-    // await product.save();
+    // Delete images from Cloudinary
+    const deletePromises = product.images.map(async (imageUrl) => {
+      const publicId = imageUploadService.extractPublicIdFromUrl(imageUrl);
+      if (publicId) {
+        await imageUploadService.deleteImage(publicId);
+      }
+    });
 
-    // Option 2: Hard delete
+    await Promise.all(deletePromises);
+
+    // Delete product
     await product.deleteOne();
 
     res.status(200).json({
@@ -196,6 +301,52 @@ export const deleteProduct = async (
     });
   } catch (error) {
     console.error("Delete product error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to delete product",
+    });
+  }
+};
+
+export const deleteProductAdmin = async (
+  req: Request<{ id: string }>,
+  res: Response,
+) => {
+  try {
+    const { id } = req.params;
+    const admin = (req as any).user;
+
+    // Find product
+    const product = await Product.findById(id);
+
+    if (!product) {
+      return res.status(404).json({
+        status: "failed",
+        message: "Product not found",
+      });
+    }
+
+    // Delete images from Cloudinary
+    const deletePromises = product.images.map(async (imageUrl) => {
+      const publicId = imageUploadService.extractPublicIdFromUrl(imageUrl);
+      if (publicId) {
+        await imageUploadService.deleteImage(publicId);
+      }
+    });
+
+    await Promise.all(deletePromises);
+
+    // Delete product
+    await product.deleteOne();
+
+    console.log(`Product ${id} deleted by ADMIN ${admin._id}`);
+
+    res.status(200).json({
+      status: "success",
+      message: "Product deleted successfully by admin",
+    });
+  } catch (error) {
+    console.error("Admin delete product error:", error);
     res.status(500).json({
       status: "error",
       message: "Failed to delete product",
@@ -254,6 +405,7 @@ export const getProducts = async (
     query = query.populate([
       { path: "categories", select: "name slug" },
       { path: "seller", select: "firstName lastName" },
+      // { path: "reviews", select: "firstName lastName" },
     ]);
 
     // Execute query
