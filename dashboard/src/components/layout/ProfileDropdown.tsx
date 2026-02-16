@@ -3,15 +3,20 @@ import { Link } from "react-router-dom";
 import { ChevronDown, User, LogOut } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { useArtisan } from "@/context/ArtisanContext";
+import { useAuth } from "@/context/AuthContext";
+import { useLogout } from "@/features/authentication/useLogout";
 import { cn } from "@/lib/utils";
 
 export function ProfileDropdown() {
-  const { artisan } = useArtisan();
+  const { user } = useAuth();
+  const logout = useLogout();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  const initials = `${artisan.prenom[0] || ""}${artisan.nom[0] || ""}`.toUpperCase();
+  const firstName = user?.firstName ?? "";
+  const lastName = user?.lastName ?? "";
+  const email = user?.email ?? "";
+  const initials = `${firstName[0] || ""}${lastName[0] || ""}`.toUpperCase();
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -38,10 +43,10 @@ export function ProfileDropdown() {
         </div>
         <div className="hidden text-left sm:block">
           <p className="text-sm font-medium truncate max-w-[120px]">
-            {artisan.prenom} {artisan.nom}
+            {firstName} {lastName}
           </p>
           <p className="text-xs text-muted-foreground truncate max-w-[120px]">
-            Artisan
+            {user?.role ?? "User"}
           </p>
         </div>
         <ChevronDown
@@ -56,10 +61,10 @@ export function ProfileDropdown() {
         >
           <div className="px-3 py-2 border-b border-border">
             <p className="font-medium text-sm truncate">
-              {artisan.prenom} {artisan.nom}
+              {firstName} {lastName}
             </p>
             <p className="text-xs text-muted-foreground truncate">
-              {artisan.email}
+              {email}
             </p>
           </div>
           <Link
@@ -72,8 +77,9 @@ export function ProfileDropdown() {
             Modifier le profil
           </Link>
           <button
+            type="button"
             className="flex w-full items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
-            onClick={() => setOpen(false)}
+            onClick={() => { setOpen(false); logout(); }}
             role="menuitem"
           >
             <LogOut className="size-4" />
