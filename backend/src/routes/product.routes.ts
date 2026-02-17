@@ -7,21 +7,14 @@ import {
 import {
   createProduct,
   deleteProduct,
-  deleteProductAdmin,
   getProduct,
   getProducts,
   getProductsByCategory,
   getProductsBySeller,
   updateProduct,
 } from "../controller/product.controller.ts";
-import {
-  protect,
-  requireAdmin,
-  requireArtisanOrAdmin,
-  requireVerified,
-} from "../middlewares/auth.middleware.ts";
+import { protect, requireVerified } from "../middlewares/auth.middleware.ts";
 import { validate } from "../middlewares/validate.ts";
-import { upload } from "../config/cloudinary.config.ts";
 
 const router = express.Router();
 
@@ -35,7 +28,6 @@ router.post(
   "/",
   protect,
   requireVerified,
-  upload.array("images", 10),
   validate(createProductSchema),
   createProduct,
 );
@@ -44,27 +36,11 @@ router.patch(
   "/:id",
   protect,
   requireVerified,
-  upload.array("images", 10),
   validate(updateProductSchema),
   updateProduct,
 );
 
-router.delete(
-  "/:id",
-  protect,
-  requireVerified,
-  requireArtisanOrAdmin,
-  deleteProduct,
-);
-
-// Admin Can delete any Products
-router.delete(
-  "/admin/:id",
-  protect,
-  requireVerified,
-  requireAdmin,
-  deleteProductAdmin, // Special admin version
-);
+router.delete("/:id", protect, requireVerified, deleteProduct);
 
 // Get products by current logged-in seller
 router.get(

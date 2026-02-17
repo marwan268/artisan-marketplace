@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-// Base product schema (without images for creation with files)
-export const baseProductSchema = {
+// Product validation schema
+export const createProductSchema = z.object({
   name: z
     .string()
     .min(3, "Product name must be at least 3 characters")
@@ -16,96 +16,50 @@ export const baseProductSchema = {
 
   price: z
     .number()
-    .or(
-      z
-        .string()
-        .regex(/^\d+(\.\d{1,2})?$/)
-        .transform(Number),
-    )
-    .refine((val) => val >= 0 && val <= 1000000, {
-      message: "Price cannot be negative or exceed 1,000,000",
-    }),
+    .min(0, "Price cannot be negative")
+    .max(1000000, "Price cannot exceed 1,000,000"),
 
   quantity: z
     .number()
-    .or(z.string().regex(/^\d+$/).transform(Number))
-    .refine((val) => val >= 0 && Number.isInteger(val), {
-      message: "Quantity must be a non-negative integer",
-    }),
+    .min(0, "Quantity cannot be negative")
+    .int("Quantity must be an integer"),
 
-  categories: z
-    .string()
-    .or(z.array(z.string()))
-    .transform((val) => (Array.isArray(val) ? val : [val])),
+  images: z
+    .array(z.string().url("Invalid image URL"))
+    .min(1, "At least one image is required")
+    .max(10, "Maximum 10 images allowed"),
 
-  weight: z
-    .number()
-    .or(
-      z
-        .string()
-        .regex(/^\d+(\.\d+)?$/)
-        .transform(Number),
-    )
-    .optional(),
+  categories: z.array(z.string()).min(1, "At least one category is required"),
+
+  weight: z.number().min(0, "Weight cannot be negative").optional(),
 
   dimensions: z
     .object({
-      length: z.number().min(0).default(0).optional(),
-      width: z.number().min(0).default(0).optional(),
-      height: z.number().min(0).default(0).optional(),
+      length: z
+        .number()
+        .min(0, "Length cannot be negative")
+        .default(0)
+        .optional(),
+      width: z
+        .number()
+        .min(0, "Width cannot be negative")
+        .default(0)
+        .optional(),
+      height: z
+        .number()
+        .min(0, "Height cannot be negative")
+        .default(0)
+        .optional(),
     })
-    .optional(),
-
-  tags: z
-    .string()
-    .or(z.array(z.string()))
-    .transform((val) => (Array.isArray(val) ? val : val ? [val] : []))
-    .optional(),
-
-  isActive: z
-    .enum(["true", "false"])
-    .or(z.boolean())
-    .transform((val) => val === true || val === "true")
     .optional()
-    .default(true),
-};
+    .default({}),
 
-// Schema for creation (with files)
-export const createProductSchema = z.object({
-  ...baseProductSchema,
-  // Images will be handled by multer, not in the body
+  tags: z.array(z.string().max(50, "Tag is too long")).optional(),
+
+  isActive: z.boolean().optional().default(true),
 });
 
-// Schema for update (with files)
-export const updateProductSchema = z
-  .object({
-    ...baseProductSchema,
-    existingImages: z
-      .string()
-      .or(z.array(z.string()))
-      .transform((val) => (Array.isArray(val) ? val : val ? [val] : []))
-      .optional(),
-  })
-  .partial();
+export const updateProductSchema = createProductSchema.partial();
 
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
-
-// For JSON API requests (without file uploads)
-export const createProductJsonSchema = z.object({
-  name: baseProductSchema.name,
-  description: baseProductSchema.description,
-  price: baseProductSchema.price,
-  quantity: baseProductSchema.quantity,
-  images: z
-    .array(z.string().url())
-    .min(1, "At least one image is required")
-    .max(10),
-  categories: baseProductSchema.categories,
-  weight: baseProductSchema.weight,
-  dimensions: baseProductSchema.dimensions,
-  tags: baseProductSchema.tags,
-  isActive: baseProductSchema.isActive,
-});
-
-export type CreateProductJsonInput = z.infer<typeof createProductJsonSchema>;

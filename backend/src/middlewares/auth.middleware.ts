@@ -99,30 +99,7 @@ export const requireArtisanOrAdmin = (
   res: Response,
   next: NextFunction,
 ) => {
-  if (!req.user) {
-    return res.status(401).json({
-      status: "failed",
-      message: "You are not logged in. Please log in to get access.",
-    });
-  }
-
-  // if (req.user.role !== "admin" || req.user.role !== "artisan") {
-  //   return res.status(403).json({
-  //     status: "failed",
-  //     message: "Access denied. Admin or Artisan privileges required.",
-  //   });
-  // }
-
-  //   const allowedRoles = ["admin", "artisan"];
-  // if (!allowedRoles.includes(req.user.role)) {
-  //   return res.status(403).json({
-  //     status: "failed",
-  //     message: "Access denied. Admin or Artisan privileges required.",
-  //   });
-  // }
-  // next();
-
-  if (req.user.role !== "admin" && req.user.role !== "artisan") {
+  if (!req.user || req.user.role !== "admin" || req.user.role !== "artisan") {
     return res.status(403).json({
       status: "failed",
       message: "Access denied. Admin or Artisan privileges required.",
