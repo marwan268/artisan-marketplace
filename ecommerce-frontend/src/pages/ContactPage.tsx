@@ -1,5 +1,6 @@
 import ContactForm from '../components/sections/ContactForm';
 import ContactInfo from '../components/sections/ContactInfo';
+import { MapPin } from 'lucide-react';
 
 const ContactPage = () => {
   return (
@@ -68,7 +69,7 @@ const ContactPage = () => {
             <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
               <div className="h-[300px] md:h-[400px] bg-gradient-to-br from-amber-50 to-amber-100 flex items-center justify-center">
                 <div className="text-center p-8">
-                  <div className="text-4xl mb-6">📍</div>
+                  <MapPin className="w-16 h-16 text-amber-600 mb-6 mx-auto" />
                   <h3 className="text-2xl font-bold text-gray-900 mb-3">
                     Artisan's Atelier
                   </h3>
