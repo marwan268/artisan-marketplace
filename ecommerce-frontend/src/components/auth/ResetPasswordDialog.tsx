@@ -17,6 +17,8 @@ import {
   resetPasswordSchema,
   type ResetPasswordFormValues,
 } from "@/components/auth/auth.schemas";
+import { useResetPassword } from "@/features/accounts/api/use-reset-password";
+import { getApiErrorMessage } from "@/services/api/errors";
 
 interface ResetPasswordDialogProps {
   onGoToForgotPassword: () => void;
@@ -27,6 +29,8 @@ function ResetPasswordDialog({
   onGoToForgotPassword,
   onSuccess,
 }: ResetPasswordDialogProps) {
+  const resetPasswordMutation = useResetPassword();
+
   const form = useForm<ResetPasswordFormValues>({
     resolver: zodResolver(resetPasswordSchema),
     defaultValues: {
@@ -36,17 +40,26 @@ function ResetPasswordDialog({
     },
   });
 
-  const onSubmit = (data: ResetPasswordFormValues) => {
-    toast("Reset password submitted", {
-      description: (
-        <pre className="mt-2 w-[320px] overflow-x-auto rounded-md bg-zinc-900 p-4 text-zinc-50">
-          <code>{JSON.stringify(data, null, 2)}</code>
-        </pre>
-      ),
-      position: "bottom-right",
-    });
-    form.reset();
-    onSuccess();
+  const onSubmit = async (data: ResetPasswordFormValues) => {
+    try {
+      const response = await resetPasswordMutation.mutateAsync({
+        token: data.resetToken,
+        payload: {
+          password: data.password,
+          passwordConfirm: data.confirmPassword,
+        },
+      });
+
+      if (response.token) {
+        localStorage.setItem("token", response.token);
+      }
+
+      toast.success(response.message || "Password updated successfully.");
+      form.reset();
+      onSuccess();
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to reset password."));
+    }
   };
 
   return (
@@ -125,11 +138,20 @@ function ResetPasswordDialog({
       </CardContent>
       <CardFooter className="flex-col items-stretch gap-3">
         <Field orientation="horizontal">
-          <Button type="button" variant="outline" onClick={onGoToForgotPassword}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onGoToForgotPassword}
+            disabled={resetPasswordMutation.isPending}
+          >
             Back
           </Button>
-          <Button type="submit" form="reset-password-dialog-form">
-            Update Password
+          <Button
+            type="submit"
+            form="reset-password-dialog-form"
+            disabled={resetPasswordMutation.isPending}
+          >
+            {resetPasswordMutation.isPending ? "Updating..." : "Update Password"}
           </Button>
         </Field>
       </CardFooter>

@@ -26,6 +26,8 @@ import {
   InputGroupText,
 } from "@/components/ui/input-group";
 import { signupSchema, type SignupFormValues } from "@/components/auth/auth.schemas";
+import { useSignup } from "@/features/accounts/api/use-signup";
+import { getApiErrorMessage } from "@/services/api/errors";
 
 interface SignupDialogProps {
   onGoToLogin: () => void;
@@ -33,6 +35,8 @@ interface SignupDialogProps {
 }
 
 function SignupDialog({ onGoToLogin, onSuccess }: SignupDialogProps) {
+  const signupMutation = useSignup();
+
   const form = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
@@ -44,24 +48,22 @@ function SignupDialog({ onGoToLogin, onSuccess }: SignupDialogProps) {
     },
   });
 
-  const onSubmit = (data: SignupFormValues) => {
-    toast("Signup form submitted", {
-      description: (
-        <pre className="mt-2 w-[320px] overflow-x-auto rounded-md bg-zinc-900 p-4 text-zinc-50">
-          <code>{JSON.stringify(data, null, 2)}</code>
-        </pre>
-      ),
-      position: "bottom-right",
-      classNames: {
-        content: "flex flex-col gap-2",
-      },
-      style: {
-        "--border-radius": "calc(var(--radius) + 4px)",
-      } as React.CSSProperties,
-    });
+  const onSubmit = async (data: SignupFormValues) => {
+    try {
+      const response = await signupMutation.mutateAsync({
+        firstName: data.firstName,
+        lastName: data.lastName,
+        email: data.email,
+        password: data.password,
+        passwordConfirm: data.confirmPassword,
+      });
 
-    form.reset();
-    onSuccess();
+      toast.success(response.message || "Account created successfully.");
+      form.reset();
+      onSuccess();
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to create account."));
+    }
   };
 
   return (
@@ -187,11 +189,20 @@ function SignupDialog({ onGoToLogin, onSuccess }: SignupDialogProps) {
       </CardContent>
       <CardFooter className="flex-col items-stretch gap-3">
         <Field orientation="horizontal">
-          <Button type="button" variant="outline" onClick={() => form.reset()}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => form.reset()}
+            disabled={signupMutation.isPending}
+          >
             Reset
           </Button>
-          <Button type="submit" form="signup-dialog-form">
-            Create Account
+          <Button
+            type="submit"
+            form="signup-dialog-form"
+            disabled={signupMutation.isPending}
+          >
+            {signupMutation.isPending ? "Creating..." : "Create Account"}
           </Button>
         </Field>
         <p className="text-center text-sm text-zinc-600">

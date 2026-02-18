@@ -17,6 +17,8 @@ import {
   forgotPasswordSchema,
   type ForgotPasswordFormValues,
 } from "@/components/auth/auth.schemas";
+import { useForgotPassword } from "@/features/accounts/api/use-forgot-password";
+import { getApiErrorMessage } from "@/services/api/errors";
 
 interface ForgotPasswordDialogProps {
   onGoToLogin: () => void;
@@ -27,6 +29,8 @@ function ForgotPasswordDialog({
   onGoToLogin,
   onGoToResetPassword,
 }: ForgotPasswordDialogProps) {
+  const forgotPasswordMutation = useForgotPassword();
+
   const form = useForm<ForgotPasswordFormValues>({
     resolver: zodResolver(forgotPasswordSchema),
     defaultValues: {
@@ -34,16 +38,17 @@ function ForgotPasswordDialog({
     },
   });
 
-  const onSubmit = (data: ForgotPasswordFormValues) => {
-    toast("Password reset email requested", {
-      description: (
-        <pre className="mt-2 w-[320px] overflow-x-auto rounded-md bg-zinc-900 p-4 text-zinc-50">
-          <code>{JSON.stringify(data, null, 2)}</code>
-        </pre>
-      ),
-      position: "bottom-right",
-    });
-    onGoToResetPassword();
+  const onSubmit = async (data: ForgotPasswordFormValues) => {
+    try {
+      const response = await forgotPasswordMutation.mutateAsync({
+        email: data.email,
+      });
+
+      toast.success(response.message || "Password reset email sent.");
+      onGoToResetPassword();
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to send reset email."));
+    }
   };
 
   return (
@@ -83,11 +88,20 @@ function ForgotPasswordDialog({
       </CardContent>
       <CardFooter className="flex-col items-stretch gap-3">
         <Field orientation="horizontal">
-          <Button type="button" variant="outline" onClick={onGoToLogin}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onGoToLogin}
+            disabled={forgotPasswordMutation.isPending}
+          >
             Back to Login
           </Button>
-          <Button type="submit" form="forgot-password-dialog-form">
-            Send Reset Link
+          <Button
+            type="submit"
+            form="forgot-password-dialog-form"
+            disabled={forgotPasswordMutation.isPending}
+          >
+            {forgotPasswordMutation.isPending ? "Sending..." : "Send Reset Link"}
           </Button>
         </Field>
         <p className="text-center text-sm text-zinc-600">

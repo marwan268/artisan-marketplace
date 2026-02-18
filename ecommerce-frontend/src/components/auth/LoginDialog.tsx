@@ -14,6 +14,8 @@ import {
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { loginSchema, type LoginFormValues } from "@/components/auth/auth.schemas";
+import { useLogin } from "@/features/accounts/api/use-login";
+import { getApiErrorMessage } from "@/services/api/errors";
 
 interface LoginDialogProps {
   onGoToSignup: () => void;
@@ -26,6 +28,8 @@ function LoginDialog({
   onGoToForgotPassword,
   onSuccess,
 }: LoginDialogProps) {
+  const loginMutation = useLogin();
+
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
@@ -34,17 +38,19 @@ function LoginDialog({
     },
   });
 
-  const onSubmit = (data: LoginFormValues) => {
-    toast("Login form submitted", {
-      description: (
-        <pre className="mt-2 w-[320px] overflow-x-auto rounded-md bg-zinc-900 p-4 text-zinc-50">
-          <code>{JSON.stringify(data, null, 2)}</code>
-        </pre>
-      ),
-      position: "bottom-right",
-    });
-    form.reset();
-    onSuccess();
+  const onSubmit = async (data: LoginFormValues) => {
+    try {
+      const response = await loginMutation.mutateAsync({
+        email: data.email,
+        password: data.password,
+      });
+
+      toast.success(response.message || "Login successful.");
+      form.reset();
+      onSuccess();
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Login failed."));
+    }
   };
 
   return (
@@ -98,11 +104,20 @@ function LoginDialog({
       </CardContent>
       <CardFooter className="flex-col items-stretch gap-3">
         <Field orientation="horizontal">
-          <Button type="button" variant="outline" onClick={onGoToSignup}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onGoToSignup}
+            disabled={loginMutation.isPending}
+          >
             Back
           </Button>
-          <Button type="submit" form="login-dialog-form">
-            Login
+          <Button
+            type="submit"
+            form="login-dialog-form"
+            disabled={loginMutation.isPending}
+          >
+            {loginMutation.isPending ? "Logging in..." : "Login"}
           </Button>
         </Field>
         <div className="flex items-center justify-between text-sm">
