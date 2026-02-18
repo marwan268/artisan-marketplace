@@ -2,6 +2,7 @@ import apiClient from "@/services/api/client";
 import type { Product } from "@/services/api/products";
 
 export interface Category {
+  id?: string;
   _id: string;
   name: string;
   slug: string;

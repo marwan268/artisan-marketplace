@@ -10,10 +10,12 @@ export interface Seller {
   _id: string;
   firstName: string;
   lastName: string;
-  email: string;
+  email?: string;
+  profileImage?: string;
 }
 
 export interface Product {
+  id?: string;
   _id: string;
   name: string;
   description: string;
@@ -30,6 +32,8 @@ export interface Product {
   };
   tags?: string[];
   isActive: boolean;
+  ratingsAverage?: number;
+  ratingsQuantity?: number;
   createdAt?: string;
   updatedAt?: string;
 }

@@ -21,6 +21,8 @@ function NavbarLinks({ mobile = false, className, onNavigate }: NavbarLinksProps
   const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
   const { data: categoriesResponse } = useGetCategories();
   const categories = categoriesResponse?.data?.categories ?? [];
+  const getCategoryId = (category: { id?: string; _id?: string }) =>
+    category.id ?? category._id ?? "";
 
   const mobileLinkClassName = "text-foreground";
   const desktopBaseLinkClassName = "font-medium transition";
@@ -65,14 +67,16 @@ function NavbarLinks({ mobile = false, className, onNavigate }: NavbarLinksProps
               All Categories
             </Link>
             {categories.map((category) => (
-              <Link
-                key={category._id}
-                className="text-sm text-foreground"
-                to={`/products?category=${category._id}`}
-                onClick={onNavigate}
-              >
-                {category.name}
-              </Link>
+              getCategoryId(category) ? (
+                <Link
+                  key={getCategoryId(category)}
+                  className="text-sm text-foreground"
+                  to={`/products?category=${getCategoryId(category)}`}
+                  onClick={onNavigate}
+                >
+                  {category.name}
+                </Link>
+              ) : null
             ))}
           </div>
         )}
@@ -120,11 +124,13 @@ function NavbarLinks({ mobile = false, className, onNavigate }: NavbarLinksProps
             </Link>
           </DropdownMenuItem>
           {categories.map((category) => (
-            <DropdownMenuItem key={category._id} asChild>
-              <Link to={`/products?category=${category._id}`} onClick={onNavigate}>
-                {category.name}
-              </Link>
-            </DropdownMenuItem>
+            getCategoryId(category) ? (
+              <DropdownMenuItem key={getCategoryId(category)} asChild>
+                <Link to={`/products?category=${getCategoryId(category)}`} onClick={onNavigate}>
+                  {category.name}
+                </Link>
+              </DropdownMenuItem>
+            ) : null
           ))}
         </DropdownMenuContent>
       </DropdownMenu>

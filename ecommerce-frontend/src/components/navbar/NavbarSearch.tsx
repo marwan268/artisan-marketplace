@@ -89,7 +89,7 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
         _id: string;
         firstName: string;
         lastName: string;
-        email: string;
+        email?: string;
         productCount: number;
       }
     >();
@@ -108,7 +108,9 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
     const q = submittedQuery.toLowerCase();
     return Array.from(map.values()).filter((artisan) => {
       const fullName = `${artisan.firstName} ${artisan.lastName}`.toLowerCase();
-      return fullName.includes(q) || artisan.email.toLowerCase().includes(q);
+      return (
+        fullName.includes(q) || (artisan.email ?? "").toLowerCase().includes(q)
+      );
     });
   }, [artisansQuery.data, submittedQuery]);
 
