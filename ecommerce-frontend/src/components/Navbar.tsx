@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Menu, X, ShoppingCart } from "lucide-react";
+import AuthDialog from "@/components/auth/AuthDialog";
 
 function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -39,9 +40,7 @@ function Navbar() {
 
         <div className="flex items-center gap-4">
           <div className="hidden items-center gap-2 md:flex">
-            <button className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition hover:bg-zinc-700">
-              Get Started
-            </button>
+            <AuthDialog buttonClassName="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition hover:bg-zinc-700" />
           </div>
 
           <div className="flex items-center gap-3">
@@ -91,9 +90,9 @@ function Navbar() {
             </a>
           </div>
 
-          <button className="mt-4 w-full rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition hover:bg-zinc-700">
-            Get Started
-          </button>
+          <div className="mt-4">
+            <AuthDialog buttonClassName="w-full rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition hover:bg-zinc-700" />
+          </div>
         </div>
       )}
     </header>
