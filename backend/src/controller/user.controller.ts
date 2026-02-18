@@ -2,14 +2,7 @@ import type { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import { User } from "../models/user.model.ts";
 import imageUploadService from "../services/imageUpload.service.ts";
-
-interface AuthRequest extends Request {
-  user?: any;
-  file?: Express.Multer.File;
-  files?:
-    | Express.Multer.File[]
-    | { [fieldname: string]: Express.Multer.File[] };
-}
+import type { AuthRequest } from "../types/auth-request.types.ts";
 
 // Helper to hide sensitive fields
 const sanitizeUser = (user: any) => {
