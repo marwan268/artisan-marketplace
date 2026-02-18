@@ -1,9 +1,14 @@
 import type { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import { User } from "../models/user.model.ts";
+import imageUploadService from "../services/imageUpload.service.ts";
 
 interface AuthRequest extends Request {
   user?: any;
+  file?: Express.Multer.File;
+  files?:
+    | Express.Multer.File[]
+    | { [fieldname: string]: Express.Multer.File[] };
 }
 
 // Helper to hide sensitive fields
@@ -96,7 +101,7 @@ export const createUser = async (
       email,
       password: hashedPassword,
       role: role || "user",
-      isVerified: true, // admin-created users can be auto-verified if you prefer
+      isVerified: true, // auto-verified
     });
 
     res.status(201).json({
@@ -133,7 +138,11 @@ export const updateUser = async (
     const { id } = req.params;
 
     // Never allow password changes here
-    const disallowedFields = ["password", "passwordResetToken", "passwordChangedAt"];
+    const disallowedFields = [
+      "password",
+      "passwordResetToken",
+      "passwordChangedAt",
+    ];
     disallowedFields.forEach((field) => delete (req.body as any)[field]);
 
     const user = await User.findByIdAndUpdate(id, req.body, {
@@ -220,12 +229,16 @@ export const getCurrentUser = async (req: AuthRequest, res: Response) => {
 };
 
 // PATCH /users/me  -> Update Current User (no password here)
-export const updateCurrentUser = async (
-  req: AuthRequest,
-  res: Response,
-) => {
+export const updateCurrentUser = async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user?._id;
+
+    if (!userId) {
+      return res.status(401).json({
+        status: "failed",
+        message: "Authentication required",
+      });
+    }
 
     // Fields allowed to update by self
     const allowedFields = ["firstName", "lastName", "profileImage"];
@@ -237,12 +250,50 @@ export const updateCurrentUser = async (
       }
     });
 
-    const user = await User.findByIdAndUpdate(userId, updates, {
+    // Handle profile image upload.
+    // upload.single("profileImage") puts the file in req.file.
+    const singleFile = req.file;
+
+    // Keep fallback support for other multer configurations using req.files.
+    const files = req.files as
+      | Express.Multer.File[]
+      | { [fieldname: string]: Express.Multer.File[] }
+      | undefined;
+
+    let imageFile: Express.Multer.File | undefined = singleFile;
+
+    if (!imageFile && files) {
+
+      // Handle different possible formats of req.files
+      if (Array.isArray(files) && files.length > 0) {
+        imageFile = files[0];
+      } else if (!Array.isArray(files) && files["profileImage"]) {
+        imageFile = files["profileImage"][0];
+      } else if (!Array.isArray(files) && files["image"]) {
+        imageFile = files["image"][0];
+      }
+    }
+
+    if (imageFile) {
+      const uploadedProfileImage =
+        await imageUploadService.uploadSingleImage(imageFile);
+      updates.profileImage = uploadedProfileImage.url;
+    }
+
+    // If no updates, return early
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({
+        status: "failed",
+        message: "No valid fields to update",
+      });
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(userId, updates, {
       new: true,
       runValidators: true,
     }).select("+role");
 
-    if (!user) {
+    if (!updatedUser) {
       return res.status(404).json({
         status: "failed",
         message: "User not found",
@@ -252,7 +303,7 @@ export const updateCurrentUser = async (
     res.status(200).json({
       status: "success",
       message: "Profile updated successfully",
-      data: { user: sanitizeUser(user) },
+      data: { user: sanitizeUser(updatedUser) },
     });
   } catch (error) {
     console.error("Update current user error:", error);
