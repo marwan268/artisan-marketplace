@@ -19,11 +19,7 @@ router
   .get(protect, requireAdmin, getUsers)       // GET  Get All Users
   .post(protect, requireAdmin, createUser);   // POST Create User
 
-router
-  .route("/:id")
-  .get(protect, requireAdmin, getUser)        // GET  Get User
-  .patch(protect, requireAdmin, updateUser)   // PATCH Update User
-  .delete(protect, requireAdmin, deleteUser); // DEL  Delete User
+
 
 // Current user
 router
@@ -31,5 +27,10 @@ router
   .get(protect, getCurrentUser)               // GET  Get Current User
   .patch(protect, updateCurrentUser)          // PATCH Update Current User
   .delete(protect, deleteCurrentUser);        // DEL  Delete Current User
+router
+  .route("/:id")
+  .get(protect, requireAdmin, getUser)        // GET  Get User
+  .patch(protect, requireAdmin, updateUser)   // PATCH Update User
+  .delete(protect, requireAdmin, deleteUser); // DEL  Delete User
 
 export default router;
