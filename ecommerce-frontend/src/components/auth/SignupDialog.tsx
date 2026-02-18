@@ -25,7 +25,11 @@ function FieldError({ message }: { message?: string }) {
   return <p className="text-destructive text-sm">{message}</p>;
 }
 
-export default function SignupDialog() {
+type SignupDialogProps = {
+  onAuthSuccess?: () => void;
+};
+
+export default function SignupDialog({ onAuthSuccess }: SignupDialogProps) {
   const [isSignupOpen, setIsSignupOpen] = useState(false);
 
   const signupForm = useForm<SignupFormValues>({
@@ -43,6 +47,7 @@ export default function SignupDialog() {
     mutationFn: signup,
     onSuccess: (response: AuthResponse) => {
       localStorage.setItem(TOKEN_STORAGE_KEY, response.token);
+      onAuthSuccess?.();
       signupForm.reset();
       setIsSignupOpen(false);
     },

@@ -26,7 +26,11 @@ const userSchema = new Schema<UserDocument>(
     },
     profileImage: {
       type: String,
-      default: "default.jpg",
+      default: "",
+    },
+    profileImagePublicId: {
+      type: String,
+      default: "",
     },
     role: {
       type: String,

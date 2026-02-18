@@ -13,6 +13,10 @@ export type SignupRequest = {
   passwordConfirm: string;
 };
 
+export type ResendVerificationRequest = {
+  email: string;
+};
+
 type AuthUser = {
   id?: string;
   _id?: string;
@@ -41,6 +45,13 @@ export async function login(payload: LoginRequest) {
 
 export async function signup(payload: SignupRequest) {
   return apiRequest<AuthResponse>("/auth/signup", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export async function resendVerification(payload: ResendVerificationRequest) {
+  return apiRequest<{ status: string; message?: string }>("/auth/resend-verification", {
     method: "POST",
     body: payload,
   });

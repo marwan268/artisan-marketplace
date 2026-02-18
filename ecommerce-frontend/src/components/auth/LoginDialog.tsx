@@ -25,7 +25,11 @@ function FieldError({ message }: { message?: string }) {
   return <p className="text-destructive text-sm">{message}</p>;
 }
 
-export default function LoginDialog() {
+type LoginDialogProps = {
+  onAuthSuccess?: () => void;
+};
+
+export default function LoginDialog({ onAuthSuccess }: LoginDialogProps) {
   const [isLoginOpen, setIsLoginOpen] = useState(false);
 
   const loginForm = useForm<LoginFormValues>({
@@ -40,6 +44,7 @@ export default function LoginDialog() {
     mutationFn: login,
     onSuccess: (response: AuthResponse) => {
       localStorage.setItem(TOKEN_STORAGE_KEY, response.token);
+      onAuthSuccess?.();
       loginForm.reset();
       setIsLoginOpen(false);
     },
