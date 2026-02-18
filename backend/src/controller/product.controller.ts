@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import mongoose from "mongoose";
 import { Category } from "../models/category.model.ts";
 
 import { Product } from "../models/product.model.ts";
@@ -117,7 +118,7 @@ export const createProduct = async (
     // Populate categories and seller info
     await product.populate([
       { path: "categories", select: "name slug" },
-      { path: "seller", select: "firstName lastName email" },
+      { path: "seller", select: "firstName lastName email profileImage" },
     ]);
 
     res.status(201).json({
@@ -233,7 +234,7 @@ export const updateProduct = async (
     // Populate categories and seller info
     await product.populate([
       { path: "categories", select: "name slug" },
-      { path: "seller", select: "firstName lastName email" },
+      { path: "seller", select: "firstName lastName email profileImage" },
     ]);
 
     res.status(200).json({
@@ -365,6 +366,29 @@ export const getProducts = async (
     const excludedFields = ["page", "limit", "sort", "fields", "search"];
     excludedFields.forEach((field) => delete queryObj[field]);
 
+    // Normalize category filters and ignore invalid values such as "undefined"
+    const rawCategories =
+      (req.query.categories as string | undefined) ||
+      (req.query.category as string | undefined);
+    delete (queryObj as any).categories;
+    delete (queryObj as any).category;
+
+    if (
+      rawCategories &&
+      rawCategories !== "undefined" &&
+      rawCategories !== "null"
+    ) {
+      const categoryIds = rawCategories
+        .split(",")
+        .map((item) => item.trim())
+        .filter((item) => mongoose.Types.ObjectId.isValid(item));
+
+      if (categoryIds.length > 0) {
+        queryObj.categories =
+          categoryIds.length === 1 ? categoryIds[0] : { $in: categoryIds };
+      }
+    }
+
     // Text search
     if (req.query.search) {
       queryObj.$text = { $search: req.query.search };
@@ -404,7 +428,7 @@ export const getProducts = async (
     // Populate categories and seller
     query = query.populate([
       { path: "categories", select: "name slug" },
-      { path: "seller", select: "firstName lastName" },
+      { path: "seller", select: "firstName lastName email profileImage" },
       // { path: "reviews", select: "firstName lastName" },
     ]);
 
@@ -443,7 +467,7 @@ export const getProduct = async (
 
     const product = await Product.findById(id).populate([
       { path: "categories", select: "name slug" },
-      { path: "seller", select: "firstName lastName email" },
+      { path: "seller", select: "firstName lastName email profileImage" },
     ]);
 
     if (!product) {
@@ -519,7 +543,7 @@ export const getProductsByCategory = async (
     // Populate
     query = query.populate([
       { path: "categories", select: "name slug" },
-      { path: "seller", select: "firstName lastName" },
+      { path: "seller", select: "firstName lastName email profileImage" },
     ]);
 
     const products = await query;
