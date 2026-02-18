@@ -21,6 +21,7 @@ function App() {
         <Route path="/about" element={<About />} />
         <Route path="/verify-email/:token" element={<VerifyEmail />} />
         <Route element={<ProtectedRoute />}>
+          <Route path="/accounts" element={<Account />} />
           <Route path="/account" element={<Account />} />
           <Route path="/orders" element={<Orders />} />
           <Route path="/favorites" element={<Favorites />} />

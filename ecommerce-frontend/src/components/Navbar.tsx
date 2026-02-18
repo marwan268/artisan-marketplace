@@ -127,7 +127,7 @@ function Navbar() {
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                    <Link to="/account" className="flex items-center gap-2">
+                    <Link to="/accounts" className="flex items-center gap-2">
                       <UserCircle2 className="h-4 w-4" />
                       Account
                     </Link>
@@ -221,7 +221,7 @@ function Navbar() {
                 </div>
                 <div className="mt-3 flex flex-col gap-2 text-sm">
                   <Link
-                    to="/account"
+                    to="/accounts"
                     className="inline-flex items-center gap-2 font-medium text-zinc-900 underline underline-offset-2"
                     onClick={closeMobileMenu}
                   >
