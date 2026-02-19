@@ -3,14 +3,6 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -19,15 +11,14 @@ import {
 } from "@/components/auth/auth.schemas";
 import { useForgotPassword } from "@/features/accounts/api/use-forgot-password";
 import { getApiErrorMessage } from "@/services/api/errors";
+import AuthSplitCard from "@/components/auth/AuthSplitCard";
 
 interface ForgotPasswordDialogProps {
   onGoToLogin: () => void;
-  onGoToResetPassword: () => void;
 }
 
 function ForgotPasswordDialog({
   onGoToLogin,
-  onGoToResetPassword,
 }: ForgotPasswordDialogProps) {
   const forgotPasswordMutation = useForgotPassword();
 
@@ -45,21 +36,30 @@ function ForgotPasswordDialog({
       });
 
       toast.success(response.message || "Password reset email sent.");
-      onGoToResetPassword();
+      onGoToLogin();
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Failed to send reset email."));
     }
   };
 
   return (
-    <Card className="w-full">
-      <CardHeader>
-        <CardTitle>Forgot password</CardTitle>
-        <CardDescription>
-          Enter your email and we will send a reset link or code.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <AuthSplitCard
+      title="Forgot password"
+      description="Enter your account email and we will send you a reset token."
+      imageAlt="Password recovery"
+      imageUrl="https://images.unsplash.com/photo-1510511459019-5dda7724fd87?auto=format&fit=crop&w=1200&q=80"
+      footer={
+        <div className="flex items-center justify-between text-sm">
+          <button
+            type="button"
+            className="font-semibold text-primary underline underline-offset-4"
+            onClick={onGoToLogin}
+          >
+            Back to login
+          </button>
+        </div>
+      }
+    >
         <form
           id="forgot-password-dialog-form"
           onSubmit={form.handleSubmit(onSubmit)}
@@ -85,9 +85,7 @@ function ForgotPasswordDialog({
             />
           </FieldGroup>
         </form>
-      </CardContent>
-      <CardFooter className="flex-col items-stretch gap-3">
-        <Field orientation="horizontal">
+        <Field orientation="horizontal" className="mt-5">
           <Button
             type="button"
             variant="outline"
@@ -101,21 +99,10 @@ function ForgotPasswordDialog({
             form="forgot-password-dialog-form"
             disabled={forgotPasswordMutation.isPending}
           >
-            {forgotPasswordMutation.isPending ? "Sending..." : "Send Reset Link"}
+            {forgotPasswordMutation.isPending ? "Sending..." : "Send Reset Token"}
           </Button>
         </Field>
-        <p className="text-center text-sm text-zinc-600">
-          Already have a reset token?{" "}
-          <button
-            type="button"
-            className="font-medium text-zinc-900 underline underline-offset-2"
-            onClick={onGoToResetPassword}
-          >
-            Reset password
-          </button>
-        </p>
-      </CardFooter>
-    </Card>
+    </AuthSplitCard>
   );
 }
 

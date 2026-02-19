@@ -36,10 +36,6 @@ export const forgotPasswordSchema = z.object({
 
 export const resetPasswordSchema = z
   .object({
-    resetToken: z
-      .string()
-      .min(6, "Reset token must be at least 6 characters.")
-      .max(128, "Reset token is too long."),
     password: z
       .string()
       .min(8, "Password must be at least 8 characters.")
@@ -56,4 +52,4 @@ export type LoginFormValues = z.infer<typeof loginSchema>;
 export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
 
-export type AuthView = "signup" | "login" | "forgot-password" | "reset-password";
+export type AuthView = "signup" | "login" | "forgot-password";

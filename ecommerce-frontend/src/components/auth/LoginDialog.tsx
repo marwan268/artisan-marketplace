@@ -3,19 +3,12 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { loginSchema, type LoginFormValues } from "@/components/auth/auth.schemas";
 import { useLogin } from "@/features/accounts/api/use-login";
 import { getApiErrorMessage } from "@/services/api/errors";
+import AuthSplitCard from "@/components/auth/AuthSplitCard";
 
 interface LoginDialogProps {
   onGoToSignup: () => void;
@@ -54,12 +47,35 @@ function LoginDialog({
   };
 
   return (
-    <Card className="w-full">
-      <CardHeader>
-        <CardTitle>Welcome back</CardTitle>
-        <CardDescription>Login to continue shopping.</CardDescription>
-      </CardHeader>
-      <CardContent>
+    <AuthSplitCard
+      title="Welcome back"
+      description="Sign in to continue shopping your artisan picks."
+      imageAlt="Artisan workspace"
+      imageUrl="https://images.unsplash.com/photo-1452860606245-08befc0ff44b?auto=format&fit=crop&w=1200&q=80"
+      footer={
+        <>
+          <div className="flex items-center justify-between text-sm">
+            <button
+              type="button"
+              className="font-semibold text-primary underline underline-offset-4"
+              onClick={onGoToForgotPassword}
+            >
+              Forgot your password?
+            </button>
+            <button
+              type="button"
+              className="font-semibold text-primary underline underline-offset-4"
+              onClick={onGoToSignup}
+            >
+              Create account
+            </button>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            By signing in, you can track orders, save favorites, and review products.
+          </p>
+        </>
+      }
+    >
         <form id="login-dialog-form" onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
             <Controller
@@ -101,16 +117,14 @@ function LoginDialog({
             />
           </FieldGroup>
         </form>
-      </CardContent>
-      <CardFooter className="flex-col items-stretch gap-3">
-        <Field orientation="horizontal">
+        <Field orientation="horizontal" className="mt-5">
           <Button
             type="button"
             variant="outline"
             onClick={onGoToSignup}
             disabled={loginMutation.isPending}
           >
-            Back
+            Sign Up
           </Button>
           <Button
             type="submit"
@@ -120,24 +134,7 @@ function LoginDialog({
             {loginMutation.isPending ? "Logging in..." : "Login"}
           </Button>
         </Field>
-        <div className="flex items-center justify-between text-sm">
-          <button
-            type="button"
-            className="font-medium text-zinc-900 underline underline-offset-2"
-            onClick={onGoToForgotPassword}
-          >
-            Forgot password?
-          </button>
-          <button
-            type="button"
-            className="font-medium text-zinc-900 underline underline-offset-2"
-            onClick={onGoToSignup}
-          >
-            Create account
-          </button>
-        </div>
-      </CardFooter>
-    </Card>
+    </AuthSplitCard>
   );
 }
 

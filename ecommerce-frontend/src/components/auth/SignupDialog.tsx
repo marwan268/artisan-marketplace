@@ -4,14 +4,6 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   Field,
   FieldDescription,
   FieldError,
@@ -28,6 +20,7 @@ import {
 import { signupSchema, type SignupFormValues } from "@/components/auth/auth.schemas";
 import { useSignup } from "@/features/accounts/api/use-signup";
 import { getApiErrorMessage } from "@/services/api/errors";
+import AuthSplitCard from "@/components/auth/AuthSplitCard";
 
 interface SignupDialogProps {
   onGoToLogin: () => void;
@@ -67,14 +60,24 @@ function SignupDialog({ onGoToLogin, onSuccess }: SignupDialogProps) {
   };
 
   return (
-    <Card className="w-full">
-      <CardHeader>
-        <CardTitle>Create your account</CardTitle>
-        <CardDescription>
-          Start shopping handmade products from artisans.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <AuthSplitCard
+      title="Create your account"
+      description="Join Artisan Marketplace and discover unique handmade products."
+      imageAlt="Handmade pottery"
+      imageUrl="https://images.unsplash.com/photo-1610701596007-11502861dcfa?auto=format&fit=crop&w=1200&q=80"
+      footer={
+        <p className="text-sm text-muted-foreground">
+          Already have an account?{" "}
+          <button
+            type="button"
+            className="font-semibold text-primary underline underline-offset-4"
+            onClick={onGoToLogin}
+          >
+            Login now
+          </button>
+        </p>
+      }
+    >
         <form id="signup-dialog-form" onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -186,9 +189,7 @@ function SignupDialog({ onGoToLogin, onSuccess }: SignupDialogProps) {
             />
           </FieldGroup>
         </form>
-      </CardContent>
-      <CardFooter className="flex-col items-stretch gap-3">
-        <Field orientation="horizontal">
+        <Field orientation="horizontal" className="mt-5">
           <Button
             type="button"
             variant="outline"
@@ -205,18 +206,7 @@ function SignupDialog({ onGoToLogin, onSuccess }: SignupDialogProps) {
             {signupMutation.isPending ? "Creating..." : "Create Account"}
           </Button>
         </Field>
-        <p className="text-center text-sm text-zinc-600">
-          Already have an account?{" "}
-          <button
-            type="button"
-            className="font-medium text-zinc-900 underline underline-offset-2"
-            onClick={onGoToLogin}
-          >
-            Login
-          </button>
-        </p>
-      </CardFooter>
-    </Card>
+    </AuthSplitCard>
   );
 }
 

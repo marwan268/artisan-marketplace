@@ -3,6 +3,7 @@ import Home from "./pages/Home";
 import About from "./pages/About";
 import Contact from "./pages/Contact";
 import VerifyEmail from "./pages/VerifyEmail";
+import ResetPasswordEntry from "./pages/ResetPasswordEntry";
 import Account from "./pages/Account";
 import Orders from "./pages/Orders";
 import Favorites from "./pages/Favorites";
@@ -32,6 +33,7 @@ function App() {
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/verify-email/:token" element={<VerifyEmail />} />
+        <Route path="/reset-password/:token" element={<ResetPasswordEntry />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/accounts" element={<Account />} />
           <Route path="/account" element={<Account />} />

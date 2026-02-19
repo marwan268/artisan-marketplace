@@ -1,11 +1,11 @@
 import * as React from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { AuthView } from "@/components/auth/auth.schemas";
 import SignupDialog from "@/components/auth/SignupDialog";
 import LoginDialog from "@/components/auth/LoginDialog";
 import ForgotPasswordDialog from "@/components/auth/ForgotPasswordDialog";
-import ResetPasswordDialog from "@/components/auth/ResetPasswordDialog";
 
 interface AuthDialogProps {
   buttonClassName?: string;
@@ -13,11 +13,37 @@ interface AuthDialogProps {
 
 function AuthDialog({ buttonClassName }: AuthDialogProps) {
   const [open, setOpen] = React.useState(false);
-  const [view, setView] = React.useState<AuthView>("signup");
+  const [view, setView] = React.useState<AuthView>("login");
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const clearAuthQuery = React.useCallback(() => {
+    const params = new URLSearchParams(location.search);
+    if (!params.has("auth")) return;
+    params.delete("auth");
+    const nextSearch = params.toString();
+    navigate(
+      {
+        pathname: location.pathname,
+        search: nextSearch ? `?${nextSearch}` : "",
+      },
+      { replace: true },
+    );
+  }, [location.pathname, location.search, navigate]);
+
+  React.useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const auth = params.get("auth");
+    if (auth === "login" || auth === "signup" || auth === "forgot-password") {
+      setView(auth);
+      setOpen(true);
+    }
+  }, [location.search]);
 
   const closeDialog = () => {
     setOpen(false);
-    setView("signup");
+    setView("login");
+    clearAuthQuery();
   };
 
   return (
@@ -26,7 +52,8 @@ function AuthDialog({ buttonClassName }: AuthDialogProps) {
       onOpenChange={(nextOpen) => {
         setOpen(nextOpen);
         if (!nextOpen) {
-          setView("signup");
+          setView("login");
+          clearAuthQuery();
         }
       }}
     >
@@ -34,7 +61,7 @@ function AuthDialog({ buttonClassName }: AuthDialogProps) {
         <button className={buttonClassName}>Get Started</button>
       </DialogTrigger>
 
-      <DialogContent className="max-w-[96vw] border-0 bg-transparent p-0 shadow-none sm:max-w-lg">
+      <DialogContent className="max-w-[96vw] border-0 bg-transparent p-0 shadow-none sm:max-w-4xl">
         <DialogTitle className="sr-only">Authentication</DialogTitle>
 
         {view === "signup" && (
@@ -55,14 +82,6 @@ function AuthDialog({ buttonClassName }: AuthDialogProps) {
         {view === "forgot-password" && (
           <ForgotPasswordDialog
             onGoToLogin={() => setView("login")}
-            onGoToResetPassword={() => setView("reset-password")}
-          />
-        )}
-
-        {view === "reset-password" && (
-          <ResetPasswordDialog
-            onGoToForgotPassword={() => setView("forgot-password")}
-            onSuccess={closeDialog}
           />
         )}
       </DialogContent>
