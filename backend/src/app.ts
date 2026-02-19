@@ -7,6 +7,7 @@ import categoryRoutes from "./routes/category.routes.ts";
 import orderRoutes from "./routes/order.routes.ts";
 import reviewRoutes from "./routes/review.routes.ts";
 import userRoutes from "./routes/user.routes.ts";
+import translationRoutes from "./routes/translation.routes.ts";
 import { errorHandler, notFound } from "./middlewares/error.middleware.ts";
 
 dotenv.config();
@@ -61,6 +62,7 @@ app.use("/api/products", productRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/reviews", reviewRoutes);
+app.use("/api/translations", translationRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
