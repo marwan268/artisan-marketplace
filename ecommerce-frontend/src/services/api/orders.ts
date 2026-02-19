@@ -1,5 +1,20 @@
 import apiClient from "@/services/api/client";
 
+interface OrderUserSummary {
+  _id?: string;
+  id?: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+}
+
+interface OrderProductSummary {
+  _id?: string;
+  id?: string;
+  name?: string;
+  images?: string[];
+}
+
 export interface ShippingAddress {
   firstName: string;
   lastName: string;
@@ -12,7 +27,7 @@ export interface ShippingAddress {
 }
 
 export interface OrderItem {
-  product: string;
+  product: string | OrderProductSummary;
   quantity: number;
   price: number;
   name: string;
@@ -22,8 +37,8 @@ export interface OrderItem {
 export interface Order {
   _id?: string;
   id?: string;
-  user: string;
-  seller?: string;
+  user: string | OrderUserSummary;
+  seller?: string | OrderUserSummary;
   orderItems: OrderItem[];
   shippingAddress: ShippingAddress;
   itemsPrice: number;
@@ -45,6 +60,8 @@ export interface CreateOrderInput {
   taxPrice: number;
   notes?: string;
 }
+
+export type UpdateOrderShippingAddressInput = ShippingAddress;
 
 export interface OrdersResponse {
   status: string;
@@ -81,6 +98,14 @@ export const getOrders = async (): Promise<OrdersResponse> => {
 
 export const getOrderById = async (id: string): Promise<OrderResponse> => {
   const response = await apiClient.get(`/orders/${id}`);
+  return response.data;
+};
+
+export const updateOrderShippingAddress = async (
+  id: string,
+  payload: UpdateOrderShippingAddressInput,
+): Promise<OrderResponse> => {
+  const response = await apiClient.patch(`/orders/${id}/shipping-address`, payload);
   return response.data;
 };
 

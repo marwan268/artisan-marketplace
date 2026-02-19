@@ -1,9 +1,13 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { type FormEvent, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { PackageSearch } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Spinner } from "@/components/ui/spinner";
 import { useGetCategories } from "@/features/categories/api/use-get-categories";
 import ProductCard from "@/features/products/components/ProductCard";
 import ProductsFilters from "@/features/products/components/ProductsFilters";
@@ -196,13 +200,44 @@ function Products() {
       />
 
       {isPending && (
-        <p className="text-sm text-muted-foreground">Loading products...</p>
+        <div className="flex min-h-[240px] items-center justify-center">
+          <div className="flex items-center gap-3 rounded-full border border-border/70 bg-card px-5 py-3 shadow-sm">
+            <Spinner className="size-5 text-primary" />
+            <span className="text-sm font-medium text-foreground">Loading products...</span>
+          </div>
+        </div>
       )}
 
       {!isPending && products.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          No products found for this category.
-        </p>
+        <Card className="mx-auto max-w-xl rounded-2xl border-border/70">
+          <CardContent className="flex flex-col items-center gap-4 py-10 text-center">
+            <div className="rounded-full bg-muted p-3">
+              <PackageSearch className="h-7 w-7 text-muted-foreground" />
+            </div>
+            <div className="space-y-1">
+              <h2 className="text-lg font-semibold text-foreground">No products found</h2>
+              <p className="text-sm text-muted-foreground">
+                Try removing some filters or go back home to explore featured products.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setSearchInput("");
+                  setSearchError(null);
+                  setSearchParams(new URLSearchParams());
+                }}
+              >
+                Clear filters
+              </Button>
+              <Button asChild>
+                <Link to="/">Back home</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

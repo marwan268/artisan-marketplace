@@ -33,9 +33,9 @@ function VerificationSection({ user }: VerificationSectionProps) {
       isEditing={isEditing}
       onToggleEdit={() => setIsEditing((prev) => !prev)}
       summary={
-        <p className="text-sm text-zinc-600">
+        <p className="text-sm text-muted-foreground">
           Status:{" "}
-          <span className="font-medium text-zinc-900">
+          <span className="font-medium text-foreground">
             {user.isVerified ? "Verified" : "Not verified"}
           </span>
         </p>

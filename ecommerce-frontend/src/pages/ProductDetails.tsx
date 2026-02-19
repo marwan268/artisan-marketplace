@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Minus, Plus, ShoppingCart, Star } from "lucide-react";
+import { House, Minus, Plus, ShoppingCart, Star } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { useGetProduct } from "@/features/products/api/use-get-product";
 import ProductReviewsSection from "@/features/reviews/components/ProductReviewsSection";
@@ -44,16 +46,42 @@ function ProductDetails() {
 
   if (isPending) {
     return (
-      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-10">
-        <p className="text-sm text-muted-foreground">Loading product...</p>
+      <main className="mx-auto flex min-h-[55vh] w-full max-w-6xl items-center justify-center px-4 py-8 sm:px-6 lg:px-10">
+        <div className="flex items-center gap-3 rounded-full border border-border/70 bg-card px-5 py-3 shadow-sm">
+          <Spinner className="size-5 text-primary" />
+          <span className="text-sm font-medium text-foreground">Loading product...</span>
+        </div>
       </main>
     );
   }
 
   if (!product) {
     return (
-      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-10">
-        <p className="text-sm text-muted-foreground">Product not found.</p>
+      <main className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 lg:px-10">
+        <Card className="rounded-2xl border-border/70">
+          <CardContent className="flex flex-col items-center gap-4 py-12 text-center">
+            <div className="rounded-full bg-muted p-3">
+              <ShoppingCart className="h-7 w-7 text-muted-foreground" />
+            </div>
+            <div className="space-y-1">
+              <h1 className="text-xl font-semibold text-foreground">This product is not available</h1>
+              <p className="text-sm text-muted-foreground">
+                It may have been removed or the link is outdated. Discover other artisan products instead.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button asChild variant="outline">
+                <Link to="/products">Back to products</Link>
+              </Button>
+              <Button asChild>
+                <Link to="/">
+                  <House className="h-4 w-4" />
+                  Back home
+                </Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       </main>
     );
   }

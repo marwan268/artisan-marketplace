@@ -30,7 +30,7 @@ function AppearanceSection() {
       description="Theme preferences."
       isEditing={isEditing}
       onToggleEdit={() => setIsEditing((prev) => !prev)}
-      summary={<p className="text-sm text-zinc-600">Current theme: {summaryTheme}</p>}
+      summary={<p className="text-sm text-muted-foreground">Current theme: {summaryTheme}</p>}
     >
       <div className="flex flex-wrap items-center gap-2">
         <Button

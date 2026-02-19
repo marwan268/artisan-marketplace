@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -14,12 +14,23 @@ const formatCurrency = (value: number): string =>
   }).format(value);
 
 function Cart() {
+  const navigate = useNavigate();
   const items = useCartStore((state) => state.items);
   const removeItem = useCartStore((state) => state.removeItem);
   const setQuantity = useCartStore((state) => state.setQuantity);
   const clearCart = useCartStore((state) => state.clearCart);
   const totalItems = useCartStore(selectCartCount);
   const subtotal = useCartStore(selectCartSubtotal);
+
+  const handleProceedToCheckout = () => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      toast.error("You must sign in to proceed to checkout.");
+      navigate("/?auth=login");
+      return;
+    }
+    navigate("/checkout");
+  };
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
@@ -150,11 +161,8 @@ function Cart() {
                   <span className="text-base font-semibold">Total</span>
                   <span className="text-lg font-bold">{formatCurrency(subtotal)}</span>
                 </div>
-                <Button
-                  className="w-full"
-                  asChild
-                >
-                  <Link to="/checkout">Proceed to checkout</Link>
+                <Button className="w-full" onClick={handleProceedToCheckout}>
+                  Proceed to checkout
                 </Button>
                 <Button type="button" variant="outline" className="w-full" onClick={clearCart}>
                   Clear cart

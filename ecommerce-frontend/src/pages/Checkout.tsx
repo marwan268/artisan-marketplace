@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useGetCurrentUser } from "@/features/accounts/api/use-get-current-user";
+import { useGetMyOrders } from "@/features/orders/api/use-get-my-orders";
 import { useCreateOrder } from "@/features/orders/api/use-create-order";
 import { getApiErrorMessage } from "@/services/api/errors";
 import type { CreateOrderInput } from "@/services/api/orders";
@@ -47,11 +48,14 @@ function Checkout() {
   const subtotal = useCartStore(selectCartSubtotal);
   const clearCart = useCartStore((state) => state.clearCart);
   const { data: currentUserResponse } = useGetCurrentUser();
+  const { data: ordersResponse } = useGetMyOrders();
   const { mutateAsync, isPending } = useCreateOrder();
 
   const taxPrice = useMemo(() => Number((subtotal * TAX_RATE).toFixed(2)), [subtotal]);
   const total = subtotal + SHIPPING_PRICE + taxPrice;
   const currentUser = currentUserResponse?.data?.user;
+  const previousOrders = ordersResponse?.data?.orders ?? [];
+  const latestShippingAddress = previousOrders[0]?.shippingAddress;
 
   const form = useForm<CheckoutValues>({
     resolver: zodResolver(checkoutSchema),
@@ -76,47 +80,93 @@ function Checkout() {
     form.setValue("email", currentUser.email ?? "");
   }, [currentUser, form]);
 
+  useEffect(() => {
+    if (!latestShippingAddress) return;
+
+    const currentAddress = form.getValues("address");
+    const currentCity = form.getValues("city");
+    const currentPostalCode = form.getValues("postalCode");
+    const currentCountry = form.getValues("country");
+    const currentPhone = form.getValues("phone");
+
+    if (!currentAddress) form.setValue("address", latestShippingAddress.address ?? "");
+    if (!currentCity) form.setValue("city", latestShippingAddress.city ?? "");
+    if (!currentPostalCode) form.setValue("postalCode", latestShippingAddress.postalCode ?? "");
+    if (!currentCountry) form.setValue("country", latestShippingAddress.country ?? "");
+    if (!currentPhone) form.setValue("phone", latestShippingAddress.phone ?? "");
+  }, [form, latestShippingAddress]);
+
   const onSubmit = async (values: CheckoutValues) => {
     if (items.length === 0) {
       toast.error("Your cart is empty.");
       return;
     }
-    const uniqueSellers = new Set(items.map((item) => item.sellerId).filter(Boolean));
-    if (uniqueSellers.size > 1) {
-      toast.error("Checkout currently supports products from one artisan at a time.");
+    const groupedBySeller = items.reduce<Record<string, typeof items>>((acc, item) => {
+      const key = item.sellerId || "unknown-seller";
+      if (!acc[key]) {
+        acc[key] = [];
+      }
+      acc[key].push(item);
+      return acc;
+    }, {});
+
+    const groups = Object.values(groupedBySeller);
+    if (groups.some((group) => group.some((item) => !item.sellerId))) {
+      toast.error("Some products are missing artisan info. Please refresh and try again.");
       return;
     }
 
-    const payload: CreateOrderInput = {
-      orderItems: items.map((item) => ({
-        product: item.productId,
-        quantity: item.quantity,
-        price: item.price,
-        name: item.name,
-        image: item.image || "https://placehold.co/200x200.png",
-      })),
-      shippingAddress: {
-        firstName: values.firstName,
-        lastName: values.lastName,
-        address: values.address,
-        city: values.city,
-        postalCode: values.postalCode,
-        country: values.country,
-        phone: values.phone,
-        email: values.email,
-      },
-      shippingPrice: SHIPPING_PRICE,
-      taxPrice,
-      notes: values.notes?.trim() || undefined,
-    };
-
     try {
-      const response = await mutateAsync(payload);
-      const order = response.data.order;
-      const orderId = order.id ?? order._id;
+      const orderIds: string[] = [];
+
+      for (const groupItems of groups) {
+        const groupSubtotal = groupItems.reduce(
+          (sum, item) => sum + item.price * item.quantity,
+          0,
+        );
+        const groupTax = Number((groupSubtotal * TAX_RATE).toFixed(2));
+
+        const payload: CreateOrderInput = {
+          orderItems: groupItems.map((item) => ({
+            product: item.productId,
+            quantity: item.quantity,
+            price: item.price,
+            name: item.name,
+            image: item.image || "https://placehold.co/200x200.png",
+          })),
+          shippingAddress: {
+            firstName: values.firstName,
+            lastName: values.lastName,
+            address: values.address,
+            city: values.city,
+            postalCode: values.postalCode,
+            country: values.country,
+            phone: values.phone,
+            email: values.email,
+          },
+          shippingPrice: SHIPPING_PRICE,
+          taxPrice: groupTax,
+          notes: values.notes?.trim() || undefined,
+        };
+
+        const response = await mutateAsync(payload);
+        const order = response.data.order;
+        const orderId = order.id ?? order._id;
+        if (orderId) {
+          orderIds.push(orderId);
+        }
+      }
+
       clearCart();
-      toast.success("Order placed successfully.");
-      navigate(`/checkout/success${orderId ? `?orderId=${orderId}` : ""}`, {
+      toast.success(
+        orderIds.length > 1
+          ? `${orderIds.length} orders placed successfully.`
+          : "Order placed successfully.",
+      );
+      const params = new URLSearchParams();
+      if (orderIds[0]) params.set("orderId", orderIds[0]);
+      if (orderIds.length > 1) params.set("orderIds", orderIds.join(","));
+      navigate(`/checkout/success${params.toString() ? `?${params.toString()}` : ""}`, {
         replace: true,
       });
     } catch (error) {

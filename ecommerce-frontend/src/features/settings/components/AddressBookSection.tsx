@@ -61,7 +61,7 @@ function AddressBookSection() {
       isEditing={isEditing}
       onToggleEdit={() => setIsEditing((prev) => !prev)}
       summary={
-        <div className="text-sm text-zinc-600">
+        <div className="text-sm text-muted-foreground">
           <p>{values.addressLine1 || "No address saved yet."}</p>
           {values.addressLine1 && (
             <p>

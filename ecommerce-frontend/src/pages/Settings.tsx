@@ -14,7 +14,7 @@ function Settings() {
   if (isPending) {
     return (
       <main className="mx-auto flex min-h-[70vh] w-full max-w-5xl items-center justify-center px-4 py-8 sm:px-6 lg:px-10">
-        <p className="text-sm text-zinc-600">Loading settings...</p>
+        <p className="text-sm text-muted-foreground">Loading settings...</p>
       </main>
     );
   }
@@ -22,15 +22,15 @@ function Settings() {
   if (!user) {
     return (
       <main className="mx-auto flex min-h-[70vh] w-full max-w-5xl items-center justify-center px-4 py-8 sm:px-6 lg:px-10">
-        <p className="text-sm text-zinc-600">Unable to load user settings.</p>
+        <p className="text-sm text-muted-foreground">Unable to load user settings.</p>
       </main>
     );
   }
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 lg:px-10">
-      <h1 className="text-3xl font-semibold text-zinc-900">Settings</h1>
-      <p className="mt-1 text-sm text-zinc-600">
+      <h1 className="text-3xl font-semibold text-foreground">Settings</h1>
+      <p className="mt-1 text-sm text-muted-foreground">
         Edit one section at a time without scrolling through long forms.
       </p>
 

@@ -54,7 +54,7 @@ function SecuritySection() {
       description="Update your password."
       isEditing={isEditing}
       onToggleEdit={() => setIsEditing((prev) => !prev)}
-      summary={<p className="text-sm text-zinc-600">Password and login security settings.</p>}
+      summary={<p className="text-sm text-muted-foreground">Password and login security settings.</p>}
     >
       <form onSubmit={form.handleSubmit(onSubmit)}>
         <FieldGroup>

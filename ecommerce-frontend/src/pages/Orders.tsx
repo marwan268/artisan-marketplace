@@ -61,6 +61,14 @@ function Orders() {
                     </p>
                   ))}
                 </div>
+                <div>
+                  <Link
+                    to={`/orders/${id}`}
+                    className="text-sm font-medium text-primary hover:underline"
+                  >
+                    View details
+                  </Link>
+                </div>
               </CardContent>
             </Card>
           );

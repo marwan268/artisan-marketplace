@@ -34,7 +34,7 @@ function PrivacySection() {
       description="Delete your account permanently."
       isEditing={isEditing}
       onToggleEdit={() => setIsEditing((prev) => !prev)}
-      summary={<p className="text-sm text-zinc-600">Manage account deletion settings.</p>}
+      summary={<p className="text-sm text-muted-foreground">Manage account deletion settings.</p>}
     >
       <div className="flex items-center gap-2">
         <Button

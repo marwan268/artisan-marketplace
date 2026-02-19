@@ -96,13 +96,13 @@ function ProfilePreferencesSection({ user }: ProfilePreferencesSectionProps) {
       onToggleEdit={() => setIsEditing((prev) => !prev)}
       summary={
         <div className="space-y-1 text-sm">
-          <p className="font-medium text-zinc-900">
+          <p className="font-medium text-foreground">
             {values.firstName} {values.lastName}
           </p>
-          <p className="text-zinc-600">Language: {values.language}</p>
-          <p className="text-zinc-600">Timezone: {values.timezone}</p>
-          <p className="text-zinc-600">Currency: {values.currency}</p>
-          <p className="text-zinc-500">Email: {user.email}</p>
+          <p className="text-muted-foreground">Language: {values.language}</p>
+          <p className="text-muted-foreground">Timezone: {values.timezone}</p>
+          <p className="text-muted-foreground">Currency: {values.currency}</p>
+          <p className="text-muted-foreground">Email: {user.email}</p>
         </div>
       }
     >

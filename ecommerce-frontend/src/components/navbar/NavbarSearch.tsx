@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, Search } from "lucide-react";
+import { Search, Store, UserRound } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { getAllProducts } from "@/services/api/products";
@@ -12,11 +12,18 @@ interface NavbarSearchProps {
   isNavbarShrunk?: boolean;
 }
 
+const getProductId = (product: { _id?: string; id?: string }): string =>
+  product._id ?? product.id ?? "";
+
+const getSellerId = (seller: { _id?: string; id?: string }): string =>
+  seller._id ?? seller.id ?? "";
+
 function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const [submittedQuery, setSubmittedQuery] = useState("");
-  const [searchCategory, setSearchCategory] = useState<SearchCategory>("Products");
+  const [searchCategory, setSearchCategory] =
+    useState<SearchCategory>("Products");
   const wrapperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -51,6 +58,7 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
 
   useEffect(() => {
     if (searchValue.trim().length === 0 && submittedQuery.length > 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSubmittedQuery("");
     }
   }, [searchValue, submittedQuery]);
@@ -65,7 +73,9 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
         sort: "-createdAt",
       }),
     enabled:
-      isOpen && searchCategory === "Products" && submittedQuery.trim().length >= 2,
+      isOpen &&
+      searchCategory === "Products" &&
+      submittedQuery.trim().length >= 2,
     retry: false,
   });
 
@@ -78,7 +88,9 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
         sort: "-createdAt",
       }),
     enabled:
-      isOpen && searchCategory === "Artisans" && submittedQuery.trim().length >= 2,
+      isOpen &&
+      searchCategory === "Artisans" &&
+      submittedQuery.trim().length >= 2,
     retry: false,
   });
 
@@ -86,10 +98,11 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
     const map = new Map<
       string,
       {
-        _id: string;
+        id: string;
         firstName: string;
         lastName: string;
         email?: string;
+        profileImage?: string;
         productCount: number;
       }
     >();
@@ -97,11 +110,21 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
     artisansQuery.data?.data?.products?.forEach((product) => {
       const seller = product.seller;
       if (!seller) return;
-      const existing = map.get(seller._id);
+      const sellerId = getSellerId(seller);
+      if (!sellerId) return;
+
+      const existing = map.get(sellerId);
       if (existing) {
         existing.productCount += 1;
       } else {
-        map.set(seller._id, { ...seller, productCount: 1 });
+        map.set(sellerId, {
+          id: sellerId,
+          firstName: seller.firstName ?? "",
+          lastName: seller.lastName ?? "",
+          email: seller.email,
+          profileImage: seller.profileImage,
+          productCount: 1,
+        });
       }
     });
 
@@ -126,8 +149,8 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
         className={cn(
           "rounded-full p-2.5 transition",
           isOpen
-            ? "bg-rose-500 text-white hover:bg-rose-600"
-            : "text-muted-foreground hover:bg-accent hover:text-foreground",
+            ? "bg-primary text-primary-foreground hover:opacity-90"
+            : "text-foreground hover:bg-accent",
         )}
         aria-label="Toggle search"
         onClick={() => setIsOpen((prev) => !prev)}
@@ -161,21 +184,37 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
               className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
             />
           </form>
+          <div className="hidden items-center rounded-full border border-border bg-background p-1 sm:inline-flex">
+            <button
+              type="button"
+              onClick={() => setSearchCategory("Products")}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition",
+                searchCategory === "Products"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Store className="h-3.5 w-3.5" />
+              Products
+            </button>
+            <button
+              type="button"
+              onClick={() => setSearchCategory("Artisans")}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition",
+                searchCategory === "Artisans"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <UserRound className="h-3.5 w-3.5" />
+              Artisans
+            </button>
+          </div>
           <button
             type="button"
-            className="hidden items-center gap-1 rounded-full px-2 py-1 text-sm font-medium text-foreground hover:bg-accent sm:inline-flex"
-            onClick={() =>
-              setSearchCategory((prev) =>
-                prev === "Products" ? "Artisans" : "Products",
-              )
-            }
-          >
-            {searchCategory}
-            <ChevronDown className="h-4 w-4 text-muted-foreground" />
-          </button>
-          <button
-            type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-rose-500 text-white transition hover:bg-rose-600"
+            className="inline-flex rounded-full p-2.5 bg-primary text-primary-foreground hover:opacity-90 h-10 w-10 items-center justify-center transition "
             aria-label="Run search"
             onClick={submitSearch}
           >
@@ -192,37 +231,49 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
             {searchCategory === "Products" && (
               <>
                 {productsQuery.isPending && (
-                  <p className="text-sm text-muted-foreground">Searching products...</p>
+                  <p className="text-sm text-muted-foreground">
+                    Searching products...
+                  </p>
                 )}
                 {!productsQuery.isPending &&
                   (productsQuery.data?.data?.products?.length || 0) === 0 && (
-                    <p className="text-sm text-muted-foreground">No products found.</p>
+                    <p className="text-sm text-muted-foreground">
+                      No products found.
+                    </p>
                   )}
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {productsQuery.data?.data?.products?.map((product) => (
-                    <Link
-                      key={product._id}
-                      to={`/products/${product._id}`}
-                      onClick={() => setIsOpen(false)}
-                      className="flex items-center gap-3 rounded-xl border border-border p-2 transition hover:bg-muted/70"
-                    >
-                      <div className="h-12 w-12 overflow-hidden rounded-md bg-muted">
-                        {product.images?.[0] ? (
-                          <img
-                            src={product.images[0]}
-                            alt={product.name}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : null}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-foreground">
-                          {product.name}
-                        </p>
-                        <p className="text-xs text-muted-foreground">${product.price}</p>
-                      </div>
-                    </Link>
-                  ))}
+                  {productsQuery.data?.data?.products?.map((product) =>
+                    (() => {
+                      const productId = getProductId(product);
+                      if (!productId) return null;
+                      return (
+                        <Link
+                          key={productId}
+                          to={`/products/${productId}`}
+                          onClick={() => setIsOpen(false)}
+                          className="flex items-center gap-3 rounded-xl border border-border p-2 transition hover:bg-muted/70"
+                        >
+                          <div className="h-12 w-12 overflow-hidden rounded-md bg-muted">
+                            {product.images?.[0] ? (
+                              <img
+                                src={product.images[0]}
+                                alt={product.name}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : null}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-foreground">
+                              {product.name}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              ${product.price}
+                            </p>
+                          </div>
+                        </Link>
+                      );
+                    })(),
+                  )}
                 </div>
               </>
             )}
@@ -230,19 +281,35 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
             {searchCategory === "Artisans" && (
               <>
                 {artisansQuery.isPending && (
-                  <p className="text-sm text-muted-foreground">Searching artisans...</p>
+                  <p className="text-sm text-muted-foreground">
+                    Searching artisans...
+                  </p>
                 )}
                 {!artisansQuery.isPending && artisans.length === 0 && (
-                  <p className="text-sm text-muted-foreground">No artisans found.</p>
+                  <p className="text-sm text-muted-foreground">
+                    No artisans found.
+                  </p>
                 )}
                 <div className="grid gap-2 sm:grid-cols-2">
                   {artisans.slice(0, 8).map((artisan) => (
-                    <div
-                      key={artisan._id}
+                    <Link
+                      key={artisan.id}
+                      to={`/artisans/${artisan.id}`}
+                      onClick={() => setIsOpen(false)}
                       className="flex items-center gap-3 rounded-xl border border-border p-2"
                     >
-                      <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground">
-                        {`${artisan.firstName[0] || ""}${artisan.lastName[0] || ""}`.toUpperCase()}
+                      <div className="h-10 w-10 overflow-hidden rounded-full bg-muted">
+                        {artisan.profileImage ? (
+                          <img
+                            src={artisan.profileImage}
+                            alt={`${artisan.firstName} ${artisan.lastName}`}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="inline-flex h-10 w-10 items-center justify-center text-xs font-semibold text-foreground">
+                            {`${artisan.firstName[0] || ""}${artisan.lastName[0] || ""}`.toUpperCase()}
+                          </div>
+                        )}
                       </div>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-foreground">
@@ -255,7 +322,7 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
                           {artisan.productCount} products
                         </p>
                       </div>
-                    </div>
+                    </Link>
                   ))}
                 </div>
               </>

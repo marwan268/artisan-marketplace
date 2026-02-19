@@ -7,6 +7,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 function CheckoutSuccess() {
   const [searchParams] = useSearchParams();
   const orderId = searchParams.get("orderId");
+  const orderIds = (searchParams.get("orderIds") ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  const allOrderIds = orderIds.length > 0 ? orderIds : orderId ? [orderId] : [];
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 lg:px-10">
@@ -17,17 +22,29 @@ function CheckoutSuccess() {
         </CardHeader>
         <CardContent className="space-y-4 text-center">
           <p className="text-sm text-muted-foreground">
-            Your order has been created and is now pending confirmation.
+            {allOrderIds.length > 1
+              ? "Your orders have been created and are now pending confirmation."
+              : "Your order has been created and is now pending confirmation."}
           </p>
-          {orderId && (
-            <p className="text-sm">
-              Order ID: <span className="font-semibold">{orderId}</span>
-            </p>
+          {allOrderIds.length > 0 && (
+            <div className="space-y-2 text-sm">
+              {allOrderIds.map((id) => (
+                <p key={id}>
+                  Order ID: <span className="font-semibold">{id}</span>
+                </p>
+              ))}
+            </div>
           )}
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-            <Button asChild>
-              <Link to="/orders">Go to my orders</Link>
-            </Button>
+            {orderId ? (
+              <Button asChild>
+                <Link to={`/orders/${orderId}`}>View order details</Link>
+              </Button>
+            ) : (
+              <Button asChild>
+                <Link to="/orders">Go to my orders</Link>
+              </Button>
+            )}
             <Button asChild variant="outline">
               <Link to="/products">Continue shopping</Link>
             </Button>

@@ -6,6 +6,7 @@ import VerifyEmail from "./pages/VerifyEmail";
 import ResetPasswordEntry from "./pages/ResetPasswordEntry";
 import Account from "./pages/Account";
 import Orders from "./pages/Orders";
+import OrderDetails from "./pages/OrderDetails";
 import Favorites from "./pages/Favorites";
 import Reviews from "./pages/Reviews";
 import Settings from "./pages/Settings";
@@ -40,6 +41,7 @@ function App() {
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/checkout/success" element={<CheckoutSuccess />} />
           <Route path="/orders" element={<Orders />} />
+          <Route path="/orders/:id" element={<OrderDetails />} />
           <Route path="/favorites" element={<Favorites />} />
           <Route path="/reviews" element={<Reviews />} />
           <Route path="/settings" element={<Settings />} />

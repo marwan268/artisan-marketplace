@@ -39,7 +39,7 @@ function NotificationsSection() {
       isEditing={isEditing}
       onToggleEdit={() => setIsEditing((prev) => !prev)}
       summary={
-        <div className="text-sm text-zinc-600">
+        <div className="text-sm text-muted-foreground">
           <p>Order updates: {settings.orderUpdates ? "On" : "Off"}</p>
           <p>Reviews activity: {settings.reviewsActivity ? "On" : "Off"}</p>
           <p>Marketing emails: {settings.marketingEmails ? "On" : "Off"}</p>
@@ -48,7 +48,7 @@ function NotificationsSection() {
     >
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <p className="text-sm text-zinc-700">Order updates</p>
+          <p className="text-sm text-foreground">Order updates</p>
           <Switch
             checked={settings.orderUpdates}
             onCheckedChange={(checked) =>
@@ -57,7 +57,7 @@ function NotificationsSection() {
           />
         </div>
         <div className="flex items-center justify-between">
-          <p className="text-sm text-zinc-700">Reviews activity</p>
+          <p className="text-sm text-foreground">Reviews activity</p>
           <Switch
             checked={settings.reviewsActivity}
             onCheckedChange={(checked) =>
@@ -66,7 +66,7 @@ function NotificationsSection() {
           />
         </div>
         <div className="flex items-center justify-between">
-          <p className="text-sm text-zinc-700">Marketing emails</p>
+          <p className="text-sm text-foreground">Marketing emails</p>
           <Switch
             checked={settings.marketingEmails}
             onCheckedChange={(checked) =>
