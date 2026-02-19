@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import type {
   CreateOrderInput,
   MarkAsPaidInput,
+  UpdateShippingAddressInput,
   UpdateOrderStatusInput,
 } from "../schemas/order.schema.ts";
 import { Product } from "../models/product.model.ts";
@@ -317,6 +318,81 @@ export const getOrder = async (req: Request<{ id: string }>, res: Response) => {
     res.status(500).json({
       status: "error",
       message: "Failed to fetch order",
+    });
+  }
+};
+
+// Update shipping address for an order (customer action)
+export const updateOrderShippingAddress = async (
+  req: Request<{ id: string }, {}, UpdateShippingAddressInput>,
+  res: Response,
+) => {
+  try {
+    const { id } = req.params;
+    const userId = (req as any).user?._id;
+
+    const order = await Order.findById(id);
+
+    if (!order) {
+      return res.status(404).json({
+        status: "failed",
+        message: "Order not found",
+      });
+    }
+
+    if (order.user.toString() !== userId?.toString()) {
+      return res.status(403).json({
+        status: "failed",
+        message: "You can only update your own order address",
+      });
+    }
+
+    if (order.status !== "pending") {
+      return res.status(400).json({
+        status: "failed",
+        message: "Shipping address can only be updated while order is pending",
+      });
+    }
+
+    order.shippingAddress = {
+      firstName: req.body.firstName,
+      lastName: req.body.lastName,
+      address: req.body.address,
+      city: req.body.city,
+      postalCode: req.body.postalCode,
+      country: req.body.country,
+      phone: req.body.phone,
+      ...(req.body.email ? { email: req.body.email } : {}),
+    };
+    await order.save();
+
+    const populatedOrder = await Order.findById(order._id).populate([
+      {
+        path: "user",
+        select: "firstName lastName email",
+      },
+      {
+        path: "seller",
+        select: "firstName lastName email",
+      },
+      {
+        path: "orderItems.product",
+        select: "name images",
+      },
+    ]);
+
+    res.status(200).json({
+      status: "success",
+      message: "Shipping address updated successfully",
+      data: {
+        order: populatedOrder,
+      },
+    });
+  } catch (error) {
+    console.error("Update shipping address error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to update shipping address",
     });
   }
 };

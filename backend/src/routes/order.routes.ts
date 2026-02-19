@@ -8,6 +8,7 @@ import {
 import {
   createOrderSchema,
   markAsPaidSchema,
+  updateShippingAddressSchema,
   updateOrderStatusSchema,
 } from "../schemas/order.schema.ts";
 import {
@@ -18,6 +19,7 @@ import {
   getSellerOrders,
   getUserOrders,
   markOrderAsPaid,
+  updateOrderShippingAddress,
   updateOrderStatus,
 } from "../controller/order.controller.ts";
 import { validate } from "../middlewares/validate.ts";
@@ -39,7 +41,14 @@ router.get("/my-orders", protect, requireVerified, getUserOrders);
 
 // Only admin can access to these endpoint
 router.get("/", protect, requireVerified, requireAdmin, getOrders);
-router.get("/:id", protect, requireVerified, requireAdmin, getOrder);
+router.get("/:id", protect, requireVerified, getOrder);
+router.patch(
+  "/:id/shipping-address",
+  protect,
+  requireVerified,
+  validate(updateShippingAddressSchema),
+  updateOrderShippingAddress,
+);
 
 // delete order and update order
 router.patch(
