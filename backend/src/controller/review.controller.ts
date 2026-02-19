@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { Types } from "mongoose";
 import type {
   CreateReviewInput,
   ReplyReviewInput,
@@ -215,6 +216,7 @@ export const getProductReviews = async (
 ) => {
   try {
     const { productId } = req.params;
+    const productObjectId = new Types.ObjectId(productId);
     const {
       page = "1",
       limit = "10",
@@ -268,7 +270,7 @@ export const getProductReviews = async (
 
     // Get rating statistics
     const stats = await Review.aggregate([
-      { $match: { product: productId } },
+      { $match: { product: productObjectId } },
       {
         $group: {
           _id: "$rating",
@@ -303,7 +305,7 @@ export const getProductReviews = async (
           averageRating: product.ratingsAverage,
           ratingDistribution,
           verifiedPurchaseCount: await Review.countDocuments({
-            product: productId,
+            product: productObjectId,
             isVerifiedPurchase: true,
           }),
         },
@@ -432,6 +434,20 @@ export const toggleLikeReview = async (
     const { id } = req.params;
     const userId = (req as any).user?._id;
 
+    if (!userId) {
+      return res.status(401).json({
+        status: "failed",
+        message: "Authentication required",
+      });
+    }
+
+    if (!Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        status: "failed",
+        message: "Invalid review id",
+      });
+    }
+
     const review = await Review.findById(id);
 
     if (!review) {
@@ -441,9 +457,15 @@ export const toggleLikeReview = async (
       });
     }
 
+    if (!Array.isArray(review.likes)) {
+      review.likes = [] as any;
+    }
+
+    const userIdString = userId.toString();
+
     // Check if user already liked the review
     const likeIndex = review.likes.findIndex(
-      (likeId) => likeId.toString() === userId?.toString(),
+      (likeId) => likeId.toString() === userIdString,
     );
 
     if (likeIndex === -1) {

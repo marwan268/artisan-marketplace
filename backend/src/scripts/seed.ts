@@ -58,10 +58,18 @@ const categorySeeds = [
 
 const artisanSeeds = [
   { firstName: "Youssef", lastName: "Amrani", email: "artisan1@artisanma.com" },
-  { firstName: "Khadija", lastName: "Bennani", email: "artisan2@artisanma.com" },
+  {
+    firstName: "Khadija",
+    lastName: "Bennani",
+    email: "artisan2@artisanma.com",
+  },
   { firstName: "Hamza", lastName: "Tazi", email: "artisan3@artisanma.com" },
   { firstName: "Nora", lastName: "Idrissi", email: "artisan4@artisanma.com" },
-  { firstName: "Ilyas", lastName: "Cherkaoui", email: "artisan5@artisanma.com" },
+  {
+    firstName: "Ilyas",
+    lastName: "Cherkaoui",
+    email: "artisan5@artisanma.com",
+  },
   { firstName: "Salma", lastName: "Mernissi", email: "artisan6@artisanma.com" },
   { firstName: "Ayoub", lastName: "Bouzidi", email: "artisan7@artisanma.com" },
   { firstName: "Mariam", lastName: "Alaoui", email: "artisan8@artisanma.com" },
@@ -101,6 +109,7 @@ const productNameBank = [
 ];
 
 const shippingCities = ["Casablanca", "Rabat", "Marrakech", "Tangier", "Fes"];
+
 const reviewComments = [
   "Excellent craftsmanship and premium finish. Highly recommended.",
   "Looks exactly like the photos and feels durable.",
@@ -130,10 +139,12 @@ const makeProductImages = (keywords: string[], seedBase: string): string[] =>
   });
 
 const makeReviewImages = (seedBase: string, count: number): string[] =>
-  Array.from({ length: count }, (_, index) =>
-    `https://picsum.photos/seed/${encodeURIComponent(
-      `review-${seedBase}-${index + 1}`,
-    )}/800/800`,
+  Array.from(
+    { length: count },
+    (_, index) =>
+      `https://picsum.photos/seed/${encodeURIComponent(
+        `review-${seedBase}-${index + 1}`,
+      )}/800/800`,
   );
 
 const randomInt = (min: number, max: number): number =>
@@ -213,31 +224,47 @@ const seed = async () => {
     images: string[];
   }> = [];
 
-  for (let artisanIndex = 0; artisanIndex < artisans.length; artisanIndex += 1) {
+  for (
+    let artisanIndex = 0;
+    artisanIndex < artisans.length;
+    artisanIndex += 1
+  ) {
     const artisan = artisans[artisanIndex]!;
     const artisanProductIds: Types.ObjectId[] = [];
     const artisanName = `${artisan.firstName} ${artisan.lastName}`;
 
     for (let productIndex = 0; productIndex < 10; productIndex += 1) {
-      const primaryCategory = categories[(artisanIndex + productIndex) % categories.length]!;
+      const primaryCategory =
+        categories[(artisanIndex + productIndex) % categories.length]!;
       const secondaryCategory =
         categories[(artisanIndex + productIndex + 3) % categories.length]!;
       const categoryIds = [primaryCategory._id, secondaryCategory._id];
       if (productIndex % 3 === 0) {
-        const thirdCategory = categories[(artisanIndex + productIndex + 6) % categories.length]!;
+        const thirdCategory =
+          categories[(artisanIndex + productIndex + 6) % categories.length]!;
         categoryIds.push(thirdCategory._id);
       }
-      const prefix = productNameBank[(artisanIndex + productIndex) % productNameBank.length]!;
+      const prefix =
+        productNameBank[
+          (artisanIndex + productIndex) % productNameBank.length
+        ]!;
       const productName = `${prefix} ${primaryCategory.name.replace(/&/g, "").trim()} #${
         productIndex + 1
       }`;
 
       const product = await Product.create({
         name: productName,
-        description: buildProductDescription(artisanName, primaryCategory.name, productIndex),
+        description: buildProductDescription(
+          artisanName,
+          primaryCategory.name,
+          productIndex,
+        ),
         price: randomPrice(),
         quantity: randomInt(5, 55),
-        images: makeProductImages([primaryCategory.name, "moroccan craft"], `${artisanIndex}-${productIndex}`),
+        images: makeProductImages(
+          [primaryCategory.name, "moroccan craft"],
+          `${artisanIndex}-${productIndex}`,
+        ),
         categories: categoryIds,
         seller: artisan._id,
         tags: [
@@ -271,7 +298,9 @@ const seed = async () => {
 
     const pickedProductIds = sellerProducts.slice(0, 2);
     const pickedProducts = pickedProductIds
-      .map((id) => productDocs.find((product) => String(product._id) === String(id)))
+      .map((id) =>
+        productDocs.find((product) => String(product._id) === String(id)),
+      )
       .filter((item): item is NonNullable<typeof item> => Boolean(item));
 
     const orderItems = pickedProducts.map((product) => ({
@@ -288,7 +317,9 @@ const seed = async () => {
     );
     const shippingPrice = 25;
     const taxPrice = Number((itemsPrice * 0.1).toFixed(2));
-    const totalPrice = Number((itemsPrice + shippingPrice + taxPrice).toFixed(2));
+    const totalPrice = Number(
+      (itemsPrice + shippingPrice + taxPrice).toFixed(2),
+    );
 
     const order = await Order.create({
       user: user._id,
@@ -317,7 +348,9 @@ const seed = async () => {
     });
 
     orders.push(order);
-    await User.findByIdAndUpdate(user._id, { $addToSet: { orders: order._id } });
+    await User.findByIdAndUpdate(user._id, {
+      $addToSet: { orders: order._id },
+    });
   }
 
   const createdReviews: Types.ObjectId[] = [];
@@ -373,7 +406,11 @@ const seed = async () => {
     const reviewerB = users[(index + 1) % users.length]!;
     const selectedReviewers = [reviewerA, reviewerB];
 
-    for (let reviewerIndex = 0; reviewerIndex < selectedReviewers.length; reviewerIndex += 1) {
+    for (
+      let reviewerIndex = 0;
+      reviewerIndex < selectedReviewers.length;
+      reviewerIndex += 1
+    ) {
       const reviewer = selectedReviewers[reviewerIndex]!;
 
       const existing = await Review.findOne({
@@ -404,9 +441,9 @@ const seed = async () => {
     }
   }
 
-  const uniqueReviewIds = [...new Set(createdReviews.map((id) => String(id)))].map(
-    (id) => new Types.ObjectId(id),
-  );
+  const uniqueReviewIds = [
+    ...new Set(createdReviews.map((id) => String(id))),
+  ].map((id) => new Types.ObjectId(id));
 
   for (const user of users) {
     const userReviews = await Review.find({ user: user._id }).select("_id");
@@ -416,7 +453,9 @@ const seed = async () => {
   }
 
   for (const product of productDocs) {
-    const productReviews = await Review.find({ product: product._id }).select("_id");
+    const productReviews = await Review.find({ product: product._id }).select(
+      "_id",
+    );
     await Product.findByIdAndUpdate(product._id, {
       reviews: productReviews.map((review) => review._id),
     });
