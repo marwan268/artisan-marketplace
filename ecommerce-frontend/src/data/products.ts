@@ -32,8 +32,8 @@ export const products: Product[] = [
       artisan: "Mohamed El Fassi",
       story: "Cette lanterne est créée par des maîtres artisans de Fès qui perpétuent une tradition de ciselage du laiton datant du XIVe siècle. Chaque motif est gravé à la main à l'aide de burins spéciaux.",
       additionalImages: [
-        "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?q=80&w=958&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?q=80&w=870&auto=format&fit=crop"
+        "https://images.unsplash.com/photo-1560363199-a1264d4ea5fc?q=80&w=387&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+        "https://images.unsplash.com/photo-1560363199-a1264d4ea5fc?q=80&w=387&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
       ]
     }
   },
@@ -51,8 +51,8 @@ export const products: Product[] = [
       artisan: "Fatima Berrada",
       story: "Tissé par les femmes berbères de l'Atlas, ce tapis représente des motifs symboliques transmis de mère en fille. Les couleurs sont obtenues à partir de plantes locales comme le safran, la menthe et l'indigo.",
       additionalImages: [
-        "https://images.unsplash.com/photo-1578632749014-ca77efd052eb?q=80&w=870&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1542779635-5311d8d53d2b?q=80&w=774&auto=format&fit=crop"
+        "https://images.unsplash.com/photo-1560363199-a1264d4ea5fc?q=80&w=387&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+        "https://images.unsplash.com/photo-1560363199-a1264d4ea5fc?q=80&w=387&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
       ]
     }
   },
@@ -70,9 +70,43 @@ export const products: Product[] = [
       artisan: "Ahmed Chraibi",
       story: "Ces vases sont fabriqués à Safi, capitale marocaine de la poterie. La technique de cuisson traditionnelle donne aux émaux leur brillance caractéristique. Chaque motif raconte une histoire différente.",
       additionalImages: [
-        "https://images.unsplash.com/photo-1578506751250-7e61a6c94c8d?q=80&w=870&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1581655353564-df123a1eb820?q=80&w=774&auto=format&fit=crop"
+        "https://images.unsplash.com/photo-1560363199-a1264d4ea5fc?q=80&w=387&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+        "https://images.unsplash.com/photo-1560363199-a1264d4ea5fc?q=80&w=387&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
       ]
     }
+  },
+  {
+  id: 4,
+  name: "Plateau en Cuivre",
+  description: "Plateau en cuivre martelé à la main, parfait pour servir le thé à la menthe.",
+  price: 280,
+  image: "https://intervalledeco.ma/wp-content/uploads/2025/01/plateau-rond-marocain-artisanal-en-cuivre.jpg",
+  category: "Métal",
+  details: {
+    dimensions: "40x40 cm",
+    material: "Cuivre martelé",
+    origin: "Marrakech, Maroc",
+    artisan: "Hassan El Amrani",
+    story: "Tradition familiale de travail du cuivre depuis trois générations.",
+    additionalImages: [
+      "https://intervalledeco.ma/wp-content/uploads/2025/01/plateau-rond-marocain-artisanal-en-cuivre-012.jpg"
+    ]
   }
+}
 ];
+
+export const sellers = Array.from(
+  new Map(
+    products.map(product => [
+      product.details.artisan, 
+      { 
+        name: product.details.artisan, 
+        avatar: product.details.artisan.split(' ').map(n => n[0]).join(''),
+        products: products.filter(p => p.details.artisan === product.details.artisan).length 
+      }
+    ])
+  ).values()
+);
+
+export const categories = ["All", "Métal", "Textile", "Céramique", "Bois", "Cuir"];
+

@@ -3,6 +3,8 @@ import Navbar from './components/layouts/Navbar';
 import HomePage from './pages/HomePage';
 import AboutPage from './pages/AboutPage'; 
 import ContactPage from './pages/ContactPage';
+import ShopPage from './pages/ShopPage';           // ✅ Import ShopPage
+import ProductDetailsPage from './pages/ProductDetailsPage';
 
 function App() {
   return (
@@ -13,8 +15,9 @@ function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/about" element={<AboutPage />} />
-            <Route path="/shop" element={<div>Shop Page</div>} />
-            <Route path="/contact" element={<ContactPage />} /> {/* Fixed: Only one /contact route */}
+            <Route path="/shop" element={<ShopPage />} />           {/* ✅ Add this route */}
+            <Route path="/product/:id" element={<ProductDetailsPage />} />
+            <Route path="/contact" element={<ContactPage />} />
           </Routes>
         </main>
       </div>
