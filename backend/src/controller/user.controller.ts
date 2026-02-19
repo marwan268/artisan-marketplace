@@ -198,11 +198,9 @@ export const deleteUser = async (
 export const getCurrentUser = async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user?._id;
-    console.log(userId);
-    
 
     const user = await User.findById(userId).select("+role");
-    
+
     if (!user) {
       return res.status(404).json({
         status: "failed",
@@ -258,7 +256,6 @@ export const updateCurrentUser = async (req: AuthRequest, res: Response) => {
     let imageFile: Express.Multer.File | undefined = singleFile;
 
     if (!imageFile && files) {
-
       // Handle different possible formats of req.files
       if (Array.isArray(files) && files.length > 0) {
         imageFile = files[0];
