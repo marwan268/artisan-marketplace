@@ -152,9 +152,9 @@ function Cart() {
                 </div>
                 <Button
                   className="w-full"
-                  onClick={() => toast.info("Checkout flow is coming next.")}
+                  asChild
                 >
-                  Proceed to checkout
+                  <Link to="/checkout">Proceed to checkout</Link>
                 </Button>
                 <Button type="button" variant="outline" className="w-full" onClick={clearCart}>
                   Clear cart

@@ -5,6 +5,7 @@ import type { Product } from "@/services/api/products";
 
 export interface CartItem {
   productId: string;
+  sellerId: string;
   name: string;
   price: number;
   image: string;
@@ -45,6 +46,7 @@ export const useCartStore = create<CartState>()(
         const artisanName =
           `${product.seller?.firstName ?? ""} ${product.seller?.lastName ?? ""}`.trim() ||
           "Artisan";
+        const sellerId = product.seller?._id ?? "";
 
         set((state) => {
           const existing = state.items.find(
@@ -59,6 +61,7 @@ export const useCartStore = create<CartState>()(
                       price: product.price,
                       image: product.images?.[0] ?? "",
                       artisanName,
+                      sellerId,
                       maxStock,
                       quantity: clampQuantity(
                         item.quantity + safeQuantity,
@@ -72,6 +75,7 @@ export const useCartStore = create<CartState>()(
 
           const nextItem: CartItem = {
             productId,
+            sellerId,
             name: product.name,
             price: product.price,
             image: product.images?.[0] ?? "",

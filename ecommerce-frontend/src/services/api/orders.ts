@@ -1,18 +1,49 @@
 import apiClient from "@/services/api/client";
 
+export interface ShippingAddress {
+  firstName: string;
+  lastName: string;
+  address: string;
+  city: string;
+  postalCode: string;
+  country: string;
+  phone: string;
+  email?: string;
+}
+
+export interface OrderItem {
+  product: string;
+  quantity: number;
+  price: number;
+  name: string;
+  image: string;
+}
+
 export interface Order {
-  _id: string;
+  _id?: string;
+  id?: string;
   user: string;
-  items: Array<{
-    product: string;
-    quantity: number;
-    price: number;
-  }>;
-  totalAmount: number;
+  seller?: string;
+  orderItems: OrderItem[];
+  shippingAddress: ShippingAddress;
+  itemsPrice: number;
+  shippingPrice: number;
+  taxPrice: number;
+  totalPrice: number;
   status: string;
   isPaid: boolean;
+  isDelivered?: boolean;
+  orderNumber?: string;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface CreateOrderInput {
+  orderItems: OrderItem[];
+  shippingAddress: ShippingAddress;
+  shippingPrice: number;
+  taxPrice: number;
+  notes?: string;
 }
 
 export interface OrdersResponse {
@@ -31,7 +62,9 @@ export interface OrderResponse {
   message?: string;
 }
 
-export const createOrder = async (payload: unknown): Promise<OrderResponse> => {
+export const createOrder = async (
+  payload: CreateOrderInput,
+): Promise<OrderResponse> => {
   const response = await apiClient.post("/orders", payload);
   return response.data;
 };

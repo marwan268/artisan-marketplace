@@ -12,6 +12,8 @@ import Products from "./pages/Products";
 import ProductDetails from "./pages/ProductDetails";
 import ArtisanProducts from "./pages/ArtisanProducts";
 import Cart from "./pages/Cart";
+import Checkout from "./pages/Checkout";
+import CheckoutSuccess from "./pages/CheckoutSuccess";
 import NotFound from "./pages/NotFound";
 import Navbar from "./components/Navbar";
 import { Toaster } from "./components/ui/sonner";
@@ -33,6 +35,8 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/accounts" element={<Account />} />
           <Route path="/account" element={<Account />} />
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/checkout/success" element={<CheckoutSuccess />} />
           <Route path="/orders" element={<Orders />} />
           <Route path="/favorites" element={<Favorites />} />
           <Route path="/reviews" element={<Reviews />} />
