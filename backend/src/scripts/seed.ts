@@ -101,6 +101,14 @@ const productNameBank = [
 ];
 
 const shippingCities = ["Casablanca", "Rabat", "Marrakech", "Tangier", "Fes"];
+const reviewComments = [
+  "Excellent craftsmanship and premium finish. Highly recommended.",
+  "Looks exactly like the photos and feels durable.",
+  "Beautiful artisan work. Packaging and delivery were great.",
+  "Very good quality for the price, would buy again.",
+  "The details are impressive and the material feels solid.",
+  "Great product with authentic handmade style.",
+];
 
 const slugify = (value: string): string =>
   value
@@ -120,6 +128,13 @@ const makeProductImages = (keywords: string[], seedBase: string): string[] =>
       `${topic}-${seedBase}-${index + 1}`,
     )}/1200/1200`;
   });
+
+const makeReviewImages = (seedBase: string, count: number): string[] =>
+  Array.from({ length: count }, (_, index) =>
+    `https://picsum.photos/seed/${encodeURIComponent(
+      `review-${seedBase}-${index + 1}`,
+    )}/800/800`,
+  );
 
 const randomInt = (min: number, max: number): number =>
   Math.floor(Math.random() * (max - min + 1)) + min;
@@ -348,6 +363,44 @@ const seed = async () => {
       if (secondaryReview) {
         createdReviews.push(secondaryReview._id as Types.ObjectId);
       }
+    }
+  }
+
+  // Add broader review coverage so product review pages look realistic
+  for (let index = 0; index < productDocs.length; index += 1) {
+    const product = productDocs[index]!;
+    const reviewerA = users[index % users.length]!;
+    const reviewerB = users[(index + 1) % users.length]!;
+    const selectedReviewers = [reviewerA, reviewerB];
+
+    for (let reviewerIndex = 0; reviewerIndex < selectedReviewers.length; reviewerIndex += 1) {
+      const reviewer = selectedReviewers[reviewerIndex]!;
+
+      const existing = await Review.findOne({
+        product: product._id,
+        user: reviewer._id,
+      }).select("_id");
+
+      if (existing) {
+        createdReviews.push(existing._id as Types.ObjectId);
+        continue;
+      }
+
+      const seededReview = await Review.create({
+        product: product._id,
+        user: reviewer._id,
+        rating: randomInt(3, 5),
+        comment:
+          reviewComments[(index + reviewerIndex) % reviewComments.length] ??
+          "Great product.",
+        isVerifiedPurchase: false,
+        images:
+          (index + reviewerIndex) % 3 === 0
+            ? makeReviewImages(`${index}-${reviewerIndex}`, 2)
+            : [],
+      });
+
+      createdReviews.push(seededReview._id as Types.ObjectId);
     }
   }
 
