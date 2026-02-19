@@ -1,4 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import Home from "./pages/Home";
 import About from "./pages/About";
 import Contact from "./pages/Contact";
@@ -22,6 +24,15 @@ import { Toaster } from "./components/ui/sonner";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 
 function App() {
+  const { i18n } = useTranslation();
+
+  useEffect(() => {
+    const lang = i18n.resolvedLanguage || i18n.language || "en";
+    const isRtl = lang === "ar";
+    document.documentElement.lang = lang;
+    document.documentElement.dir = isRtl ? "rtl" : "ltr";
+  }, [i18n.language, i18n.resolvedLanguage]);
+
   return (
     <BrowserRouter>
       <Navbar />

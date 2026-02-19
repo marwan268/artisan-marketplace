@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ interface ForgotPasswordDialogProps {
 function ForgotPasswordDialog({
   onGoToLogin,
 }: ForgotPasswordDialogProps) {
+  const { t } = useTranslation();
   const forgotPasswordMutation = useForgotPassword();
 
   const form = useForm<ForgotPasswordFormValues>({
@@ -44,8 +46,8 @@ function ForgotPasswordDialog({
 
   return (
     <AuthSplitCard
-      title="Forgot password"
-      description="Enter your account email and we will send you a reset token."
+      title={t("auth.forgotPasswordTitle")}
+      description={t("auth.forgotPasswordDescription")}
       imageAlt="Password recovery"
       imageUrl="https://images.unsplash.com/photo-1510511459019-5dda7724fd87?auto=format&fit=crop&w=1200&q=80"
       footer={
@@ -55,7 +57,7 @@ function ForgotPasswordDialog({
             className="font-semibold text-primary underline underline-offset-4"
             onClick={onGoToLogin}
           >
-            Back to login
+            {t("auth.backToLogin")}
           </button>
         </div>
       }
@@ -70,7 +72,7 @@ function ForgotPasswordDialog({
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="forgot-password-email">Email</FieldLabel>
+                  <FieldLabel htmlFor="forgot-password-email">{t("auth.email")}</FieldLabel>
                   <Input
                     {...field}
                     id="forgot-password-email"
@@ -92,14 +94,16 @@ function ForgotPasswordDialog({
             onClick={onGoToLogin}
             disabled={forgotPasswordMutation.isPending}
           >
-            Back to Login
+            {t("auth.backToLogin")}
           </Button>
           <Button
             type="submit"
             form="forgot-password-dialog-form"
             disabled={forgotPasswordMutation.isPending}
           >
-            {forgotPasswordMutation.isPending ? "Sending..." : "Send Reset Token"}
+            {forgotPasswordMutation.isPending
+              ? t("auth.sending")
+              : t("auth.sendResetToken")}
           </Button>
         </Field>
     </AuthSplitCard>

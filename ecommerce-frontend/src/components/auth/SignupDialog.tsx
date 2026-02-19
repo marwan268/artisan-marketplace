@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ interface SignupDialogProps {
 }
 
 function SignupDialog({ onGoToLogin, onSuccess }: SignupDialogProps) {
+  const { t } = useTranslation();
   const signupMutation = useSignup();
 
   const form = useForm<SignupFormValues>({
@@ -61,19 +63,19 @@ function SignupDialog({ onGoToLogin, onSuccess }: SignupDialogProps) {
 
   return (
     <AuthSplitCard
-      title="Create your account"
-      description="Join Artisan Marketplace and discover unique handmade products."
+      title={t("auth.createYourAccount")}
+      description={t("auth.signupDescription")}
       imageAlt="Handmade pottery"
       imageUrl="https://images.unsplash.com/photo-1610701596007-11502861dcfa?auto=format&fit=crop&w=1200&q=80"
       footer={
         <p className="text-sm text-muted-foreground">
-          Already have an account?{" "}
+          {t("auth.alreadyHaveAccount")}{" "}
           <button
             type="button"
             className="font-semibold text-primary underline underline-offset-4"
             onClick={onGoToLogin}
           >
-            Login now
+            {t("auth.loginNow")}
           </button>
         </p>
       }
@@ -86,7 +88,7 @@ function SignupDialog({ onGoToLogin, onSuccess }: SignupDialogProps) {
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="signup-first-name">First Name</FieldLabel>
+                    <FieldLabel htmlFor="signup-first-name">{t("auth.firstName")}</FieldLabel>
                     <Input
                       {...field}
                       id="signup-first-name"
@@ -104,7 +106,7 @@ function SignupDialog({ onGoToLogin, onSuccess }: SignupDialogProps) {
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="signup-last-name">Last Name</FieldLabel>
+                    <FieldLabel htmlFor="signup-last-name">{t("auth.lastName")}</FieldLabel>
                     <Input
                       {...field}
                       id="signup-last-name"
@@ -123,7 +125,7 @@ function SignupDialog({ onGoToLogin, onSuccess }: SignupDialogProps) {
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="signup-email">Email</FieldLabel>
+                  <FieldLabel htmlFor="signup-email">{t("auth.email")}</FieldLabel>
                   <Input
                     {...field}
                     id="signup-email"
@@ -133,7 +135,7 @@ function SignupDialog({ onGoToLogin, onSuccess }: SignupDialogProps) {
                     autoComplete="email"
                   />
                   <FieldDescription>
-                    We will use this email for order updates.
+                    {t("auth.emailHelp")}
                   </FieldDescription>
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
@@ -145,7 +147,7 @@ function SignupDialog({ onGoToLogin, onSuccess }: SignupDialogProps) {
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="signup-password">Password</FieldLabel>
+                  <FieldLabel htmlFor="signup-password">{t("auth.password")}</FieldLabel>
                   <InputGroup>
                     <InputGroupInput
                       {...field}
@@ -160,7 +162,7 @@ function SignupDialog({ onGoToLogin, onSuccess }: SignupDialogProps) {
                     </InputGroupAddon>
                   </InputGroup>
                   <FieldDescription>
-                    Use at least 8 characters with letters and numbers.
+                    {t("auth.passwordHelp")}
                   </FieldDescription>
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
@@ -173,7 +175,7 @@ function SignupDialog({ onGoToLogin, onSuccess }: SignupDialogProps) {
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="signup-confirm-password">
-                    Confirm Password
+                    {t("auth.confirmPassword")}
                   </FieldLabel>
                   <Input
                     {...field}
@@ -196,14 +198,16 @@ function SignupDialog({ onGoToLogin, onSuccess }: SignupDialogProps) {
             onClick={() => form.reset()}
             disabled={signupMutation.isPending}
           >
-            Reset
+            {t("auth.reset")}
           </Button>
           <Button
             type="submit"
             form="signup-dialog-form"
             disabled={signupMutation.isPending}
           >
-            {signupMutation.isPending ? "Creating..." : "Create Account"}
+            {signupMutation.isPending
+              ? t("auth.creating")
+              : t("auth.createAccountButton")}
           </Button>
         </Field>
     </AuthSplitCard>

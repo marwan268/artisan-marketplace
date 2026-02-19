@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { House, Minus, Plus, ShoppingCart, Star } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -9,11 +10,13 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { useGetProduct } from "@/features/products/api/use-get-product";
 import ProductReviewsSection from "@/features/reviews/components/ProductReviewsSection";
+import { useBatchTranslation } from "@/features/translations/api/use-batch-translation";
 import { useCartStore } from "@/stores/cart.store";
 
 type DetailTab = "details" | "features" | "returns";
 
 function ProductDetails() {
+  const { i18n } = useTranslation();
   const { id = "" } = useParams();
   const { data: productResponse, isPending } = useGetProduct(id);
   const product = productResponse?.data?.product;
@@ -26,6 +29,16 @@ function ProductDetails() {
   const productId = product?._id ?? product?.id ?? id;
   const images = product?.images?.length ? product.images : [""];
   const activeImage = images[activeImageIndex] ?? images[0] ?? "";
+  const dynamicTexts = [
+    product?.name ?? "",
+    product?.description ?? "",
+    ...(product?.categories?.map((category) => category.name) ?? []),
+    ...(product?.tags ?? []),
+  ];
+  const { t: translateDynamic } = useBatchTranslation(
+    dynamicTexts,
+    i18n.resolvedLanguage || i18n.language || "en",
+  );
 
   const handleAddToCart = () => {
     if (!product || product.quantity <= 0) {
@@ -101,7 +114,7 @@ function ProductDetails() {
             {activeImage ? (
               <img
                 src={activeImage}
-                alt={product.name}
+                alt={translateDynamic(product.name)}
                 className="h-full w-full object-cover"
               />
             ) : (
@@ -127,7 +140,7 @@ function ProductDetails() {
                 {image ? (
                   <img
                     src={image}
-                    alt={`${product.name} thumbnail ${index + 1}`}
+                    alt={`${translateDynamic(product.name)} thumbnail ${index + 1}`}
                     className="h-full w-full object-cover"
                   />
                 ) : (
@@ -143,7 +156,7 @@ function ProductDetails() {
         <section className="space-y-5">
           <div>
             <h1 className="text-3xl font-semibold leading-tight text-foreground [font-family:var(--font-display)]">
-              {product.name}
+              {translateDynamic(product.name)}
             </h1>
             <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-muted px-2 py-1 text-xs">
               <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
@@ -164,7 +177,7 @@ function ProductDetails() {
           </div>
 
           <p className="text-sm leading-7 text-muted-foreground">
-            {product.description}
+            {translateDynamic(product.description)}
           </p>
 
           <div className="space-y-2 text-sm">
@@ -285,7 +298,7 @@ function ProductDetails() {
                   </span>
                   <span className="text-muted-foreground">
                     {product.categories
-                      ?.map((category) => category.name)
+                      ?.map((category) => translateDynamic(category.name))
                       .join(", ") || "N/A"}
                   </span>
 
@@ -315,7 +328,7 @@ function ProductDetails() {
                   <span className="font-medium text-foreground">Tags</span>
                   <span className="text-muted-foreground">
                     {product.tags?.length
-                      ? product.tags.join(", ")
+                      ? product.tags.map((tag) => translateDynamic(tag)).join(", ")
                       : "No tags available."}
                   </span>
 

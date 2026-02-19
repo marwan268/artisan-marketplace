@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -8,6 +9,7 @@ import { useDeleteCurrentUser } from "@/features/users/api/use-delete-current-us
 import { getApiErrorMessage } from "@/services/api/errors";
 
 function PrivacySection() {
+  const { t } = useTranslation();
   const [isEditing, setIsEditing] = useState(false);
   const navigate = useNavigate();
   const deleteCurrentUserMutation = useDeleteCurrentUser();
@@ -30,7 +32,7 @@ function PrivacySection() {
 
   return (
     <EditableSection
-      title="Privacy"
+      title={t("settings.privacy")}
       description="Delete your account permanently."
       isEditing={isEditing}
       onToggleEdit={() => setIsEditing((prev) => !prev)}
@@ -46,7 +48,7 @@ function PrivacySection() {
           {deleteCurrentUserMutation.isPending ? "Deleting..." : "Delete my account"}
         </Button>
         <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>
-          Done
+          {t("settings.done")}
         </Button>
       </div>
     </EditableSection>

@@ -16,6 +16,8 @@ import { cn } from "@/lib/utils";
 
 interface ProductCardProps {
   product: Product;
+  translatedName?: string;
+  translatedDescription?: string;
   isFavorite: boolean;
   onToggleFavorite: (productId: string) => void;
   onAddToCart: (product: Product) => void;
@@ -23,6 +25,8 @@ interface ProductCardProps {
 
 function ProductCard({
   product,
+  translatedName,
+  translatedDescription,
   isFavorite,
   onToggleFavorite,
   onAddToCart,
@@ -44,7 +48,7 @@ function ProductCard({
                   {image ? (
                     <img
                       src={image}
-                      alt={`${product.name} image ${idx + 1}`}
+                      alt={`${translatedName || product.name} image ${idx + 1}`}
                       className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                     />
                   ) : (
@@ -98,10 +102,10 @@ function ProductCard({
             to={`/products/${productId}`}
             className="line-clamp-1 text-base font-semibold text-foreground transition hover:text-primary [font-family:var(--font-display)]"
           >
-            {product.name}
+            {translatedName || product.name}
           </Link>
           <p className="line-clamp-2 text-sm text-muted-foreground">
-            {product.description}
+            {translatedDescription || product.description}
           </p>
         </div>
 

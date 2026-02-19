@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import type { User } from "@/services/api/users";
@@ -12,6 +13,7 @@ interface VerificationSectionProps {
 }
 
 function VerificationSection({ user }: VerificationSectionProps) {
+  const { t } = useTranslation();
   const [isEditing, setIsEditing] = useState(false);
   const resendVerificationMutation = useResendVerification();
 
@@ -28,7 +30,7 @@ function VerificationSection({ user }: VerificationSectionProps) {
 
   return (
     <EditableSection
-      title="Account Verification"
+      title={t("settings.accountVerification")}
       description="Manage your email verification status."
       isEditing={isEditing}
       onToggleEdit={() => setIsEditing((prev) => !prev)}
@@ -55,7 +57,7 @@ function VerificationSection({ user }: VerificationSectionProps) {
               : "Resend verification email"}
         </Button>
         <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>
-          Done
+          {t("settings.done")}
         </Button>
       </div>
     </EditableSection>

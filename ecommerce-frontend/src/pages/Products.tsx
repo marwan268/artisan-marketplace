@@ -2,6 +2,7 @@
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PackageSearch } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -13,6 +14,7 @@ import ProductCard from "@/features/products/components/ProductCard";
 import ProductsFilters from "@/features/products/components/ProductsFilters";
 import ProductsPagination from "@/features/products/components/ProductsPagination";
 import { useGetProducts } from "@/features/products/api/use-get-products";
+import { useBatchTranslation } from "@/features/translations/api/use-batch-translation";
 import type { Product } from "@/services/api/products";
 import { useCartStore } from "@/stores/cart.store";
 import {
@@ -28,6 +30,7 @@ const searchSchema = z
   .min(3, "Search must be at least 3 characters.");
 
 function Products() {
+  const { i18n } = useTranslation();
   const addProduct = useCartStore((state) => state.addProduct);
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchInput, setSearchInput] = useState(
@@ -64,6 +67,23 @@ function Products() {
   });
 
   const products = productsResponse?.data?.products ?? [];
+  const translationTexts = useMemo(() => {
+    const texts: string[] = [];
+    products.forEach((product) => {
+      if (product.name) texts.push(product.name);
+      if (product.description) texts.push(product.description);
+    });
+    categories.forEach((category) => {
+      if (category.name) texts.push(category.name);
+    });
+    return texts;
+  }, [products, categories]);
+
+  const { t: translateDynamic } = useBatchTranslation(
+    translationTexts,
+    i18n.resolvedLanguage || i18n.language || "en",
+  );
+
   const totalPages = Math.max(1, productsResponse?.pages ?? currentPage);
   const visiblePages = useMemo(
     () => getPageWindow(currentPage, totalPages),
@@ -183,6 +203,7 @@ function Products() {
         selectedSort={selectedSort}
         selectedCategories={selectedCategories}
         categories={categories}
+        getCategoryLabel={translateDynamic}
         isCategoriesOpen={isCategoriesOpen}
         onSearchInputChange={(value) => {
           setSearchInput(value);
@@ -247,6 +268,8 @@ function Products() {
             <ProductCard
               key={productId}
               product={product}
+              translatedName={translateDynamic(product.name)}
+              translatedDescription={translateDynamic(product.description)}
               isFavorite={favoriteIds.includes(productId)}
               onToggleFavorite={handleToggleFavorite}
               onAddToCart={handleAddToCart}

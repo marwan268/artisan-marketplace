@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Search, Store, UserRound } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
+import { useBatchTranslation } from "@/features/translations/api/use-batch-translation";
 import { cn } from "@/lib/utils";
 import { getAllProducts } from "@/services/api/products";
 
@@ -19,6 +21,7 @@ const getSellerId = (seller: { _id?: string; id?: string }): string =>
   seller._id ?? seller.id ?? "";
 
 function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
+  const { t, i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const [submittedQuery, setSubmittedQuery] = useState("");
@@ -142,6 +145,19 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
     setSubmittedQuery(q);
   };
 
+  const productNames = useMemo(
+    () =>
+      (productsQuery.data?.data?.products ?? [])
+        .map((product) => product.name)
+        .filter(Boolean),
+    [productsQuery.data?.data?.products],
+  );
+
+  const { t: translateDynamic } = useBatchTranslation(
+    productNames,
+    i18n.resolvedLanguage || i18n.language || "en",
+  );
+
   return (
     <div ref={wrapperRef} className="relative">
       <button
@@ -180,7 +196,7 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
               ref={inputRef}
               value={searchValue}
               onChange={(event) => setSearchValue(event.target.value)}
-              placeholder="What are you looking for?"
+              placeholder={t("nav.searchPlaceholder")}
               className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
             />
           </form>
@@ -196,7 +212,7 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
               )}
             >
               <Store className="h-3.5 w-3.5" />
-              Products
+              {t("nav.searchProducts")}
             </button>
             <button
               type="button"
@@ -209,7 +225,7 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
               )}
             >
               <UserRound className="h-3.5 w-3.5" />
-              Artisans
+              {t("nav.searchArtisans")}
             </button>
           </div>
           <button
@@ -257,14 +273,14 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
                             {product.images?.[0] ? (
                               <img
                                 src={product.images[0]}
-                                alt={product.name}
+                                alt={translateDynamic(product.name)}
                                 className="h-full w-full object-cover"
                               />
                             ) : null}
                           </div>
                           <div className="min-w-0">
                             <p className="truncate text-sm font-medium text-foreground">
-                              {product.name}
+                              {translateDynamic(product.name)}
                             </p>
                             <p className="text-xs text-muted-foreground">
                               ${product.price}

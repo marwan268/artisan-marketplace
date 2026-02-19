@@ -43,6 +43,7 @@ interface ProductsFiltersProps {
   selectedSort: string;
   selectedCategories: string[];
   categories: Category[];
+  getCategoryLabel?: (name: string) => string;
   isCategoriesOpen: boolean;
   onSearchInputChange: (value: string) => void;
   onSearchSubmit: (event: FormEvent) => void;
@@ -58,6 +59,7 @@ function ProductsFilters({
   selectedSort,
   selectedCategories,
   categories,
+  getCategoryLabel,
   isCategoriesOpen,
   onSearchInputChange,
   onSearchSubmit,
@@ -144,6 +146,9 @@ function ProductsFilters({
                 if (!categoryId) return null;
 
                 const checked = selectedCategories.includes(categoryId);
+                const displayName = getCategoryLabel
+                  ? getCategoryLabel(category.name)
+                  : category.name;
                 const CategoryIcon = getCategoryIcon(category.name);
 
                 return (
@@ -167,7 +172,7 @@ function ProductsFilters({
                   >
                     <Checkbox checked={checked} className="pointer-events-none" />
                     <CategoryIcon className="h-4 w-4 text-muted-foreground" />
-                    <span className="truncate">{category.name}</span>
+                    <span className="truncate">{displayName}</span>
                   </div>
                 );
               })}

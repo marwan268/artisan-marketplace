@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ function ResetPasswordDialog({
   onSuccess,
   token,
 }: ResetPasswordDialogProps) {
+  const { t } = useTranslation();
   const resetPasswordMutation = useResetPassword();
 
   const form = useForm<ResetPasswordFormValues>({
@@ -65,19 +67,19 @@ function ResetPasswordDialog({
 
   return (
     <AuthSplitCard
-      title="Reset password"
-      description="Create a new secure password for your account."
+      title={t("auth.resetPasswordTitle")}
+      description={t("auth.resetPasswordDescription")}
       imageAlt="Secure account access"
       imageUrl="https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=1200&q=80"
       footer={
         <p className="text-sm text-muted-foreground">
-          Didn&apos;t receive the email?{" "}
+          {t("auth.noResetEmail")}{" "}
           <button
             type="button"
             className="font-semibold text-primary underline underline-offset-4"
             onClick={onRequestNewResetLink}
           >
-            Request a new reset link
+            {t("auth.requestNewResetLink")}
           </button>
         </p>
       }
@@ -92,7 +94,7 @@ function ResetPasswordDialog({
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="reset-password-new">New Password</FieldLabel>
+                  <FieldLabel htmlFor="reset-password-new">{t("auth.newPassword")}</FieldLabel>
                   <Input
                     {...field}
                     id="reset-password-new"
@@ -112,7 +114,7 @@ function ResetPasswordDialog({
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="reset-password-confirm">
-                    Confirm Password
+                    {t("auth.confirmNewPassword")}
                   </FieldLabel>
                   <Input
                     {...field}
@@ -135,14 +137,16 @@ function ResetPasswordDialog({
             onClick={onCancel}
             disabled={resetPasswordMutation.isPending}
           >
-            Back
+            {t("auth.back")}
           </Button>
           <Button
             type="submit"
             form="reset-password-dialog-form"
             disabled={resetPasswordMutation.isPending}
           >
-            {resetPasswordMutation.isPending ? "Updating..." : "Update Password"}
+            {resetPasswordMutation.isPending
+              ? t("auth.updating")
+              : t("auth.updatePassword")}
           </Button>
         </Field>
     </AuthSplitCard>

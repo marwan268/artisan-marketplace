@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useTheme } from "next-themes";
 
@@ -8,6 +9,7 @@ import EditableSection from "@/features/settings/components/EditableSection";
 type ThemePreference = "light" | "dark" | "system";
 
 function AppearanceSection() {
+  const { t } = useTranslation();
   const [isEditing, setIsEditing] = useState(false);
   const { theme, setTheme, resolvedTheme } = useTheme();
   const currentTheme = (theme as ThemePreference) || "system";
@@ -26,7 +28,7 @@ function AppearanceSection() {
 
   return (
     <EditableSection
-      title="Appearance"
+      title={t("settings.appearance")}
       description="Theme preferences."
       isEditing={isEditing}
       onToggleEdit={() => setIsEditing((prev) => !prev)}
@@ -55,7 +57,7 @@ function AppearanceSection() {
           System
         </Button>
         <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>
-          Done
+          {t("settings.done")}
         </Button>
       </div>
     </EditableSection>

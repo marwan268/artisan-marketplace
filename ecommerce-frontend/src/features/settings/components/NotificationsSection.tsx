@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import EditableSection from "@/features/settings/components/EditableSection";
 const KEY = "settings.notifications";
 
 function NotificationsSection() {
+  const { t } = useTranslation();
   const [isEditing, setIsEditing] = useState(false);
   const [settings, setSettings] = useState({
     orderUpdates: true,
@@ -34,7 +36,7 @@ function NotificationsSection() {
 
   return (
     <EditableSection
-      title="Notifications"
+      title={t("settings.notifications")}
       description="Frontend-only toggles for now."
       isEditing={isEditing}
       onToggleEdit={() => setIsEditing((prev) => !prev)}
@@ -80,7 +82,7 @@ function NotificationsSection() {
             Save notifications
           </Button>
           <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>
-            Done
+            {t("settings.done")}
           </Button>
         </div>
       </div>

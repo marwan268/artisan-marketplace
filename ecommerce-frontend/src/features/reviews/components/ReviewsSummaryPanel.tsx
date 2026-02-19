@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { renderStars } from "@/features/reviews/components/review-ui.utils";
@@ -20,21 +21,26 @@ function ReviewsSummaryPanel({
   totalReviews,
   distribution,
 }: ReviewsSummaryPanelProps) {
+  const { t } = useTranslation();
   return (
     <div className="grid gap-8 border-b border-border py-6 lg:grid-cols-[240px_1fr_280px]">
       <div>
         <p className="text-5xl font-bold text-foreground">{averageRating}</p>
-        <p className="text-lg text-muted-foreground">out of 5</p>
+        <p className="text-lg text-muted-foreground">{t("reviews.outOfFive")}</p>
         <div className="mt-2 flex items-center gap-1">
           {renderStars(Number(averageRating), "h-5 w-5")}
         </div>
-        <p className="mt-2 text-sm text-muted-foreground">({totalReviews} Reviews)</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {t("reviews.reviewsCount", { count: totalReviews })}
+        </p>
       </div>
 
       <div className="space-y-2">
         {distribution.map((item) => (
           <div key={item.rating} className="grid grid-cols-[50px_1fr_40px] items-center gap-3">
-            <span className="text-sm text-foreground">{item.rating} Star</span>
+            <span className="text-sm text-foreground">
+              {t("reviews.starLabel", { rating: item.rating })}
+            </span>
             <div className="h-2 overflow-hidden rounded-full bg-muted">
               <div
                 className="h-full rounded-full bg-amber-400 transition-all"
@@ -48,10 +54,10 @@ function ReviewsSummaryPanel({
 
       <div className="flex flex-col justify-center">
         <h3 className="text-3xl font-semibold tracking-tight text-foreground [font-family:var(--font-display)]">
-          Review this product
+          {t("reviews.reviewThisProduct")}
         </h3>
         <p className="mt-2 text-sm text-muted-foreground">
-          Share your thoughts with other customers
+          {t("reviews.shareThoughts")}
         </p>
         <Button
           type="button"
@@ -61,7 +67,7 @@ function ReviewsSummaryPanel({
             toast.info("Review creation will be enabled after purchase flow.")
           }
         >
-          Write a customer review
+          {t("reviews.writeReview")}
         </Button>
       </div>
     </div>

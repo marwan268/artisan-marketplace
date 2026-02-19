@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import * as z from "zod";
 import { toast } from "sonner";
 
@@ -23,6 +24,7 @@ type FormValues = z.infer<typeof schema>;
 const KEY = "settings.address";
 
 function AddressBookSection() {
+  const { t } = useTranslation();
   const [isEditing, setIsEditing] = useState(false);
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -56,7 +58,7 @@ function AddressBookSection() {
 
   return (
     <EditableSection
-      title="Address Book"
+      title={t("settings.addressBook")}
       description="UI scaffold for now. Backend API can be connected later."
       isEditing={isEditing}
       onToggleEdit={() => setIsEditing((prev) => !prev)}
@@ -150,7 +152,7 @@ function AddressBookSection() {
           <div className="flex items-center gap-2">
             <Button type="submit">Save address</Button>
             <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>
-              Done
+              {t("settings.done")}
             </Button>
           </div>
         </FieldGroup>

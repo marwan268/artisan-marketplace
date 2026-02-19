@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ function LoginDialog({
   onGoToForgotPassword,
   onSuccess,
 }: LoginDialogProps) {
+  const { t } = useTranslation();
   const loginMutation = useLogin();
 
   const form = useForm<LoginFormValues>({
@@ -48,8 +50,8 @@ function LoginDialog({
 
   return (
     <AuthSplitCard
-      title="Welcome back"
-      description="Sign in to continue shopping your artisan picks."
+      title={t("auth.welcomeBack")}
+      description={t("auth.loginDescription")}
       imageAlt="Artisan workspace"
       imageUrl="https://images.unsplash.com/photo-1452860606245-08befc0ff44b?auto=format&fit=crop&w=1200&q=80"
       footer={
@@ -60,18 +62,18 @@ function LoginDialog({
               className="font-semibold text-primary underline underline-offset-4"
               onClick={onGoToForgotPassword}
             >
-              Forgot your password?
+              {t("auth.forgotPassword")}
             </button>
             <button
               type="button"
               className="font-semibold text-primary underline underline-offset-4"
               onClick={onGoToSignup}
             >
-              Create account
+              {t("auth.createAccount")}
             </button>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            By signing in, you can track orders, save favorites, and review products.
+            {t("auth.loginBenefits")}
           </p>
         </>
       }
@@ -83,7 +85,7 @@ function LoginDialog({
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="login-email">Email</FieldLabel>
+                  <FieldLabel htmlFor="login-email">{t("auth.email")}</FieldLabel>
                   <Input
                     {...field}
                     id="login-email"
@@ -102,7 +104,7 @@ function LoginDialog({
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="login-password">Password</FieldLabel>
+                  <FieldLabel htmlFor="login-password">{t("auth.password")}</FieldLabel>
                   <Input
                     {...field}
                     id="login-password"
@@ -124,14 +126,14 @@ function LoginDialog({
             onClick={onGoToSignup}
             disabled={loginMutation.isPending}
           >
-            Sign Up
+            {t("auth.signUp")}
           </Button>
           <Button
             type="submit"
             form="login-dialog-form"
             disabled={loginMutation.isPending}
           >
-            {loginMutation.isPending ? "Logging in..." : "Login"}
+            {loginMutation.isPending ? t("auth.loggingIn") : t("auth.login")}
           </Button>
         </Field>
     </AuthSplitCard>

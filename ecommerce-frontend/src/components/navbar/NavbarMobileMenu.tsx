@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import AuthDialog from "@/components/auth/AuthDialog";
 import NavbarLinks from "@/components/navbar/NavbarLinks";
+import LanguageSwitcher from "@/components/navbar/LanguageSwitcher";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Drawer,
@@ -39,6 +40,10 @@ function NavbarMobileMenu({
         </DrawerHeader>
 
         <div className="space-y-4 overflow-y-auto px-4 pb-6 pt-2">
+          <div className="rounded-2xl border border-border/70 bg-card/70 p-4">
+            <LanguageSwitcher />
+          </div>
+
           <div className="rounded-2xl border border-border/70 bg-card/70 p-4">
             <NavbarLinks mobile onNavigate={onClose} />
           </div>

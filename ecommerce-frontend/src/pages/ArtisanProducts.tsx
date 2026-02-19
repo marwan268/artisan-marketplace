@@ -1,17 +1,20 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import ProductCard from "@/features/products/components/ProductCard";
 import { useGetProducts } from "@/features/products/api/use-get-products";
+import { useBatchTranslation } from "@/features/translations/api/use-batch-translation";
 import type { Product } from "@/services/api/products";
 import { useCartStore } from "@/stores/cart.store";
 
 const FAVORITES_KEY = "favorite_product_ids";
 
 function ArtisanProducts() {
+  const { t, i18n } = useTranslation();
   const addProduct = useCartStore((state) => state.addProduct);
   const { artisanId = "" } = useParams();
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
@@ -32,6 +35,14 @@ function ArtisanProducts() {
   });
 
   const products = productsResponse?.data?.products ?? [];
+  const dynamicTexts = products.flatMap((product) => [
+    product.name ?? "",
+    product.description ?? "",
+  ]);
+  const { t: translateDynamic } = useBatchTranslation(
+    dynamicTexts,
+    i18n.resolvedLanguage || i18n.language || "en",
+  );
   const artisan = useMemo(() => products[0]?.seller, [products]);
   const artisanName = `${artisan?.firstName ?? ""} ${artisan?.lastName ?? ""}`.trim();
   const initials =
@@ -65,7 +76,7 @@ function ArtisanProducts() {
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
       <Link to="/products" className="text-sm text-muted-foreground hover:text-foreground">
-        Back to products
+        {t("artisan.backToProducts")}
       </Link>
 
       <div className="mt-4 mb-6 flex items-center justify-between gap-4 rounded-2xl border border-border/70 bg-card/60 p-4">
@@ -76,24 +87,24 @@ function ArtisanProducts() {
           </Avatar>
           <div>
             <h1 className="text-xl font-semibold text-foreground sm:text-2xl">
-              {artisanName || "Artisan"}
+              {artisanName || t("artisan.artisan")}
             </h1>
             <p className="text-sm text-muted-foreground">
-              {products.length} products from this artisan
+              {t("artisan.productsFromArtisan", { count: products.length })}
             </p>
           </div>
         </div>
         <Button asChild variant="outline">
-          <Link to="/products">Explore all products</Link>
+          <Link to="/products">{t("artisan.exploreAllProducts")}</Link>
         </Button>
       </div>
 
-      {isPending && <p className="text-sm text-muted-foreground">Loading products...</p>}
+      {isPending && (
+        <p className="text-sm text-muted-foreground">{t("artisan.loadingProducts")}</p>
+      )}
 
       {!isPending && products.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          No products found for this artisan.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("artisan.noProducts")}</p>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -101,6 +112,8 @@ function ArtisanProducts() {
           <ProductCard
             key={product._id}
             product={product}
+            translatedName={translateDynamic(product.name)}
+            translatedDescription={translateDynamic(product.description)}
             isFavorite={favoriteIds.includes(product._id)}
             onToggleFavorite={handleToggleFavorite}
             onAddToCart={handleAddToCart}

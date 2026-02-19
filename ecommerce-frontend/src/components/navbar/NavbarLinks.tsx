@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Link, NavLink } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import { useGetCategories } from "@/features/categories/api/use-get-categories";
+import { useBatchTranslation } from "@/features/translations/api/use-batch-translation";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
@@ -18,9 +20,15 @@ interface NavbarLinksProps {
 }
 
 function NavbarLinks({ mobile = false, className, onNavigate }: NavbarLinksProps) {
+  const { t, i18n } = useTranslation();
   const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
   const { data: categoriesResponse } = useGetCategories();
   const categories = categoriesResponse?.data?.categories ?? [];
+  const categoryNames = categories.map((category) => category.name).filter(Boolean);
+  const { t: translateDynamic } = useBatchTranslation(
+    categoryNames,
+    i18n.resolvedLanguage || i18n.language || "en",
+  );
   const getCategoryId = (category: { id?: string; _id?: string }) =>
     category.id ?? category._id ?? "";
 
@@ -39,17 +47,17 @@ function NavbarLinks({ mobile = false, className, onNavigate }: NavbarLinksProps
     return (
       <nav className={cn("flex flex-col gap-3", className)}>
         <NavLink className={mobileLinkClassName} to="/" onClick={onNavigate}>
-          Home
+          {t("nav.home")}
         </NavLink>
         <NavLink className={mobileLinkClassName} to="/products" onClick={onNavigate}>
-          Products
+          {t("nav.products")}
         </NavLink>
         <button
           type="button"
           className="inline-flex items-center gap-1 text-left text-foreground"
           onClick={() => setMobileCategoriesOpen((prev) => !prev)}
         >
-          Categories
+          {t("nav.categories")}
           <ChevronDown
             className={cn(
               "h-4 w-4 transition-transform",
@@ -64,7 +72,7 @@ function NavbarLinks({ mobile = false, className, onNavigate }: NavbarLinksProps
               to="/products"
               onClick={onNavigate}
             >
-              All Categories
+              {t("nav.allCategories")}
             </Link>
             {categories.map((category) => (
               getCategoryId(category) ? (
@@ -74,17 +82,17 @@ function NavbarLinks({ mobile = false, className, onNavigate }: NavbarLinksProps
                   to={`/products?category=${getCategoryId(category)}`}
                   onClick={onNavigate}
                 >
-                  {category.name}
+                  {translateDynamic(category.name)}
                 </Link>
               ) : null
             ))}
           </div>
         )}
         <NavLink className={mobileLinkClassName} to="/about" onClick={onNavigate}>
-          About Us
+          {t("nav.aboutUs")}
         </NavLink>
         <NavLink className={mobileLinkClassName} to="/contact" onClick={onNavigate}>
-          Contact Us
+          {t("nav.contactUs")}
         </NavLink>
       </nav>
     );
@@ -98,10 +106,10 @@ function NavbarLinks({ mobile = false, className, onNavigate }: NavbarLinksProps
       )}
     >
       <NavLink className={getDesktopNavLinkClassName} to="/" end onClick={onNavigate}>
-        Home
+        {t("nav.home")}
       </NavLink>
       <NavLink className={getDesktopNavLinkClassName} to="/products" onClick={onNavigate}>
-        Products
+        {t("nav.products")}
       </NavLink>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -113,21 +121,21 @@ function NavbarLinks({ mobile = false, className, onNavigate }: NavbarLinksProps
               "inline-flex items-center gap-1",
             )}
           >
-            Categories
+            {t("nav.categories")}
             <ChevronDown className="h-4 w-4" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center" className="max-h-80 w-56 overflow-y-auto">
           <DropdownMenuItem asChild>
             <Link to="/products" onClick={onNavigate}>
-              All Categories
+              {t("nav.allCategories")}
             </Link>
           </DropdownMenuItem>
           {categories.map((category) => (
             getCategoryId(category) ? (
               <DropdownMenuItem key={getCategoryId(category)} asChild>
                 <Link to={`/products?category=${getCategoryId(category)}`} onClick={onNavigate}>
-                  {category.name}
+                  {translateDynamic(category.name)}
                 </Link>
               </DropdownMenuItem>
             ) : null
@@ -135,10 +143,10 @@ function NavbarLinks({ mobile = false, className, onNavigate }: NavbarLinksProps
         </DropdownMenuContent>
       </DropdownMenu>
       <NavLink className={getDesktopNavLinkClassName} to="/about" onClick={onNavigate}>
-        About Us
+        {t("nav.aboutUs")}
       </NavLink>
       <NavLink className={getDesktopNavLinkClassName} to="/contact" onClick={onNavigate}>
-        Contact Us
+        {t("nav.contactUs")}
       </NavLink>
     </nav>
   );

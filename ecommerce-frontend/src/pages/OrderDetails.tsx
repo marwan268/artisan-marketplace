@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useGetOrder } from "@/features/orders/api/use-get-order";
 import { useUpdateOrderShippingAddress } from "@/features/orders/api/use-update-order-shipping-address";
+import { useBatchTranslation } from "@/features/translations/api/use-batch-translation";
 import { getApiErrorMessage } from "@/services/api/errors";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,6 +41,7 @@ const shippingAddressSchema = z.object({
 type ShippingAddressValues = z.infer<typeof shippingAddressSchema>;
 
 function OrderDetails() {
+  const { t, i18n } = useTranslation();
   const { id = "" } = useParams();
   const { data, isPending, isError } = useGetOrder(id);
   const updateAddressMutation = useUpdateOrderShippingAddress(id);
@@ -46,6 +49,13 @@ function OrderDetails() {
   const order = data?.data?.order;
   const orderId = order?.id ?? order?._id ?? id;
   const canEditAddress = order?.status === "pending";
+  const itemNames = (order?.orderItems ?? [])
+    .map((item) => item.name)
+    .filter(Boolean);
+  const { t: translateDynamic } = useBatchTranslation(
+    itemNames,
+    i18n.resolvedLanguage || i18n.language || "en",
+  );
 
   const addressForm = useForm<ShippingAddressValues>({
     resolver: zodResolver(shippingAddressSchema),
@@ -78,7 +88,7 @@ function OrderDetails() {
   if (!id) {
     return (
       <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
-        <p className="text-sm text-muted-foreground">Invalid order id.</p>
+        <p className="text-sm text-muted-foreground">{t("orders.orderNotFound")}</p>
       </main>
     );
   }
@@ -86,7 +96,7 @@ function OrderDetails() {
   if (isPending) {
     return (
       <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
-        <p className="text-sm text-muted-foreground">Loading order details...</p>
+        <p className="text-sm text-muted-foreground">{t("orders.loadingOrderDetails")}</p>
       </main>
     );
   }
@@ -94,7 +104,7 @@ function OrderDetails() {
   if (isError || !order) {
     return (
       <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
-        <p className="text-sm text-muted-foreground">Order not found or access denied.</p>
+        <p className="text-sm text-muted-foreground">{t("orders.orderNotFound")}</p>
       </main>
     );
   }
@@ -123,9 +133,9 @@ function OrderDetails() {
     <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
       <div className="mb-6">
         <Link to="/orders" className="text-sm text-muted-foreground hover:text-foreground">
-          Back to orders
+          {t("orders.orders")}
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold text-foreground">Order Details</h1>
+        <h1 className="mt-2 text-2xl font-semibold text-foreground">{t("orders.orderDetails")}</h1>
         <p className="text-sm text-muted-foreground">
           {order.orderNumber || `Order ${orderId}`}
         </p>
@@ -151,7 +161,9 @@ function OrderDetails() {
                       ) : null}
                     </div>
                     <div>
-                      <p className="font-medium text-foreground">{item.name}</p>
+                      <p className="font-medium text-foreground">
+                        {translateDynamic(item.name)}
+                      </p>
                       <p className="text-xs text-muted-foreground">Qty: {item.quantity}</p>
                     </div>
                   </div>
@@ -297,7 +309,7 @@ function OrderDetails() {
         <aside className="space-y-4">
           <Card className="rounded-2xl border-border/70">
             <CardHeader>
-              <CardTitle className="text-base">Summary</CardTitle>
+              <CardTitle className="text-base">{t("orders.summary")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               <div className="flex items-center justify-between">

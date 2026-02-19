@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Heart, MessageSquare, Send } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -12,6 +13,7 @@ import {
   getReviewUser,
   renderStars,
 } from "@/features/reviews/components/review-ui.utils";
+import { useBatchTranslation } from "@/features/translations/api/use-batch-translation";
 import { getApiErrorMessage } from "@/services/api/errors";
 import { addReplyToReview, toggleLikeReview } from "@/services/api/reviews";
 import type { Review } from "@/services/api/reviews";
@@ -49,6 +51,7 @@ function ReviewsListPanel({
   onPrev,
   onNext,
 }: ReviewsListPanelProps) {
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [openReplyId, setOpenReplyId] = useState<string | null>(null);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
@@ -56,6 +59,20 @@ function ReviewsListPanel({
   const currentUser = currentUserResponse?.data?.user;
   const currentUserId = currentUser?._id;
   const hasAuthToken = Boolean(localStorage.getItem("token"));
+  const dynamicTexts = useMemo(() => {
+    const texts: string[] = [];
+    reviews.forEach((review) => {
+      if (review.comment) texts.push(review.comment);
+      (review.replies ?? []).forEach((reply) => {
+        if (reply.comment) texts.push(reply.comment);
+      });
+    });
+    return texts;
+  }, [reviews]);
+  const { t: translateDynamic } = useBatchTranslation(
+    dynamicTexts,
+    i18n.resolvedLanguage || i18n.language || "en",
+  );
 
   const refreshReviews = () =>
     queryClient.invalidateQueries({
@@ -131,34 +148,40 @@ function ReviewsListPanel({
     <div className="pt-6">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h4 className="text-xl font-semibold text-foreground">Review List</h4>
+          <h4 className="text-xl font-semibold text-foreground">{t("reviews.reviewList")}</h4>
           <p className="text-sm text-muted-foreground">
-            Showing {fromResult}-{toResult} of {totalReviews} results
+            {t("reviews.showingResults", {
+              from: fromResult,
+              to: toResult,
+              total: totalReviews,
+            })}
           </p>
         </div>
 
         <div className="inline-flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">Sort by:</span>
+          <span className="text-sm text-muted-foreground">{t("reviews.sortBy")}</span>
           <label className="relative">
             <select
               value={sortBy}
               onChange={(event) => onSortChange(event.target.value as SortOption)}
               className="h-10 appearance-none rounded-full border border-border bg-background px-4 pr-9 text-sm text-foreground"
             >
-              <option value="-createdAt">Newest</option>
-              <option value="createdAt">Oldest</option>
-              <option value="-rating">Highest rating</option>
-              <option value="rating">Lowest rating</option>
+              <option value="-createdAt">{t("reviews.newest")}</option>
+              <option value="createdAt">{t("reviews.oldest")}</option>
+              <option value="-rating">{t("reviews.highestRating")}</option>
+              <option value="rating">{t("reviews.lowestRating")}</option>
             </select>
             <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           </label>
         </div>
       </div>
 
-      {isPending && <p className="text-sm text-muted-foreground">Loading reviews...</p>}
+      {isPending && (
+        <p className="text-sm text-muted-foreground">{t("reviews.loadingReviews")}</p>
+      )}
 
       {!isPending && reviews.length === 0 && (
-        <p className="text-sm text-muted-foreground">No reviews yet for this product.</p>
+        <p className="text-sm text-muted-foreground">{t("reviews.noReviews")}</p>
       )}
 
       <div className="space-y-5">
@@ -166,7 +189,9 @@ function ReviewsListPanel({
           const reviewId = review._id ?? review.id ?? "";
           if (!reviewId) return null;
           const user = getReviewUser(review);
-          const fullName = user ? `${user.firstName} ${user.lastName}` : "Customer";
+          const fullName = user
+            ? `${user.firstName} ${user.lastName}`
+            : t("reviews.customer");
           const initials = user
             ? `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase()
             : "CU";
@@ -190,7 +215,9 @@ function ReviewsListPanel({
                   <div>
                     <p className="text-lg font-medium text-foreground">{fullName}</p>
                     <p className="text-xs text-muted-foreground">
-                      {review.isVerifiedPurchase ? "(Verified)" : "(Customer)"}
+                      {review.isVerifiedPurchase
+                        ? t("reviews.verified")
+                        : t("reviews.customerTag")}
                     </p>
                   </div>
                 </div>
@@ -207,7 +234,9 @@ function ReviewsListPanel({
               </div>
 
               <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                {review.comment || "No comment provided."}
+                {review.comment
+                  ? translateDynamic(review.comment)
+                  : t("reviews.noComment")}
               </p>
 
               <div className="mt-3 flex items-center gap-3">
@@ -244,7 +273,7 @@ function ReviewsListPanel({
                   disabled={!canReply}
                 >
                   <MessageSquare className="h-4 w-4" />
-                  Reply
+                  {t("reviews.reply")}
                 </Button>
               </div>
 
@@ -276,7 +305,9 @@ function ReviewsListPanel({
                     return (
                       <div key={`${reviewId}-reply-${index}`} className="text-sm">
                         <span className="font-medium text-foreground">{replyName}: </span>
-                        <span className="text-muted-foreground">{reply.comment}</span>
+                        <span className="text-muted-foreground">
+                          {translateDynamic(reply.comment)}
+                        </span>
                       </div>
                     );
                   })}
@@ -293,7 +324,7 @@ function ReviewsListPanel({
                         [reviewId]: event.target.value,
                       }))
                     }
-                    placeholder="Write your reply..."
+                    placeholder={t("reviews.replyPlaceholder")}
                     className="h-9"
                   />
                   <Button
@@ -314,7 +345,7 @@ function ReviewsListPanel({
       {totalPages > 1 && (
         <div className="mt-6 flex items-center justify-end gap-2">
           <Button variant="outline" size="sm" onClick={onPrev} disabled={page <= 1}>
-            Prev
+            {t("reviews.prev")}
           </Button>
           <span className="text-sm text-muted-foreground">
             {page} / {totalPages}
@@ -325,7 +356,7 @@ function ReviewsListPanel({
             onClick={onNext}
             disabled={page >= totalPages}
           >
-            Next
+            {t("reviews.next")}
           </Button>
         </div>
       )}

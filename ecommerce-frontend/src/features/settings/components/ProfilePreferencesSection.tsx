@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import * as z from "zod";
 import { toast } from "sonner";
 
@@ -29,6 +30,7 @@ interface ProfilePreferencesSectionProps {
 }
 
 function ProfilePreferencesSection({ user }: ProfilePreferencesSectionProps) {
+  const { t } = useTranslation();
   const [isEditing, setIsEditing] = useState(false);
   const updateCurrentUserMutation = useUpdateCurrentUser();
 
@@ -90,7 +92,7 @@ function ProfilePreferencesSection({ user }: ProfilePreferencesSectionProps) {
 
   return (
     <EditableSection
-      title="Profile Preferences"
+      title={t("settings.profilePreferences")}
       description="Connected to backend for first and last name."
       isEditing={isEditing}
       onToggleEdit={() => setIsEditing((prev) => !prev)}
@@ -177,7 +179,7 @@ function ProfilePreferencesSection({ user }: ProfilePreferencesSectionProps) {
               {updateCurrentUserMutation.isPending ? "Saving..." : "Save changes"}
             </Button>
             <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>
-              Done
+              {t("settings.done")}
             </Button>
           </div>
         </FieldGroup>

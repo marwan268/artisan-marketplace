@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import * as z from "zod";
 import { toast } from "sonner";
 
@@ -25,6 +26,7 @@ const schema = z
 type FormValues = z.infer<typeof schema>;
 
 function SecuritySection() {
+  const { t } = useTranslation();
   const [isEditing, setIsEditing] = useState(false);
   const updatePasswordMutation = useUpdatePassword();
 
@@ -50,7 +52,7 @@ function SecuritySection() {
 
   return (
     <EditableSection
-      title="Security"
+      title={t("settings.security")}
       description="Update your password."
       isEditing={isEditing}
       onToggleEdit={() => setIsEditing((prev) => !prev)}
@@ -118,7 +120,7 @@ function SecuritySection() {
               {updatePasswordMutation.isPending ? "Updating..." : "Update password"}
             </Button>
             <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>
-              Done
+              {t("settings.done")}
             </Button>
           </div>
         </FieldGroup>

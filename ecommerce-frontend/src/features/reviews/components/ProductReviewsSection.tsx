@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useGetCurrentUser } from "@/features/accounts/api/use-get-current-user";
 import { useGetProductReviews } from "@/features/reviews/api/use-get-product-reviews";
 import ReviewsListPanel, {
   type SortOption,
 } from "@/features/reviews/components/ReviewsListPanel";
 import ReviewsSummaryPanel from "@/features/reviews/components/ReviewsSummaryPanel";
+import { useBatchTranslation } from "@/features/translations/api/use-batch-translation";
 import { cn } from "@/lib/utils";
 
 type ReviewsTab = "reviews" | "description";
@@ -20,6 +22,7 @@ function ProductReviewsSection({
   description,
   sellerId,
 }: ProductReviewsSectionProps) {
+  const { t, i18n } = useTranslation();
   const [tab, setTab] = useState<ReviewsTab>("reviews");
   const [sortBy, setSortBy] = useState<SortOption>("-createdAt");
   const [page, setPage] = useState(1);
@@ -47,6 +50,10 @@ function ProductReviewsSection({
       [5, 4, 3, 2, 1].map((rating) => ({ rating, count: 0, percentage: 0 })),
     [statistics?.ratingDistribution],
   );
+  const { t: translateDynamic } = useBatchTranslation(
+    [description],
+    i18n.resolvedLanguage || i18n.language || "en",
+  );
 
   return (
     <section className="mt-14 rounded-2xl border border-border/70 bg-card/60 p-4 sm:p-6">
@@ -62,7 +69,7 @@ function ProductReviewsSection({
             )}
             onClick={() => setTab("reviews")}
           >
-            Rating & Reviews
+            {t("reviews.ratingAndReviews")}
           </button>
           <button
             type="button"
@@ -74,13 +81,15 @@ function ProductReviewsSection({
             )}
             onClick={() => setTab("description")}
           >
-            Description
+            {t("reviews.description")}
           </button>
         </div>
       </div>
 
       {tab === "description" && (
-        <div className="py-6 text-sm leading-7 text-muted-foreground">{description}</div>
+        <div className="py-6 text-sm leading-7 text-muted-foreground">
+          {translateDynamic(description)}
+        </div>
       )}
 
       {tab === "reviews" && (

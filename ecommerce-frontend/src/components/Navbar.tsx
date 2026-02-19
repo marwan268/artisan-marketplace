@@ -9,6 +9,7 @@ import NavbarLinks from "@/components/navbar/NavbarLinks";
 import NavbarMobileMenu from "@/components/navbar/NavbarMobileMenu";
 import NavbarSearch from "@/components/navbar/NavbarSearch";
 import NavbarUserMenu from "@/components/navbar/NavbarUserMenu";
+import LanguageSwitcher from "@/components/navbar/LanguageSwitcher";
 import { selectCartCount, useCartStore } from "@/stores/cart.store";
 
 function Navbar() {
@@ -82,6 +83,10 @@ function Navbar() {
           </div>
 
           <div className="flex items-center gap-3">
+            <div className="hidden md:block">
+              <LanguageSwitcher />
+            </div>
+
             <NavbarSearch isNavbarShrunk={isShrunk} />
 
             <Link

@@ -1,5 +1,6 @@
 import * as React from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { AuthView } from "@/components/auth/auth.schemas";
@@ -12,6 +13,7 @@ interface AuthDialogProps {
 }
 
 function AuthDialog({ buttonClassName }: AuthDialogProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = React.useState(false);
   const [view, setView] = React.useState<AuthView>("login");
   const location = useLocation();
@@ -58,11 +60,11 @@ function AuthDialog({ buttonClassName }: AuthDialogProps) {
       }}
     >
       <DialogTrigger asChild>
-        <button className={buttonClassName}>Get Started</button>
+        <button className={buttonClassName}>{t("auth.getStarted")}</button>
       </DialogTrigger>
 
       <DialogContent className="max-w-[96vw] border-0 bg-transparent p-0 shadow-none sm:max-w-4xl">
-        <DialogTitle className="sr-only">Authentication</DialogTitle>
+        <DialogTitle className="sr-only">{t("auth.authentication")}</DialogTitle>
 
         {view === "signup" && (
           <SignupDialog
