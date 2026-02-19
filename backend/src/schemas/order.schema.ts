@@ -42,10 +42,12 @@ export const markAsPaidSchema = z.object({
 });
 
 export const updateOrderSchema = createOrderSchema.partial();
+export const updateShippingAddressSchema = shippingAddressSchema;
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 export type UpdateOrderInput = z.infer<typeof updateOrderSchema>;
 export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusSchema>;
 export type MarkAsPaidInput = z.infer<typeof markAsPaidSchema>;
 export type ShippingAddressInput = z.infer<typeof shippingAddressSchema>;
+export type UpdateShippingAddressInput = z.infer<typeof updateShippingAddressSchema>;
 export type OrderItemInput = z.infer<typeof orderItemSchema>;
