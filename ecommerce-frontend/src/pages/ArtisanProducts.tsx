@@ -6,16 +6,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import ProductCard from "@/features/products/components/ProductCard";
 import { useGetProducts } from "@/features/products/api/use-get-products";
+import type { Product } from "@/services/api/products";
+import { useCartStore } from "@/stores/cart.store";
 
 const FAVORITES_KEY = "favorite_product_ids";
-const CART_KEY = "cart_items";
-
-type CartItem = {
-  productId: string;
-  quantity: number;
-};
 
 function ArtisanProducts() {
+  const addProduct = useCartStore((state) => state.addProduct);
   const { artisanId = "" } = useParams();
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
     const raw = localStorage.getItem(FAVORITES_KEY);
@@ -56,25 +53,12 @@ function ArtisanProducts() {
     });
   };
 
-  const handleAddToCart = (productId: string) => {
-    const raw = localStorage.getItem(CART_KEY);
-    let cart: CartItem[] = [];
-    if (raw) {
-      try {
-        cart = JSON.parse(raw) as CartItem[];
-      } catch {
-        cart = [];
-      }
+  const handleAddToCart = (product: Product) => {
+    if ((product.quantity ?? 0) <= 0) {
+      toast.error("This product is out of stock");
+      return;
     }
-
-    const existing = cart.find((item) => item.productId === productId);
-    if (existing) {
-      existing.quantity += 1;
-    } else {
-      cart.push({ productId, quantity: 1 });
-    }
-
-    localStorage.setItem(CART_KEY, JSON.stringify(cart));
+    addProduct(product, 1);
     toast.success("Product added to cart");
   };
 

@@ -9,12 +9,14 @@ import NavbarLinks from "@/components/navbar/NavbarLinks";
 import NavbarMobileMenu from "@/components/navbar/NavbarMobileMenu";
 import NavbarSearch from "@/components/navbar/NavbarSearch";
 import NavbarUserMenu from "@/components/navbar/NavbarUserMenu";
+import { selectCartCount, useCartStore } from "@/stores/cart.store";
 
 function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isShrunk, setIsShrunk] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const cartCount = useCartStore(selectCartCount);
   const { data: currentUserResponse } = useGetCurrentUser();
   const currentUser = currentUserResponse?.data?.user ?? undefined;
 
@@ -82,15 +84,19 @@ function Navbar() {
           <div className="flex items-center gap-3">
             <NavbarSearch isNavbarShrunk={isShrunk} />
 
-            <button
+            <Link
+              to="/cart"
               className="relative rounded-full p-2.5 text-muted-foreground transition hover:bg-accent hover:text-foreground"
               aria-label="Open cart"
+              onClick={closeMobileMenu}
             >
               <ShoppingCart className="h-6 w-6" />
-              <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-foreground">
-                2
-              </span>
-            </button>
+              {cartCount > 0 && (
+                <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-foreground">
+                  {cartCount}
+                </span>
+              )}
+            </Link>
 
             {currentUser && (
               <NavbarUserMenu

@@ -18,7 +18,7 @@ interface ProductCardProps {
   product: Product;
   isFavorite: boolean;
   onToggleFavorite: (productId: string) => void;
-  onAddToCart: (productId: string) => void;
+  onAddToCart: (product: Product) => void;
 }
 
 function ProductCard({
@@ -120,7 +120,8 @@ function ProductCard({
           type="button"
           variant="outline"
           className="flex-1 border-border/70"
-          onClick={() => onAddToCart(productId)}
+          onClick={() => onAddToCart(product)}
+          disabled={product.quantity <= 0}
         >
           <ShoppingCart className="h-4 w-4" />
           Add to cart

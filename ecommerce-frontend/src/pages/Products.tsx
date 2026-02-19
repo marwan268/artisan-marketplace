@@ -9,8 +9,9 @@ import ProductCard from "@/features/products/components/ProductCard";
 import ProductsFilters from "@/features/products/components/ProductsFilters";
 import ProductsPagination from "@/features/products/components/ProductsPagination";
 import { useGetProducts } from "@/features/products/api/use-get-products";
+import type { Product } from "@/services/api/products";
+import { useCartStore } from "@/stores/cart.store";
 import {
-  CART_KEY,
   FAVORITES_KEY,
   ITEMS_PER_PAGE,
   getPageWindow,
@@ -22,12 +23,8 @@ const searchSchema = z
   .trim()
   .min(3, "Search must be at least 3 characters.");
 
-type CartItem = {
-  productId: string;
-  quantity: number;
-};
-
 function Products() {
+  const addProduct = useCartStore((state) => state.addProduct);
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchInput, setSearchInput] = useState(
     searchParams.get("search") ?? "",
@@ -156,25 +153,12 @@ function Products() {
     });
   };
 
-  const handleAddToCart = (productId: string) => {
-    const raw = localStorage.getItem(CART_KEY);
-    let cart: CartItem[] = [];
-    if (raw) {
-      try {
-        cart = JSON.parse(raw) as CartItem[];
-      } catch {
-        cart = [];
-      }
+  const handleAddToCart = (product: Product) => {
+    if ((product.quantity ?? 0) <= 0) {
+      toast.error("This product is out of stock");
+      return;
     }
-
-    const existing = cart.find((item) => item.productId === productId);
-    if (existing) {
-      existing.quantity += 1;
-    } else {
-      cart.push({ productId, quantity: 1 });
-    }
-
-    localStorage.setItem(CART_KEY, JSON.stringify(cart));
+    addProduct(product, 1);
     toast.success("Product added to cart");
   };
 

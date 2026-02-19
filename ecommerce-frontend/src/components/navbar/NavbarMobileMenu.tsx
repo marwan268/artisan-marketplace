@@ -1,4 +1,4 @@
-import { Heart, LogOut, Package, Settings, Star, UserCircle2 } from "lucide-react";
+import { Heart, LogOut, Package, Settings, ShoppingCart, Star, UserCircle2 } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import AuthDialog from "@/components/auth/AuthDialog";
@@ -76,6 +76,14 @@ function NavbarMobileMenu({
               >
                 <Package className="h-4 w-4" />
                 Orders
+              </Link>
+              <Link
+                to="/cart"
+                className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 font-medium text-foreground transition hover:bg-accent"
+                onClick={onClose}
+              >
+                <ShoppingCart className="h-4 w-4" />
+                Cart
               </Link>
               <Link
                 to="/favorites"

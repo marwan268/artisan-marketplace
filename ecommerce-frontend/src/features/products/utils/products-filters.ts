@@ -2,7 +2,6 @@ import type { Category } from "@/services/api/categories";
 
 export const ITEMS_PER_PAGE = 10;
 export const FAVORITES_KEY = "favorite_product_ids";
-export const CART_KEY = "cart_items";
 
 export const getPageWindow = (current: number, total: number): number[] => {
   if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1);

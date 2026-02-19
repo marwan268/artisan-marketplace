@@ -11,6 +11,7 @@ import Settings from "./pages/Settings";
 import Products from "./pages/Products";
 import ProductDetails from "./pages/ProductDetails";
 import ArtisanProducts from "./pages/ArtisanProducts";
+import Cart from "./pages/Cart";
 import NotFound from "./pages/NotFound";
 import Navbar from "./components/Navbar";
 import { Toaster } from "./components/ui/sonner";
@@ -24,6 +25,7 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/products" element={<Products />} />
         <Route path="/products/:id" element={<ProductDetails />} />
+        <Route path="/cart" element={<Cart />} />
         <Route path="/artisans/:artisanId" element={<ArtisanProducts />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
