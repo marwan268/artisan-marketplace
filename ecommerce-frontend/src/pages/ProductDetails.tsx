@@ -346,7 +346,11 @@ function ProductDetails() {
         </section>
       </div>
 
-      <ProductReviewsSection productId={productId} description={product.description} />
+      <ProductReviewsSection
+        productId={productId}
+        description={product.description}
+        sellerId={product.seller?._id}
+      />
     </main>
   );
 }

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useGetCurrentUser } from "@/features/accounts/api/use-get-current-user";
 import { useGetProductReviews } from "@/features/reviews/api/use-get-product-reviews";
 import ReviewsListPanel, {
   type SortOption,
@@ -11,12 +12,20 @@ type ReviewsTab = "reviews" | "description";
 interface ProductReviewsSectionProps {
   productId: string;
   description: string;
+  sellerId?: string;
 }
 
-function ProductReviewsSection({ productId, description }: ProductReviewsSectionProps) {
+function ProductReviewsSection({
+  productId,
+  description,
+  sellerId,
+}: ProductReviewsSectionProps) {
   const [tab, setTab] = useState<ReviewsTab>("reviews");
   const [sortBy, setSortBy] = useState<SortOption>("-createdAt");
   const [page, setPage] = useState(1);
+  const { data: currentUserResponse } = useGetCurrentUser();
+  const currentUser = currentUserResponse?.data?.user;
+  const canReply = Boolean(currentUser?._id && sellerId && currentUser._id === sellerId);
 
   const { data, isPending } = useGetProductReviews(productId, {
     page,
@@ -83,6 +92,8 @@ function ProductReviewsSection({ productId, description }: ProductReviewsSection
           />
 
           <ReviewsListPanel
+            productId={productId}
+            canReply={canReply}
             reviews={reviews}
             isPending={isPending}
             fromResult={fromResult}

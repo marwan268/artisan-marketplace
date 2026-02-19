@@ -7,6 +7,7 @@ export interface ReviewUser {
 }
 
 export interface Review {
+  id?: string;
   _id: string;
   user: string | ReviewUser;
   product: string;
@@ -55,6 +56,15 @@ export interface ReviewResponse {
   message?: string;
 }
 
+export interface ToggleLikeResponse {
+  status: string;
+  message?: string;
+  data: {
+    liked: boolean;
+    likeCount: number;
+  };
+}
+
 export const getProductReviews = async (
   productId: string,
   params?: { page?: number; limit?: number; sort?: string },
@@ -95,13 +105,13 @@ export const getMyReviews = async (): Promise<ReviewsResponse> => {
 
 export const addReplyToReview = async (
   id: string,
-  payload: { reply: string },
+  payload: { comment: string },
 ): Promise<ReviewResponse> => {
   const response = await apiClient.post(`/reviews/${id}/reply`, payload);
   return response.data;
 };
 
-export const toggleLikeReview = async (id: string): Promise<ReviewResponse> => {
+export const toggleLikeReview = async (id: string): Promise<ToggleLikeResponse> => {
   const response = await apiClient.post(`/reviews/${id}/like`);
   return response.data;
 };
