@@ -1,22 +1,49 @@
 import apiClient from "@/services/api/client";
 
+export interface ReviewUser {
+  _id: string;
+  firstName: string;
+  lastName: string;
+}
+
 export interface Review {
   _id: string;
-  user: string;
+  user: string | ReviewUser;
   product: string;
   rating: number;
-  comment: string;
+  comment?: string;
+  isVerifiedPurchase?: boolean;
+  images?: string[];
   likes?: string[];
-  reply?: string;
+  replies?: Array<{
+    user: string | ReviewUser;
+    comment: string;
+    createdAt?: string;
+  }>;
   createdAt?: string;
   updatedAt?: string;
 }
 
+export interface ReviewStatistics {
+  totalReviews: number;
+  averageRating: number;
+  verifiedPurchaseCount: number;
+  ratingDistribution: Array<{
+    rating: number;
+    count: number;
+    percentage: number;
+  }>;
+}
+
 export interface ReviewsResponse {
   status: string;
+  total?: number;
+  page?: number;
+  pages?: number;
   results?: number;
   data: {
     reviews: Review[];
+    statistics?: ReviewStatistics;
   };
 }
 
@@ -30,8 +57,9 @@ export interface ReviewResponse {
 
 export const getProductReviews = async (
   productId: string,
+  params?: { page?: number; limit?: number; sort?: string },
 ): Promise<ReviewsResponse> => {
-  const response = await apiClient.get(`/reviews/product/${productId}`);
+  const response = await apiClient.get(`/reviews/product/${productId}`, { params });
   return response.data;
 };
 

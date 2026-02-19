@@ -1,15 +1,61 @@
+import { useState } from "react";
+import { Minus, Plus, ShoppingCart, Star } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
+import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { useGetProduct } from "@/features/products/api/use-get-product";
+import ProductReviewsSection from "@/features/reviews/components/ProductReviewsSection";
+
+const CART_KEY = "cart_items";
+
+type DetailTab = "details" | "features" | "returns";
+
+type CartItem = {
+  productId: string;
+  quantity: number;
+};
 
 function ProductDetails() {
   const { id = "" } = useParams();
   const { data: productResponse, isPending } = useGetProduct(id);
   const product = productResponse?.data?.product;
 
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [quantity, setQuantity] = useState(1);
+  const [activeTab, setActiveTab] = useState<DetailTab>("details");
+
+  const productId = product?._id ?? product?.id ?? id;
+  const images = product?.images?.length ? product.images : [""];
+  const activeImage = images[activeImageIndex] ?? images[0] ?? "";
+
+  const handleAddToCart = () => {
+    const raw = localStorage.getItem(CART_KEY);
+    let cart: CartItem[] = [];
+
+    if (raw) {
+      try {
+        cart = JSON.parse(raw) as CartItem[];
+      } catch {
+        cart = [];
+      }
+    }
+
+    const existing = cart.find((item) => item.productId === productId);
+    if (existing) {
+      existing.quantity += quantity;
+    } else {
+      cart.push({ productId, quantity });
+    }
+
+    localStorage.setItem(CART_KEY, JSON.stringify(cart));
+    toast.success("Product added to cart");
+  };
+
   if (!id) {
     return (
-      <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 lg:px-10">
+      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-10">
         <p className="text-sm text-muted-foreground">Invalid product id.</p>
       </main>
     );
@@ -17,7 +63,7 @@ function ProductDetails() {
 
   if (isPending) {
     return (
-      <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 lg:px-10">
+      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-10">
         <p className="text-sm text-muted-foreground">Loading product...</p>
       </main>
     );
@@ -25,38 +71,282 @@ function ProductDetails() {
 
   if (!product) {
     return (
-      <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 lg:px-10">
+      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-10">
         <p className="text-sm text-muted-foreground">Product not found.</p>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 lg:px-10">
-      <Link to="/products" className="text-sm text-muted-foreground hover:text-foreground">
+    <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
+      <Link
+        to="/products"
+        className="text-sm text-muted-foreground hover:text-foreground"
+      >
         Back to products
       </Link>
-      <div className="mt-4 grid gap-6 md:grid-cols-2">
-        <div className="overflow-hidden rounded-xl border border-border bg-muted">
-          {product.images?.[0] ? (
-            <img
-              src={product.images[0]}
-              alt={product.name}
-              className="h-full w-full object-cover"
-            />
-          ) : null}
-        </div>
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">{product.name}</h1>
-          <p className="mt-2 text-xl text-foreground">${product.price}</p>
-          <p className="mt-4 text-sm leading-6 text-muted-foreground">
+
+      <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <section className="space-y-3">
+          <div className="aspect-square overflow-hidden rounded-2xl border border-border/70 bg-muted">
+            {activeImage ? (
+              <img
+                src={activeImage}
+                alt={product.name}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">
+                No image available
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-4 gap-3 sm:grid-cols-5">
+            {images.map((image, index) => (
+              <button
+                key={`${productId}-thumb-${index}`}
+                type="button"
+                onClick={() => setActiveImageIndex(index)}
+                className={cn(
+                  "aspect-square overflow-hidden rounded-xl border bg-muted transition",
+                  index === activeImageIndex
+                    ? "border-primary ring-2 ring-primary/30"
+                    : "border-border/70 hover:border-primary/40",
+                )}
+              >
+                {image ? (
+                  <img
+                    src={image}
+                    alt={`${product.name} thumbnail ${index + 1}`}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
+                    N/A
+                  </div>
+                )}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="space-y-5">
+          <div>
+            <h1 className="text-3xl font-semibold leading-tight text-foreground [font-family:var(--font-display)]">
+              {product.name}
+            </h1>
+            <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-muted px-2 py-1 text-xs">
+              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+              <span>{Number(product.ratingsAverage ?? 0).toFixed(1)}</span>
+              <span className="text-muted-foreground">
+                ({product.ratingsQuantity ?? 0} reviews)
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-end gap-3">
+            <p className="text-3xl font-bold text-foreground">
+              ${product.price}
+            </p>
+            <p className="text-sm text-muted-foreground line-through">
+              ${Math.round(product.price * 1.12)}
+            </p>
+          </div>
+
+          <p className="text-sm leading-7 text-muted-foreground">
             {product.description}
           </p>
-          <p className="mt-4 text-sm text-muted-foreground">
-            Seller: {product.seller?.firstName} {product.seller?.lastName}
-          </p>
-        </div>
+
+          <div className="space-y-2 text-sm">
+            <p>
+              <span className="font-medium text-foreground">Artisan:</span>{" "}
+              <Link
+                className="text-primary hover:underline"
+                to={`/artisans/${product.seller?._id}`}
+              >
+                {product.seller?.firstName} {product.seller?.lastName}
+              </Link>
+            </p>
+            {product.seller?.email && (
+              <p>
+                <span className="font-medium text-foreground">Email:</span>{" "}
+                <span className="text-muted-foreground">
+                  {product.seller.email}
+                </span>
+              </p>
+            )}
+            <p>
+              <span className="font-medium text-foreground">Availability:</span>{" "}
+              <span className="text-muted-foreground">
+                {product.quantity > 0
+                  ? `${product.quantity} in stock`
+                  : "Out of stock"}
+              </span>
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-foreground">Qty</p>
+            <div className="flex items-center gap-2">
+              <div className="inline-flex h-10 items-center rounded-md border border-border bg-background">
+                <button
+                  type="button"
+                  className="inline-flex h-10 w-10 items-center justify-center text-muted-foreground transition hover:text-foreground disabled:opacity-50"
+                  onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
+                  disabled={quantity <= 1}
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <span className="inline-flex w-10 items-center justify-center text-sm font-medium">
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  className="inline-flex h-10 w-10 items-center justify-center text-muted-foreground transition hover:text-foreground disabled:opacity-50"
+                  onClick={() =>
+                    setQuantity((prev) =>
+                      Math.min(product.quantity || 1, prev + 1),
+                    )
+                  }
+                  disabled={
+                    product.quantity <= 0 || quantity >= product.quantity
+                  }
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
+              <Button
+                onClick={handleAddToCart}
+                disabled={product.quantity <= 0}
+              >
+                <ShoppingCart className="h-4 w-4" />
+                Add to Cart
+              </Button>
+            </div>
+          </div>
+
+          <div className="pt-3">
+            <div className="border-b border-border">
+              <div className="flex items-center gap-6 text-sm">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("details")}
+                  className={cn(
+                    "border-b-2 pb-2 transition",
+                    activeTab === "details"
+                      ? "border-foreground font-medium text-foreground"
+                      : "border-transparent text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  Details
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("features")}
+                  className={cn(
+                    "border-b-2 pb-2 transition",
+                    activeTab === "features"
+                      ? "border-foreground font-medium text-foreground"
+                      : "border-transparent text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  Features
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("returns")}
+                  className={cn(
+                    "border-b-2 pb-2 transition",
+                    activeTab === "returns"
+                      ? "border-foreground font-medium text-foreground"
+                      : "border-transparent text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  Returns & Exchanges
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-4 space-y-2 text-sm">
+              {activeTab === "details" && (
+                <div className="grid gap-2 sm:grid-cols-[150px_1fr]">
+                  <span className="font-medium text-foreground">
+                    Categories
+                  </span>
+                  <span className="text-muted-foreground">
+                    {product.categories
+                      ?.map((category) => category.name)
+                      .join(", ") || "N/A"}
+                  </span>
+
+                  <span className="font-medium text-foreground">Weight</span>
+                  <span className="text-muted-foreground">
+                    {product.weight ? `${product.weight} kg` : "N/A"}
+                  </span>
+
+                  <span className="font-medium text-foreground">
+                    Dimensions
+                  </span>
+                  <span className="text-muted-foreground">
+                    {product.dimensions
+                      ? `${product.dimensions.length} x ${product.dimensions.width} x ${product.dimensions.height} cm`
+                      : "N/A"}
+                  </span>
+
+                  <span className="font-medium text-foreground">Status</span>
+                  <span className="text-muted-foreground">
+                    {product.isActive ? "Active" : "Inactive"}
+                  </span>
+                </div>
+              )}
+
+              {activeTab === "features" && (
+                <div className="grid gap-2 sm:grid-cols-[150px_1fr]">
+                  <span className="font-medium text-foreground">Tags</span>
+                  <span className="text-muted-foreground">
+                    {product.tags?.length
+                      ? product.tags.join(", ")
+                      : "No tags available."}
+                  </span>
+
+                  <span className="font-medium text-foreground">Ratings</span>
+                  <span className="text-muted-foreground">
+                    {Number(product.ratingsAverage ?? 0).toFixed(1)} average
+                    from {product.ratingsQuantity ?? 0} reviews
+                  </span>
+
+                  <span className="font-medium text-foreground">
+                    In the Box
+                  </span>
+                  <span className="text-muted-foreground">
+                    1x Product item, packaging materials, and care instructions.
+                  </span>
+                </div>
+              )}
+
+              {activeTab === "returns" && (
+                <div className="space-y-2 text-muted-foreground">
+                  <p>
+                    Returns are accepted within 14 days of delivery if the item
+                    is unused and in original condition.
+                  </p>
+                  <p>
+                    Custom artisan items may be exchange-only depending on
+                    condition and production constraints.
+                  </p>
+                  <p>
+                    For support, contact the artisan directly through profile
+                    details.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
       </div>
+
+      <ProductReviewsSection productId={productId} description={product.description} />
     </main>
   );
 }
