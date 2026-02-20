@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import { User } from "../models/user.model.ts";
+import { Product } from "../models/product.model.ts";
 import imageUploadService from "../services/imageUpload.service.ts";
 import type { AuthRequest } from "../types/auth-request.types.ts";
 
@@ -13,6 +14,76 @@ const sanitizeUser = (user: any) => {
   delete obj.passwordResetToken;
   delete obj.__v;
   return obj;
+};
+
+// GET /users/artisans  -> Get Public Artisans Directory
+export const getPublicArtisans = async (_req: Request, res: Response) => {
+  try {
+    const artisans = await User.find({
+      role: "artisan",
+      isVerified: true,
+    })
+      .select(
+        "firstName lastName email profileImage bio specialty location createdAt",
+      )
+      .lean();
+
+    const artisanIds = artisans.map((artisan) => artisan._id);
+    const stats =
+      artisanIds.length > 0
+        ? await Product.aggregate([
+            {
+              $match: {
+                isActive: true,
+                seller: { $in: artisanIds },
+              },
+            },
+            {
+              $group: {
+                _id: "$seller",
+                productCount: { $sum: 1 },
+                averageRating: { $avg: "$ratingsAverage" },
+                totalReviews: { $sum: "$ratingsQuantity" },
+              },
+            },
+          ])
+        : [];
+
+    const statsMap = new Map(
+      stats.map((item) => [
+        String(item._id),
+        {
+          productCount: item.productCount ?? 0,
+          averageRating: Number((item.averageRating ?? 0).toFixed(1)),
+          totalReviews: item.totalReviews ?? 0,
+        },
+      ]),
+    );
+
+    const data = artisans
+      .map((artisan) => {
+        const artisanStats = statsMap.get(String(artisan._id));
+        return {
+          ...artisan,
+          productCount: artisanStats?.productCount ?? 0,
+          averageRating: artisanStats?.averageRating ?? 0,
+          totalReviews: artisanStats?.totalReviews ?? 0,
+        };
+      })
+      .sort((a, b) => b.productCount - a.productCount);
+
+    res.status(200).json({
+      status: "success",
+      results: data.length,
+      data: { artisans: data },
+    });
+  } catch (error) {
+    console.error("Get public artisans error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to fetch artisans",
+    });
+  }
 };
 
 // GET /users  -> Get All Users (admin)
