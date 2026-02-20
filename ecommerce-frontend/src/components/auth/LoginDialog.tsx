@@ -22,7 +22,8 @@ function LoginDialog({
   onGoToForgotPassword,
   onSuccess,
 }: LoginDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isRtl = (i18n.resolvedLanguage || i18n.language || "en") === "ar";
   const loginMutation = useLogin();
 
   const form = useForm<LoginFormValues>({
@@ -44,7 +45,7 @@ function LoginDialog({
       form.reset();
       onSuccess();
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Login failed."));
+      toast.error(getApiErrorMessage(error, "errors.incorrectEmailOrPassword"));
     }
   };
 
@@ -56,7 +57,11 @@ function LoginDialog({
       imageUrl="https://images.unsplash.com/photo-1452860606245-08befc0ff44b?auto=format&fit=crop&w=1200&q=80"
       footer={
         <>
-          <div className="flex items-center justify-between text-sm">
+          <div
+            className={`flex items-center justify-between text-sm ${
+              isRtl ? "flex-row-reverse" : ""
+            }`}
+          >
             <button
               type="button"
               className="font-semibold text-primary underline underline-offset-4"

@@ -16,27 +16,31 @@ function PrivacySection() {
 
   const onDelete = async () => {
     const confirmed = window.confirm(
-      "Are you sure you want to delete your account? This action cannot be undone.",
+      t("settings.deleteConfirm"),
     );
     if (!confirmed) return;
 
     try {
       const response = await deleteCurrentUserMutation.mutateAsync();
       localStorage.removeItem("token");
-      toast.success(response.message || "Account deleted successfully.");
+      toast.success(response.message || t("settings.accountDeleted"));
       navigate("/");
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Failed to delete account."));
+      toast.error(getApiErrorMessage(error, t("settings.deleteAccountFailed")));
     }
   };
 
   return (
     <EditableSection
       title={t("settings.privacy")}
-      description="Delete your account permanently."
+      description={t("settings.privacyDescription")}
       isEditing={isEditing}
       onToggleEdit={() => setIsEditing((prev) => !prev)}
-      summary={<p className="text-sm text-muted-foreground">Manage account deletion settings.</p>}
+      summary={
+        <p className="text-sm text-muted-foreground">
+          {t("settings.privacySummary")}
+        </p>
+      }
     >
       <div className="flex items-center gap-2">
         <Button
@@ -45,7 +49,9 @@ function PrivacySection() {
           onClick={onDelete}
           disabled={deleteCurrentUserMutation.isPending}
         >
-          {deleteCurrentUserMutation.isPending ? "Deleting..." : "Delete my account"}
+          {deleteCurrentUserMutation.isPending
+            ? t("settings.deleting")
+            : t("settings.deleteMyAccount")}
         </Button>
         <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>
           {t("settings.done")}

@@ -1,5 +1,203 @@
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+
+import HomeCategoriesSection from "@/features/home/components/HomeCategoriesSection";
+import HomeFeaturedProductsSection from "@/features/home/components/HomeFeaturedProductsSection";
+import HomeHeroSection from "@/features/home/components/HomeHeroSection";
+import HomeStatsSection from "@/features/home/components/HomeStatsSection";
+import HomeTopArtisansSection from "@/features/home/components/HomeTopArtisansSection";
+import HomeWhyChooseSection from "@/features/home/components/HomeWhyChooseSection";
+import { useGetCategories } from "@/features/categories/api/use-get-categories";
+import { useGetProducts } from "@/features/products/api/use-get-products";
+import { useBatchTranslation } from "@/features/translations/api/use-batch-translation";
+import { useGetArtisans } from "@/features/users/api/use-get-artisans";
+import { FAVORITES_KEY } from "@/features/products/utils/products-filters";
+import { getAllProducts, type Product } from "@/services/api/products";
+import { useCartStore } from "@/stores/cart.store";
+
 function Home() {
-  return <div className="min-h-screen">Home</div>;
+  const { i18n, t } = useTranslation();
+  const addProduct = useCartStore((state) => state.addProduct);
+  const { data: categoriesResponse } = useGetCategories();
+  const { data: artisansResponse, isPending: isArtisansPending } = useGetArtisans();
+  const { data: productsResponse, isPending } = useGetProducts({
+    page: 1,
+    limit: 8,
+    sort: "-createdAt",
+  });
+
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
+    const raw = localStorage.getItem(FAVORITES_KEY);
+    if (!raw) return [];
+    try {
+      return JSON.parse(raw) as string[];
+    } catch {
+      return [];
+    }
+  });
+  const [showAllCategories, setShowAllCategories] = useState(false);
+  const [showAllProducts, setShowAllProducts] = useState(false);
+
+  const categories = categoriesResponse?.data?.categories ?? [];
+  const products = productsResponse?.data?.products ?? [];
+  const artisans = artisansResponse?.data?.artisans ?? [];
+
+  const topArtisans = useMemo(() => {
+    return [...artisans]
+      .sort((a, b) => {
+        if (b.averageRating !== a.averageRating) {
+          return b.averageRating - a.averageRating;
+        }
+        if (b.totalReviews !== a.totalReviews) {
+          return b.totalReviews - a.totalReviews;
+        }
+        return b.productCount - a.productCount;
+      })
+      .slice(0, 3);
+  }, [artisans]);
+
+  const artisanCountFromVisibleProducts = useMemo(() => {
+    return new Set(
+      products.map((product) => product.seller?._id).filter(Boolean),
+    ).size;
+  }, [products]);
+
+  const homeTexts = useMemo(() => {
+    const texts: string[] = [];
+    categories.forEach((category) => {
+      if (category.name) texts.push(category.name);
+    });
+    products.forEach((product) => {
+      if (product.name) texts.push(product.name);
+      if (product.description) texts.push(product.description);
+    });
+    artisans.forEach((artisan) => {
+      if (artisan.specialty) texts.push(artisan.specialty);
+      if (artisan.location) texts.push(artisan.location);
+      if (artisan.bio) texts.push(artisan.bio);
+    });
+    return texts;
+  }, [artisans, categories, products]);
+
+  const { t: translateDynamic } = useBatchTranslation(
+    homeTexts,
+    i18n.resolvedLanguage || i18n.language || "en",
+  );
+
+  const { data: allArtisanCount } = useQuery({
+    queryKey: ["home", "all-artisans-count"],
+    queryFn: async () => {
+      const limit = 100;
+      const firstPage = await getAllProducts({
+        page: 1,
+        limit,
+        sort: "-createdAt",
+      });
+
+      const totalPages = firstPage.pages ?? 1;
+      const allProducts = [...(firstPage.data?.products ?? [])];
+
+      if (totalPages > 1) {
+        const remainingRequests = Array.from(
+          { length: totalPages - 1 },
+          (_, index) =>
+            getAllProducts({
+              page: index + 2,
+              limit,
+              sort: "-createdAt",
+            }),
+        );
+
+        const remainingPages = await Promise.all(remainingRequests);
+        remainingPages.forEach((pageResponse) => {
+          allProducts.push(...(pageResponse.data?.products ?? []));
+        });
+      }
+
+      const sellerIds = new Set(
+        allProducts
+          .map((product) => {
+            const seller = product.seller as unknown;
+            if (!seller) return null;
+            if (typeof seller === "string") return seller;
+            return (seller as { _id?: string })._id ?? null;
+          })
+          .filter(Boolean),
+      );
+
+      return sellerIds.size;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const productsCount = productsResponse?.total ?? products.length;
+  const activeArtisansCount = allArtisanCount ?? artisanCountFromVisibleProducts;
+  const categoriesCount = categoriesResponse?.results ?? categories.length;
+
+  const handleToggleFavorite = (productId: string) => {
+    setFavoriteIds((prev) => {
+      const next = prev.includes(productId)
+        ? prev.filter((id) => id !== productId)
+        : [...prev, productId];
+
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+      toast.success(
+        prev.includes(productId)
+          ? t("productsPage.removeFromFavorites")
+          : t("productsPage.addToFavorites"),
+      );
+      return next;
+    });
+  };
+
+  const handleAddToCart = (product: Product) => {
+    if ((product.quantity ?? 0) <= 0) {
+      toast.error(t("productsPage.outOfStockToast"));
+      return;
+    }
+    addProduct(product, 1);
+    toast.success(t("productsPage.addedToCartToast"));
+  };
+
+  return (
+    <main className="mx-auto w-full max-w-7xl space-y-12 px-4 py-8 sm:px-6 lg:px-10 lg:pt-10 lg:pb-4">
+      <HomeHeroSection />
+
+      <HomeCategoriesSection
+        categories={categories}
+        showAll={showAllCategories}
+        onToggleShowAll={() => setShowAllCategories((prev) => !prev)}
+        getCategoryLabel={translateDynamic}
+      />
+
+      <HomeFeaturedProductsSection
+        products={products}
+        isPending={isPending}
+        showAll={showAllProducts}
+        onToggleShowAll={() => setShowAllProducts((prev) => !prev)}
+        favoriteIds={favoriteIds}
+        onToggleFavorite={handleToggleFavorite}
+        onAddToCart={handleAddToCart}
+        getProductText={translateDynamic}
+      />
+
+      <HomeTopArtisansSection
+        artisans={topArtisans}
+        isPending={isArtisansPending}
+        getText={translateDynamic}
+      />
+
+      <HomeStatsSection
+        productsCount={productsCount}
+        artisansCount={activeArtisansCount}
+        categoriesCount={categoriesCount}
+      />
+
+      <HomeWhyChooseSection />
+    </main>
+  );
 }
 
 export default Home;

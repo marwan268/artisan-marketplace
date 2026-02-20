@@ -5,11 +5,30 @@ export interface User {
   firstName: string;
   lastName: string;
   email: string;
+  language?: "en" | "fr" | "ar";
   profileImage?: string;
+  bio?: string;
+  specialty?: string;
+  location?: string;
   role: "user" | "artisan" | "admin";
   isVerified: boolean;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface Artisan {
+  _id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  profileImage?: string;
+  bio?: string;
+  specialty?: string;
+  location?: string;
+  createdAt?: string;
+  productCount: number;
+  averageRating: number;
+  totalReviews: number;
 }
 
 export interface UsersResponse {
@@ -17,6 +36,14 @@ export interface UsersResponse {
   results?: number;
   data: {
     users: User[];
+  };
+}
+
+export interface ArtisansResponse {
+  status: string;
+  results?: number;
+  data: {
+    artisans: Artisan[];
   };
 }
 
@@ -36,12 +63,14 @@ export const getCurrentUser = async (): Promise<UserResponse> => {
 export const updateCurrentUser = async (payload: {
   firstName?: string;
   lastName?: string;
+  language?: "en" | "fr" | "ar";
   profileImage?: File;
 }): Promise<UserResponse> => {
   const formData = new FormData();
 
   if (payload.firstName) formData.append("firstName", payload.firstName);
   if (payload.lastName) formData.append("lastName", payload.lastName);
+  if (payload.language) formData.append("language", payload.language);
   if (payload.profileImage) formData.append("profileImage", payload.profileImage);
 
   const response = await apiClient.patch("/users/me", formData, {
@@ -65,6 +94,11 @@ export const getUsers = async (): Promise<UsersResponse> => {
 
 export const getUserById = async (id: string): Promise<UserResponse> => {
   const response = await apiClient.get(`/users/${id}`);
+  return response.data;
+};
+
+export const getArtisans = async (): Promise<ArtisansResponse> => {
+  const response = await apiClient.get("/users/artisans");
   return response.data;
 };
 

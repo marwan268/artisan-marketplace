@@ -57,7 +57,7 @@ function SignupDialog({ onGoToLogin, onSuccess }: SignupDialogProps) {
       form.reset();
       onSuccess();
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Failed to create account."));
+      toast.error(getApiErrorMessage(error, "errors.generic"));
     }
   };
 

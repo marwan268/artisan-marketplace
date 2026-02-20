@@ -17,7 +17,7 @@ function VerifyEmail() {
 
   useEffect(() => {
     if (isError) {
-      toast.error(getApiErrorMessage(error, "Failed to verify email."));
+      toast.error(getApiErrorMessage(error, "errors.generic"));
     }
   }, [isError, error]);
 
@@ -60,7 +60,7 @@ function VerifyEmail() {
               Verification failed
             </h1>
             <p className="mt-3 text-sm text-zinc-600">
-              {getApiErrorMessage(error, "Invalid or expired verification link.")}
+              {getApiErrorMessage(error, "errors.invalidOrExpiredVerificationToken")}
             </p>
             <div className="mt-6 flex items-center justify-center gap-3">
               <Link

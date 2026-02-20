@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -30,16 +30,25 @@ interface ProfilePreferencesSectionProps {
 }
 
 function ProfilePreferencesSection({ user }: ProfilePreferencesSectionProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [isEditing, setIsEditing] = useState(false);
   const updateCurrentUserMutation = useUpdateCurrentUser();
+  const activeLanguage = (user.language ||
+    i18n.resolvedLanguage ||
+    i18n.language ||
+    "en") as "en" | "fr" | "ar";
+  const languageLabel = useMemo(() => {
+    if (activeLanguage === "fr") return t("settings.languageFrench");
+    if (activeLanguage === "ar") return t("settings.languageArabic");
+    return t("settings.languageEnglish");
+  }, [activeLanguage, t]);
 
   const form = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
       firstName: user.firstName,
       lastName: user.lastName,
-      language: "English",
+      language: activeLanguage,
       timezone: "UTC+00:00",
       currency: "USD",
     },
@@ -59,11 +68,11 @@ function ProfilePreferencesSection({ user }: ProfilePreferencesSectionProps) {
     form.reset({
       firstName: user.firstName,
       lastName: user.lastName,
-      language: localPrefs.language || "English",
+      language: activeLanguage,
       timezone: localPrefs.timezone || "UTC+00:00",
       currency: localPrefs.currency || "USD",
     });
-  }, [user, form]);
+  }, [activeLanguage, form, user]);
 
   const values = form.watch();
 
@@ -72,28 +81,32 @@ function ProfilePreferencesSection({ user }: ProfilePreferencesSectionProps) {
       await updateCurrentUserMutation.mutateAsync({
         firstName: data.firstName,
         lastName: data.lastName,
+        language: data.language as "en" | "fr" | "ar",
       });
+      await i18n.changeLanguage(data.language);
+      localStorage.setItem("app.language", data.language);
 
       localStorage.setItem(
         PREFS_KEY,
         JSON.stringify({
-          language: data.language,
           timezone: data.timezone,
           currency: data.currency,
         }),
       );
 
-      toast.success("Profile preferences updated.");
+      toast.success(t("settings.profilePrefsUpdated"));
       setIsEditing(false);
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Failed to update profile preferences."));
+      toast.error(
+        getApiErrorMessage(error, t("settings.profilePrefsUpdateFailed")),
+      );
     }
   };
 
   return (
     <EditableSection
       title={t("settings.profilePreferences")}
-      description="Connected to backend for first and last name."
+      description={t("settings.profilePreferencesDescription")}
       isEditing={isEditing}
       onToggleEdit={() => setIsEditing((prev) => !prev)}
       summary={
@@ -101,10 +114,18 @@ function ProfilePreferencesSection({ user }: ProfilePreferencesSectionProps) {
           <p className="font-medium text-foreground">
             {values.firstName} {values.lastName}
           </p>
-          <p className="text-muted-foreground">Language: {values.language}</p>
-          <p className="text-muted-foreground">Timezone: {values.timezone}</p>
-          <p className="text-muted-foreground">Currency: {values.currency}</p>
-          <p className="text-muted-foreground">Email: {user.email}</p>
+          <p className="text-muted-foreground">
+            {t("settings.language")}: {languageLabel}
+          </p>
+          <p className="text-muted-foreground">
+            {t("settings.timezone")}: {values.timezone}
+          </p>
+          <p className="text-muted-foreground">
+            {t("settings.currency")}: {values.currency}
+          </p>
+          <p className="text-muted-foreground">
+            {t("settings.email")}: {user.email}
+          </p>
         </div>
       }
     >
@@ -116,7 +137,9 @@ function ProfilePreferencesSection({ user }: ProfilePreferencesSectionProps) {
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="settings-first-name">First name</FieldLabel>
+                  <FieldLabel htmlFor="settings-first-name">
+                    {t("settings.firstName")}
+                  </FieldLabel>
                   <Input {...field} id="settings-first-name" aria-invalid={fieldState.invalid} />
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
@@ -128,7 +151,9 @@ function ProfilePreferencesSection({ user }: ProfilePreferencesSectionProps) {
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="settings-last-name">Last name</FieldLabel>
+                  <FieldLabel htmlFor="settings-last-name">
+                    {t("settings.lastName")}
+                  </FieldLabel>
                   <Input {...field} id="settings-last-name" aria-invalid={fieldState.invalid} />
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
@@ -142,8 +167,20 @@ function ProfilePreferencesSection({ user }: ProfilePreferencesSectionProps) {
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="settings-language">Language</FieldLabel>
-                  <Input {...field} id="settings-language" aria-invalid={fieldState.invalid} />
+                  <FieldLabel htmlFor="settings-language">
+                    {t("settings.language")}
+                  </FieldLabel>
+                  <select
+                    id="settings-language"
+                    className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-9 w-full rounded-md border px-3 py-1 text-base shadow-sm transition-colors focus-visible:ring-1 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
+                    aria-invalid={fieldState.invalid}
+                    value={field.value}
+                    onChange={(event) => field.onChange(event.target.value)}
+                  >
+                    <option value="en">{t("settings.languageEnglish")}</option>
+                    <option value="fr">{t("settings.languageFrench")}</option>
+                    <option value="ar">{t("settings.languageArabic")}</option>
+                  </select>
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
               )}
@@ -154,7 +191,9 @@ function ProfilePreferencesSection({ user }: ProfilePreferencesSectionProps) {
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="settings-timezone">Timezone</FieldLabel>
+                  <FieldLabel htmlFor="settings-timezone">
+                    {t("settings.timezone")}
+                  </FieldLabel>
                   <Input {...field} id="settings-timezone" aria-invalid={fieldState.invalid} />
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
@@ -166,7 +205,9 @@ function ProfilePreferencesSection({ user }: ProfilePreferencesSectionProps) {
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="settings-currency">Currency</FieldLabel>
+                  <FieldLabel htmlFor="settings-currency">
+                    {t("settings.currency")}
+                  </FieldLabel>
                   <Input {...field} id="settings-currency" aria-invalid={fieldState.invalid} />
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
@@ -176,7 +217,9 @@ function ProfilePreferencesSection({ user }: ProfilePreferencesSectionProps) {
 
           <div className="flex items-center gap-2">
             <Button type="submit" disabled={updateCurrentUserMutation.isPending}>
-              {updateCurrentUserMutation.isPending ? "Saving..." : "Save changes"}
+              {updateCurrentUserMutation.isPending
+                ? t("settings.saving")
+                : t("settings.saveChanges")}
             </Button>
             <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>
               {t("settings.done")}

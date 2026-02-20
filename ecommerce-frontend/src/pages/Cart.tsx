@@ -1,9 +1,11 @@
 import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useBatchTranslation } from "@/features/translations/api/use-batch-translation";
 import { selectCartCount, selectCartSubtotal, useCartStore } from "@/stores/cart.store";
 
 const formatCurrency = (value: number): string =>
@@ -14,6 +16,7 @@ const formatCurrency = (value: number): string =>
   }).format(value);
 
 function Cart() {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const items = useCartStore((state) => state.items);
   const removeItem = useCartStore((state) => state.removeItem);
@@ -21,11 +24,16 @@ function Cart() {
   const clearCart = useCartStore((state) => state.clearCart);
   const totalItems = useCartStore(selectCartCount);
   const subtotal = useCartStore(selectCartSubtotal);
+  const itemTexts = items.map((item) => item.name).filter(Boolean);
+  const { t: translateDynamic } = useBatchTranslation(
+    itemTexts,
+    i18n.resolvedLanguage || i18n.language || "en",
+  );
 
   const handleProceedToCheckout = () => {
     const token = localStorage.getItem("token");
     if (!token) {
-      toast.error("You must sign in to proceed to checkout.");
+      toast.error(t("cart.signInRequired"));
       navigate("/?auth=login");
       return;
     }
@@ -36,22 +44,22 @@ function Cart() {
     <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
       <div className="mb-6">
         <h1 className="text-3xl font-semibold text-foreground [font-family:var(--font-display)]">
-          Shopping Cart
+          {t("cart.title")}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {totalItems} {totalItems === 1 ? "item" : "items"} in your cart
+          {t("cart.itemCount", { count: totalItems })}
         </p>
       </div>
 
       {items.length === 0 ? (
         <Card className="rounded-2xl border-border/70">
           <CardContent className="flex flex-col items-center gap-4 py-14 text-center">
-            <p className="text-lg font-medium text-foreground">Your cart is empty.</p>
+            <p className="text-lg font-medium text-foreground">{t("cart.emptyTitle")}</p>
             <p className="text-sm text-muted-foreground">
-              Add products to your cart and continue to checkout.
+              {t("cart.emptyDescription")}
             </p>
             <Button asChild>
-              <Link to="/products">Continue shopping</Link>
+              <Link to="/products">{t("cart.continueShopping")}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -69,12 +77,12 @@ function Cart() {
                       {item.image ? (
                         <img
                           src={item.image}
-                          alt={item.name}
+                          alt={translateDynamic(item.name)}
                           className="h-full w-full object-cover"
                         />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
-                          No image
+                          {t("cart.noImage")}
                         </div>
                       )}
                     </div>
@@ -83,7 +91,7 @@ function Cart() {
                         to={`/products/${item.productId}`}
                         className="line-clamp-1 text-base font-semibold text-foreground transition hover:text-primary"
                       >
-                        {item.name}
+                        {translateDynamic(item.name)}
                       </Link>
                       <p className="text-xs text-muted-foreground">{item.artisanName}</p>
                       <p className="mt-1 text-sm font-semibold text-foreground">
@@ -96,7 +104,7 @@ function Cart() {
                     <div className="inline-flex h-10 items-center rounded-md border border-border bg-background">
                       <button
                         type="button"
-                        aria-label="Decrease quantity"
+                        aria-label={t("cart.decreaseQuantity")}
                         className="inline-flex h-10 w-10 items-center justify-center text-muted-foreground transition hover:text-foreground"
                         onClick={() => setQuantity(item.productId, item.quantity - 1)}
                       >
@@ -107,7 +115,7 @@ function Cart() {
                       </span>
                       <button
                         type="button"
-                        aria-label="Increase quantity"
+                        aria-label={t("cart.increaseQuantity")}
                         className="inline-flex h-10 w-10 items-center justify-center text-muted-foreground transition hover:text-foreground disabled:opacity-40"
                         onClick={() => setQuantity(item.productId, item.quantity + 1)}
                         disabled={item.maxStock > 0 && item.quantity >= item.maxStock}
@@ -127,7 +135,7 @@ function Cart() {
                       className="text-muted-foreground hover:text-destructive"
                       onClick={() => {
                         removeItem(item.productId);
-                        toast.success("Product removed from cart");
+                        toast.success(t("cart.removedToast"));
                       }}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -141,31 +149,31 @@ function Cart() {
           <aside className="lg:sticky lg:top-24 lg:h-fit">
             <Card className="rounded-2xl border-border/70">
               <CardHeader className="pb-2">
-                <CardTitle className="text-xl">Order Summary</CardTitle>
+                <CardTitle className="text-xl">{t("cart.summary")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Items</span>
+                  <span className="text-muted-foreground">{t("cart.items")}</span>
                   <span className="font-medium">{totalItems}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Subtotal</span>
+                  <span className="text-muted-foreground">{t("cart.subtotal")}</span>
                   <span className="font-medium">{formatCurrency(subtotal)}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Shipping</span>
-                  <span className="font-medium">Free</span>
+                  <span className="text-muted-foreground">{t("cart.shipping")}</span>
+                  <span className="font-medium">{t("cart.free")}</span>
                 </div>
                 <div className="h-px bg-border" />
                 <div className="flex items-center justify-between">
-                  <span className="text-base font-semibold">Total</span>
+                  <span className="text-base font-semibold">{t("cart.total")}</span>
                   <span className="text-lg font-bold">{formatCurrency(subtotal)}</span>
                 </div>
                 <Button className="w-full" onClick={handleProceedToCheckout}>
-                  Proceed to checkout
+                  {t("cart.proceedToCheckout")}
                 </Button>
                 <Button type="button" variant="outline" className="w-full" onClick={clearCart}>
-                  Clear cart
+                  {t("cart.clearCart")}
                 </Button>
               </CardContent>
             </Card>

@@ -5,7 +5,7 @@ import mongoose, { Types } from "mongoose";
 import { User } from "../models/user.model.ts";
 import { Category } from "../models/category.model.ts";
 import { Product } from "../models/product.model.ts";
-import { Order } from "../models/order.model.ts";
+import { Order, type OrderDocument } from "../models/order.model.ts";
 import { Review } from "../models/review.model.ts";
 
 dotenv.config({ path: ".env" });
@@ -57,24 +57,86 @@ const categorySeeds = [
 ];
 
 const artisanSeeds = [
-  { firstName: "Youssef", lastName: "Amrani", email: "artisan1@artisanma.com" },
+  {
+    firstName: "Youssef",
+    lastName: "Amrani",
+    email: "artisan1@artisanma.com",
+    bio: "Woodworker focused on clean, durable furniture inspired by traditional Moroccan forms.",
+    specialty: "Handcrafted Furniture",
+    location: "Marrakech, Morocco",
+  },
   {
     firstName: "Khadija",
     lastName: "Bennani",
     email: "artisan2@artisanma.com",
+    bio: "Ceramic artist producing small-batch tableware with hand-painted glazes.",
+    specialty: "Pottery & Ceramics",
+    location: "Fes, Morocco",
   },
-  { firstName: "Hamza", lastName: "Tazi", email: "artisan3@artisanma.com" },
-  { firstName: "Nora", lastName: "Idrissi", email: "artisan4@artisanma.com" },
+  {
+    firstName: "Hamza",
+    lastName: "Tazi",
+    email: "artisan3@artisanma.com",
+    bio: "Metal craftsman creating decorative and functional pieces with modern finishes.",
+    specialty: "Metal Craft",
+    location: "Casablanca, Morocco",
+  },
+  {
+    firstName: "Nora",
+    lastName: "Idrissi",
+    email: "artisan4@artisanma.com",
+    bio: "Textile artisan weaving rugs and cushions using natural fibers and bold patterns.",
+    specialty: "Textiles & Weaving",
+    location: "Tangier, Morocco",
+  },
   {
     firstName: "Ilyas",
     lastName: "Cherkaoui",
     email: "artisan5@artisanma.com",
+    bio: "Leather maker known for structured bags and everyday accessories.",
+    specialty: "Leather Goods",
+    location: "Rabat, Morocco",
   },
-  { firstName: "Salma", lastName: "Mernissi", email: "artisan6@artisanma.com" },
-  { firstName: "Ayoub", lastName: "Bouzidi", email: "artisan7@artisanma.com" },
-  { firstName: "Mariam", lastName: "Alaoui", email: "artisan8@artisanma.com" },
-  { firstName: "Rachid", lastName: "Karimi", email: "artisan9@artisanma.com" },
-  { firstName: "Imane", lastName: "Zahiri", email: "artisan10@artisanma.com" },
+  {
+    firstName: "Salma",
+    lastName: "Mernissi",
+    email: "artisan6@artisanma.com",
+    bio: "Jewelry designer crafting lightweight statement pieces in mixed metals.",
+    specialty: "Jewelry",
+    location: "Agadir, Morocco",
+  },
+  {
+    firstName: "Ayoub",
+    lastName: "Bouzidi",
+    email: "artisan7@artisanma.com",
+    bio: "Lighting specialist building warm ambient fixtures for homes and studios.",
+    specialty: "Lighting",
+    location: "Meknes, Morocco",
+  },
+  {
+    firstName: "Mariam",
+    lastName: "Alaoui",
+    email: "artisan8@artisanma.com",
+    bio: "Home decor curator producing hand-finished accents and wall objects.",
+    specialty: "Home Decor",
+    location: "Essaouira, Morocco",
+  },
+  {
+    firstName: "Rachid",
+    lastName: "Karimi",
+    email: "artisan9@artisanma.com",
+    bio: "Wood artist creating sculptural wall pieces and custom decor sets.",
+    specialty: "Wood Art",
+    location: "Oujda, Morocco",
+  },
+  {
+    firstName: "Imane",
+    lastName: "Zahiri",
+    email: "artisan10@artisanma.com",
+    bio: "Mixed-media artist combining canvas textures with handmade framing.",
+    specialty: "Wall Art",
+    location: "Kenitra, Morocco",
+  },
 ];
 
 const userSeeds = [
@@ -177,7 +239,7 @@ const seed = async () => {
 
   const passwordHash = await bcrypt.hash(PASSWORD, HASH_ROUNDS);
 
-  const [admin] = await User.create([
+  const createdAdmins = await User.create([
     {
       ...adminSeed,
       role: "admin",
@@ -186,14 +248,20 @@ const seed = async () => {
       profileImage: makeAvatar(adminSeed.email),
     },
   ]);
+  const admin = createdAdmins[0]!;
 
   const artisans = await User.insertMany(
-    artisanSeeds.map((artisan) => ({
+    artisanSeeds.map((artisan, index) => ({
       ...artisan,
       role: "artisan",
       password: passwordHash,
       isVerified: true,
       profileImage: makeAvatar(artisan.email),
+      artisanVerificationStatus: "approved",
+      artisanVerificationDocumentUrl: `https://res.cloudinary.com/demo/raw/upload/v1/artisan-verification-documents/seed-artisan-proof-${
+        index + 1
+      }.pdf`,
+      artisanVerificationReviewedAt: new Date(),
     })),
   );
 
@@ -290,7 +358,7 @@ const seed = async () => {
     await User.findByIdAndUpdate(artisan._id, { products: artisanProductIds });
   }
 
-  const orders = [];
+  const orders: OrderDocument[] = [];
   for (let i = 0; i < 4; i += 1) {
     const user = users[i]!;
     const artisan = artisans[i]!;
@@ -329,7 +397,7 @@ const seed = async () => {
         firstName: user.firstName,
         lastName: user.lastName,
         address: `${100 + i * 5} Artisan Avenue`,
-        city: shippingCities[i % shippingCities.length],
+        city: shippingCities[i % shippingCities.length]!,
         postalCode: `20${randomInt(100, 999)}`,
         country: "Morocco",
         phone: `+2126000000${i + 1}`,

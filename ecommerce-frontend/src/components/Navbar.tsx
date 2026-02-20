@@ -3,23 +3,30 @@ import { Link, useNavigate } from "react-router-dom";
 import { Menu, ShoppingCart, X } from "lucide-react";
 import AuthDialog from "@/components/auth/AuthDialog";
 import { useGetCurrentUser } from "@/features/accounts/api/use-get-current-user";
+import { useResendVerification } from "@/features/accounts/api/use-resend-verification";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useTranslation } from "react-i18next";
 import NavbarLinks from "@/components/navbar/NavbarLinks";
 import NavbarMobileMenu from "@/components/navbar/NavbarMobileMenu";
 import NavbarSearch from "@/components/navbar/NavbarSearch";
 import NavbarUserMenu from "@/components/navbar/NavbarUserMenu";
 import LanguageSwitcher from "@/components/navbar/LanguageSwitcher";
 import { selectCartCount, useCartStore } from "@/stores/cart.store";
+import { Button } from "@/components/ui/button";
+import { getApiErrorMessage } from "@/services/api/errors";
 
 function Navbar() {
+  const { t, i18n } = useTranslation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isShrunk, setIsShrunk] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const cartCount = useCartStore(selectCartCount);
+  const resendVerificationMutation = useResendVerification();
   const { data: currentUserResponse } = useGetCurrentUser();
   const currentUser = currentUserResponse?.data?.user ?? undefined;
+  const isRtl = (i18n.resolvedLanguage || i18n.language || "en") === "ar";
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
   const fullName = currentUser
@@ -36,6 +43,19 @@ function Navbar() {
     toast.success("You have been signed out.");
     navigate("/");
     closeMobileMenu();
+  };
+
+  const handleResendVerification = async () => {
+    if (!currentUser?.email) return;
+
+    try {
+      const response = await resendVerificationMutation.mutateAsync({
+        email: currentUser.email,
+      });
+      toast.success(response.message || t("nav.verifyEmailSent"));
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "errors.verifyEmailLimitReached"));
+    }
   };
 
   useEffect(() => {
@@ -87,7 +107,10 @@ function Navbar() {
               <LanguageSwitcher />
             </div>
 
-            <NavbarSearch isNavbarShrunk={isShrunk} />
+              <NavbarSearch
+                isNavbarShrunk={isShrunk}
+                hasVerifyBanner={Boolean(currentUser && !currentUser.isVerified)}
+              />
 
             <Link
               to="/cart"
@@ -126,6 +149,29 @@ function Navbar() {
           </div>
         </div>
       </div>
+
+      {currentUser && !currentUser.isVerified && (
+        <div className="mx-auto mt-2 w-full max-w-7xl px-1 sm:px-0">
+          <div
+            className={`flex items-center justify-between gap-3 rounded-xl border border-amber-400/50 bg-amber-100/80 px-3 py-2 text-sm text-amber-900 backdrop-blur-sm dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-200 ${
+              isRtl ? "flex-row-reverse text-right" : "text-left"
+            }`}
+          >
+            <p>{t("nav.verifyEmailNotice")}</p>
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-amber-500/60 bg-transparent text-amber-900 hover:bg-amber-200/60 dark:text-amber-100 dark:hover:bg-amber-900/60"
+              onClick={handleResendVerification}
+              disabled={resendVerificationMutation.isPending}
+            >
+              {resendVerificationMutation.isPending
+                ? t("nav.verifyEmailSending")
+                : t("nav.verifyEmailButton")}
+            </Button>
+          </div>
+        </div>
+      )}
 
       <NavbarMobileMenu
         isOpen={isMobileMenuOpen}

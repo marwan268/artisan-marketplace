@@ -30,27 +30,36 @@ function NotificationsSection() {
 
   const save = () => {
     localStorage.setItem(KEY, JSON.stringify(settings));
-    toast.success("Notification preferences saved.");
+    toast.success(t("settings.notificationsSaved"));
     setIsEditing(false);
   };
 
   return (
     <EditableSection
       title={t("settings.notifications")}
-      description="Frontend-only toggles for now."
+      description={t("settings.notificationsDescription")}
       isEditing={isEditing}
       onToggleEdit={() => setIsEditing((prev) => !prev)}
       summary={
         <div className="text-sm text-muted-foreground">
-          <p>Order updates: {settings.orderUpdates ? "On" : "Off"}</p>
-          <p>Reviews activity: {settings.reviewsActivity ? "On" : "Off"}</p>
-          <p>Marketing emails: {settings.marketingEmails ? "On" : "Off"}</p>
+          <p>
+            {t("settings.orderUpdates")}:{" "}
+            {settings.orderUpdates ? t("settings.on") : t("settings.off")}
+          </p>
+          <p>
+            {t("settings.reviewsActivity")}:{" "}
+            {settings.reviewsActivity ? t("settings.on") : t("settings.off")}
+          </p>
+          <p>
+            {t("settings.marketingEmails")}:{" "}
+            {settings.marketingEmails ? t("settings.on") : t("settings.off")}
+          </p>
         </div>
       }
     >
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <p className="text-sm text-foreground">Order updates</p>
+          <p className="text-sm text-foreground">{t("settings.orderUpdates")}</p>
           <Switch
             checked={settings.orderUpdates}
             onCheckedChange={(checked) =>
@@ -59,7 +68,7 @@ function NotificationsSection() {
           />
         </div>
         <div className="flex items-center justify-between">
-          <p className="text-sm text-foreground">Reviews activity</p>
+          <p className="text-sm text-foreground">{t("settings.reviewsActivity")}</p>
           <Switch
             checked={settings.reviewsActivity}
             onCheckedChange={(checked) =>
@@ -68,7 +77,7 @@ function NotificationsSection() {
           />
         </div>
         <div className="flex items-center justify-between">
-          <p className="text-sm text-foreground">Marketing emails</p>
+          <p className="text-sm text-foreground">{t("settings.marketingEmails")}</p>
           <Switch
             checked={settings.marketingEmails}
             onCheckedChange={(checked) =>
@@ -79,7 +88,7 @@ function NotificationsSection() {
 
         <div className="flex items-center gap-2">
           <Button type="button" onClick={save}>
-            Save notifications
+            {t("settings.saveNotifications")}
           </Button>
           <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>
             {t("settings.done")}

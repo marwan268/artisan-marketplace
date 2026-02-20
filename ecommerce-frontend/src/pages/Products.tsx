@@ -4,13 +4,12 @@ import { Link, useSearchParams } from "react-router-dom";
 import { PackageSearch } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Spinner } from "@/components/ui/spinner";
 import { useGetCategories } from "@/features/categories/api/use-get-categories";
 import ProductCard from "@/features/products/components/ProductCard";
+import ProductCardSkeleton from "@/features/products/components/ProductCardSkeleton";
 import ProductsFilters from "@/features/products/components/ProductsFilters";
 import ProductsPagination from "@/features/products/components/ProductsPagination";
 import { useGetProducts } from "@/features/products/api/use-get-products";
@@ -24,13 +23,8 @@ import {
   parseCategoriesParam,
 } from "@/features/products/utils/products-filters";
 
-const searchSchema = z
-  .string()
-  .trim()
-  .min(3, "Search must be at least 3 characters.");
-
 function Products() {
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const addProduct = useCartStore((state) => state.addProduct);
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchInput, setSearchInput] = useState(
@@ -150,11 +144,8 @@ function Products() {
       return;
     }
 
-    const parsed = searchSchema.safeParse(trimmed);
-    if (!parsed.success) {
-      setSearchError(
-        parsed.error.issues[0]?.message ?? "Invalid search input.",
-      );
+    if (trimmed.length < 3) {
+      setSearchError(t("productsPage.searchMinChars"));
       return;
     }
 
@@ -170,8 +161,8 @@ function Products() {
       localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
       toast.success(
         prev.includes(productId)
-          ? "Removed from favorites"
-          : "Added to favorites",
+          ? t("productsPage.removeFromFavorites")
+          : t("productsPage.addToFavorites"),
       );
       return next;
     });
@@ -179,21 +170,21 @@ function Products() {
 
   const handleAddToCart = (product: Product) => {
     if ((product.quantity ?? 0) <= 0) {
-      toast.error("This product is out of stock");
+      toast.error(t("productsPage.outOfStockToast"));
       return;
     }
     addProduct(product, 1);
-    toast.success("Product added to cart");
+    toast.success(t("productsPage.addedToCartToast"));
   };
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
       <div className="mb-8">
         <h1 className="text-2xl font-semibold text-foreground sm:text-3xl">
-          Products
+          {t("productsPage.title")}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Discover artisan products with smart filtering and quick add-to-cart.
+          {t("productsPage.subtitle")}
         </p>
       </div>
 
@@ -221,11 +212,10 @@ function Products() {
       />
 
       {isPending && (
-        <div className="flex min-h-[240px] items-center justify-center">
-          <div className="flex items-center gap-3 rounded-full border border-border/70 bg-card px-5 py-3 shadow-sm">
-            <Spinner className="size-5 text-primary" />
-            <span className="text-sm font-medium text-foreground">Loading products...</span>
-          </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, index) => (
+            <ProductCardSkeleton key={`product-skeleton-${index}`} />
+          ))}
         </div>
       )}
 
@@ -236,9 +226,11 @@ function Products() {
               <PackageSearch className="h-7 w-7 text-muted-foreground" />
             </div>
             <div className="space-y-1">
-              <h2 className="text-lg font-semibold text-foreground">No products found</h2>
+              <h2 className="text-lg font-semibold text-foreground">
+                {t("productsPage.noProductsTitle")}
+              </h2>
               <p className="text-sm text-muted-foreground">
-                Try removing some filters or go back home to explore featured products.
+                {t("productsPage.noProductsDescription")}
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2">
@@ -251,10 +243,10 @@ function Products() {
                   setSearchParams(new URLSearchParams());
                 }}
               >
-                Clear filters
+                {t("productsPage.clearFilters")}
               </Button>
               <Button asChild>
-                <Link to="/">Back home</Link>
+                <Link to="/">{t("productsPage.backHome")}</Link>
               </Button>
             </div>
           </CardContent>

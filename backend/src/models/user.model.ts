@@ -24,14 +24,58 @@ const userSchema = new Schema<UserDocument>(
       trim: true,
       validate: [validator.isEmail, "Please provide a valid email"],
     },
+    language: {
+      type: String,
+      enum: ["en", "fr", "ar"],
+      default: "en",
+    },
     profileImage: {
       type: String,
       default: "default.jpg",
+    },
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+    },
+    specialty: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+    },
+    location: {
+      type: String,
+      trim: true,
+      maxlength: 120,
     },
     role: {
       type: String,
       enum: ["user", "artisan", "admin"],
       default: "user",
+    },
+    artisanVerificationStatus: {
+      type: String,
+      enum: ["pending", "approved", "rejected"],
+      default: function (this: UserDocument) {
+        return this.role === "artisan" ? "pending" : "approved";
+      },
+      index: true,
+    },
+    artisanVerificationDocumentUrl: {
+      type: String,
+      trim: true,
+    },
+    artisanVerificationReviewedAt: {
+      type: Date,
+    },
+    artisanVerificationReviewNote: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+    },
+    artisanVerificationReviewedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
     },
     password: {
       type: String,
@@ -45,6 +89,11 @@ const userSchema = new Schema<UserDocument>(
     },
     emailVerificationToken: String,
     emailVerificationExpires: Date,
+    verificationEmailRequestCount: {
+      type: Number,
+      default: 0,
+    },
+    verificationEmailRequestWindowStart: Date,
     passwordChangedAt: Date,
     passwordResetToken: String,
     passwordResetExpires: Date,

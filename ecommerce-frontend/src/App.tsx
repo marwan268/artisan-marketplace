@@ -15,16 +15,21 @@ import Settings from "./pages/Settings";
 import Products from "./pages/Products";
 import ProductDetails from "./pages/ProductDetails";
 import ArtisanProducts from "./pages/ArtisanProducts";
+import Artisans from "./pages/Artisans";
 import Cart from "./pages/Cart";
 import Checkout from "./pages/Checkout";
 import CheckoutSuccess from "./pages/CheckoutSuccess";
 import NotFound from "./pages/NotFound";
 import Navbar from "./components/Navbar";
+import HomeFooterSection from "./features/home/components/HomeFooterSection";
 import { Toaster } from "./components/ui/sonner";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
+import { useGetCurrentUser } from "./features/accounts/api/use-get-current-user";
 
 function App() {
   const { i18n } = useTranslation();
+  const { data: currentUserResponse } = useGetCurrentUser();
+  const userLanguage = currentUserResponse?.data?.user?.language;
 
   useEffect(() => {
     const lang = i18n.resolvedLanguage || i18n.language || "en";
@@ -33,6 +38,17 @@ function App() {
     document.documentElement.dir = isRtl ? "rtl" : "ltr";
   }, [i18n.language, i18n.resolvedLanguage]);
 
+  useEffect(() => {
+    if (!userLanguage) return;
+    if (!["en", "fr", "ar"].includes(userLanguage)) return;
+
+    const current = i18n.resolvedLanguage || i18n.language || "en";
+    if (current === userLanguage) return;
+
+    void i18n.changeLanguage(userLanguage);
+    localStorage.setItem("app.language", userLanguage);
+  }, [i18n, userLanguage]);
+
   return (
     <BrowserRouter>
       <Navbar />
@@ -40,6 +56,7 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/products" element={<Products />} />
         <Route path="/products/:id" element={<ProductDetails />} />
+        <Route path="/artisans" element={<Artisans />} />
         <Route path="/cart" element={<Cart />} />
         <Route path="/artisans/:artisanId" element={<ArtisanProducts />} />
         <Route path="/about" element={<About />} />
@@ -59,6 +76,9 @@ function App() {
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <div className="mx-auto w-full max-w-7xl px-4 pb-8 sm:px-6 lg:px-10">
+        <HomeFooterSection />
+      </div>
       <Toaster />
     </BrowserRouter>
   );

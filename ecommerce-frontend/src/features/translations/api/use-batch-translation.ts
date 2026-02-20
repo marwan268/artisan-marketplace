@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 
-import { translateTexts } from "@/services/api/translations";
+import { translateTextsSafe } from "@/services/api/translations";
 
 const normalizeTexts = (texts: string[]): string[] =>
   Array.from(new Set(texts.map((text) => text.trim()).filter(Boolean)));
@@ -18,7 +18,7 @@ export const useBatchTranslation = (
   const query = useQuery({
     queryKey: ["translations", source, language, uniqueTexts],
     queryFn: async () => {
-      const result = await translateTexts({
+      const result = await translateTextsSafe({
         text: uniqueTexts,
         target: language,
         source,
@@ -29,6 +29,8 @@ export const useBatchTranslation = (
     staleTime: 1000 * 60 * 60,
     gcTime: 1000 * 60 * 60 * 6,
     retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   const translatedMap = useMemo(() => {

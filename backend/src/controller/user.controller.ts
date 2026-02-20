@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import { User } from "../models/user.model.ts";
+import { Product } from "../models/product.model.ts";
 import imageUploadService from "../services/imageUpload.service.ts";
 import type { AuthRequest } from "../types/auth-request.types.ts";
 
@@ -13,6 +14,115 @@ const sanitizeUser = (user: any) => {
   delete obj.passwordResetToken;
   delete obj.__v;
   return obj;
+};
+
+// GET /users/artisans  -> Get Public Artisans Directory
+export const getPublicArtisans = async (_req: Request, res: Response) => {
+  try {
+    const artisans = await User.find({
+      role: "artisan",
+      isVerified: true,
+      artisanVerificationStatus: "approved",
+    })
+      .select(
+        "firstName lastName email profileImage bio specialty location createdAt",
+      )
+      .lean();
+
+    const artisanIds = artisans.map((artisan) => artisan._id);
+    const stats =
+      artisanIds.length > 0
+        ? await Product.aggregate([
+            {
+              $match: {
+                isActive: true,
+                seller: { $in: artisanIds },
+              },
+            },
+            {
+              $group: {
+                _id: "$seller",
+                productCount: { $sum: 1 },
+                averageRating: { $avg: "$ratingsAverage" },
+                totalReviews: { $sum: "$ratingsQuantity" },
+              },
+            },
+          ])
+        : [];
+
+    const statsMap = new Map(
+      stats.map((item) => [
+        String(item._id),
+        {
+          productCount: item.productCount ?? 0,
+          averageRating: Number((item.averageRating ?? 0).toFixed(1)),
+          totalReviews: item.totalReviews ?? 0,
+        },
+      ]),
+    );
+
+    const data = artisans
+      .map((artisan) => {
+        const artisanStats = statsMap.get(String(artisan._id));
+        return {
+          ...artisan,
+          productCount: artisanStats?.productCount ?? 0,
+          averageRating: artisanStats?.averageRating ?? 0,
+          totalReviews: artisanStats?.totalReviews ?? 0,
+        };
+      })
+      .sort((a, b) => b.productCount - a.productCount);
+
+    res.status(200).json({
+      status: "success",
+      results: data.length,
+      data: { artisans: data },
+    });
+  } catch (error) {
+    console.error("Get public artisans error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to fetch artisans",
+    });
+  }
+};
+
+// GET /users/artisan-verifications -> List artisan verification requests (admin)
+export const getArtisanVerificationRequests = async (
+  req: Request<{}, {}, {}, { status?: string }>,
+  res: Response,
+) => {
+  try {
+    const status = req.query.status;
+    const allowedStatuses = ["pending", "approved", "rejected"] as const;
+
+    const query: {
+      role: "artisan";
+      artisanVerificationStatus?: (typeof allowedStatuses)[number];
+    } = { role: "artisan" };
+
+    if (status && allowedStatuses.includes(status as (typeof allowedStatuses)[number])) {
+      query.artisanVerificationStatus = status as (typeof allowedStatuses)[number];
+    }
+
+    const artisans = await User.find(query)
+      .select(
+        "firstName lastName email isVerified profileImage specialty location artisanVerificationStatus artisanVerificationDocumentUrl artisanVerificationReviewNote artisanVerificationReviewedAt createdAt",
+      )
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      status: "success",
+      results: artisans.length,
+      data: { artisans: artisans.map(sanitizeUser) },
+    });
+  } catch (error) {
+    console.error("Get artisan verification requests error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to fetch artisan verification requests",
+    });
+  }
 };
 
 // GET /users  -> Get All Users (admin)
@@ -121,6 +231,7 @@ export const updateUser = async (
       lastName: string;
       email: string;
       profileImage: string;
+      language: "en" | "fr" | "ar";
       role: "user" | "artisan" | "admin";
       isVerified: boolean;
     }>
@@ -160,6 +271,79 @@ export const updateUser = async (
     res.status(500).json({
       status: "error",
       message: "Failed to update user",
+    });
+  }
+};
+
+// PATCH /users/:id/artisan-verification -> Approve or reject artisan request (admin)
+export const reviewArtisanVerification = async (
+  req: AuthRequest,
+  res: Response,
+) => {
+  try {
+    const { id } = req.params as { id: string };
+    const { status, reviewNote } = req.body as {
+      status?: "approved" | "rejected";
+      reviewNote?: string;
+    };
+
+    if (!status || !["approved", "rejected"].includes(status)) {
+      return res.status(400).json({
+        status: "failed",
+        message: "Status must be either 'approved' or 'rejected'.",
+      });
+    }
+
+    const user = await User.findById(id).select("+role");
+
+    if (!user) {
+      return res.status(404).json({
+        status: "failed",
+        message: "User not found",
+      });
+    }
+
+    if (user.role !== "artisan") {
+      return res.status(400).json({
+        status: "failed",
+        message: "Verification review is only available for artisan accounts.",
+      });
+    }
+
+    if (!user.artisanVerificationDocumentUrl) {
+      return res.status(400).json({
+        status: "failed",
+        message: "No artisan verification file found for this account.",
+      });
+    }
+
+    user.artisanVerificationStatus = status;
+    const normalizedReviewNote = reviewNote?.trim();
+    if (normalizedReviewNote) {
+      user.artisanVerificationReviewNote = normalizedReviewNote;
+    } else {
+      user.set("artisanVerificationReviewNote", undefined);
+    }
+    user.artisanVerificationReviewedAt = new Date();
+    if (req.user?._id) {
+      user.artisanVerificationReviewedBy = req.user._id;
+    }
+
+    await user.save({ validateBeforeSave: false });
+
+    res.status(200).json({
+      status: "success",
+      message:
+        status === "approved"
+          ? "Artisan verification approved."
+          : "Artisan verification rejected.",
+      data: { user: sanitizeUser(user) },
+    });
+  } catch (error) {
+    console.error("Review artisan verification error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to review artisan verification request",
     });
   }
 };
@@ -234,7 +418,7 @@ export const updateCurrentUser = async (req: AuthRequest, res: Response) => {
     }
 
     // Fields allowed to update by self
-    const allowedFields = ["firstName", "lastName", "profileImage"];
+    const allowedFields = ["firstName", "lastName", "profileImage", "language"];
     const updates: Record<string, unknown> = {};
 
     allowedFields.forEach((field) => {
