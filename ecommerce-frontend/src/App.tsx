@@ -21,6 +21,7 @@ import Checkout from "./pages/Checkout";
 import CheckoutSuccess from "./pages/CheckoutSuccess";
 import NotFound from "./pages/NotFound";
 import Navbar from "./components/Navbar";
+import HomeFooterSection from "./features/home/components/HomeFooterSection";
 import { Toaster } from "./components/ui/sonner";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import { useGetCurrentUser } from "./features/accounts/api/use-get-current-user";
@@ -75,6 +76,9 @@ function App() {
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <div className="mx-auto w-full max-w-7xl px-4 pb-8 sm:px-6 lg:px-10">
+        <HomeFooterSection />
+      </div>
       <Toaster />
     </BrowserRouter>
   );
