@@ -18,10 +18,16 @@ import {
   updatePasswordSchema,
 } from "../validators/auth.validator.ts";
 import { protect } from "../middlewares/auth.middleware.ts";
+import { uploadArtisanProof } from "../config/cloudinary.config.ts";
 
 const router = express.Router();
 
-router.post("/signup", validate(signUpSchema), signup);
+router.post(
+  "/signup",
+  uploadArtisanProof.single("artisanProof"),
+  validate(signUpSchema),
+  signup,
+);
 router.post("/login", validate(loginSchema), login);
 router.get("/verify-email/:token", verifyEmail);
 router.post(

@@ -53,6 +53,7 @@ export const loginSchema = z.object({
     .string({ message: "Password is required" })
     .min(1, "Password is required"),
   desiredRole: z.enum(["artisan"]).optional(),
+  portal: z.enum(["dashboard", "store"]).optional(),
 });
 
 export const forgotPasswordSchema = z.object({

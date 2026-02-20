@@ -5,7 +5,7 @@ import mongoose, { Types } from "mongoose";
 import { User } from "../models/user.model.ts";
 import { Category } from "../models/category.model.ts";
 import { Product } from "../models/product.model.ts";
-import { Order } from "../models/order.model.ts";
+import { Order, type OrderDocument } from "../models/order.model.ts";
 import { Review } from "../models/review.model.ts";
 
 dotenv.config({ path: ".env" });
@@ -239,7 +239,7 @@ const seed = async () => {
 
   const passwordHash = await bcrypt.hash(PASSWORD, HASH_ROUNDS);
 
-  const [admin] = await User.create([
+  const createdAdmins = await User.create([
     {
       ...adminSeed,
       role: "admin",
@@ -248,14 +248,20 @@ const seed = async () => {
       profileImage: makeAvatar(adminSeed.email),
     },
   ]);
+  const admin = createdAdmins[0]!;
 
   const artisans = await User.insertMany(
-    artisanSeeds.map((artisan) => ({
+    artisanSeeds.map((artisan, index) => ({
       ...artisan,
       role: "artisan",
       password: passwordHash,
       isVerified: true,
       profileImage: makeAvatar(artisan.email),
+      artisanVerificationStatus: "approved",
+      artisanVerificationDocumentUrl: `https://res.cloudinary.com/demo/raw/upload/v1/artisan-verification-documents/seed-artisan-proof-${
+        index + 1
+      }.pdf`,
+      artisanVerificationReviewedAt: new Date(),
     })),
   );
 
@@ -352,7 +358,7 @@ const seed = async () => {
     await User.findByIdAndUpdate(artisan._id, { products: artisanProductIds });
   }
 
-  const orders = [];
+  const orders: OrderDocument[] = [];
   for (let i = 0; i < 4; i += 1) {
     const user = users[i]!;
     const artisan = artisans[i]!;
@@ -391,7 +397,7 @@ const seed = async () => {
         firstName: user.firstName,
         lastName: user.lastName,
         address: `${100 + i * 5} Artisan Avenue`,
-        city: shippingCities[i % shippingCities.length],
+        city: shippingCities[i % shippingCities.length]!,
         postalCode: `20${randomInt(100, 999)}`,
         country: "Morocco",
         phone: `+2126000000${i + 1}`,

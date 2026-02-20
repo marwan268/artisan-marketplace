@@ -20,10 +20,34 @@ cloudinary.config({
   api_secret: CLOUDINARY_API_SECRET,
 });
 
-// Configure storage
-const storage = new CloudinaryStorage({
-  cloudinary: cloudinary,
-  params: async (req, file) => {
+const imageMimes = [
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/gif",
+  "image/webp",
+];
+
+const artisanProofMimes = [...imageMimes, "application/pdf"];
+
+const createFileFilter =
+  (allowedMimes: string[], errorMessage: string) =>
+  (
+    _req: Express.Request,
+    file: Express.Multer.File,
+    cb: multer.FileFilterCallback,
+  ) => {
+    if (allowedMimes.includes(file.mimetype)) {
+      cb(null, true);
+      return;
+    }
+
+    cb(new Error(errorMessage));
+  };
+
+const imageStorage = new CloudinaryStorage({
+  cloudinary,
+  params: async (_req, file) => {
     return {
       folder: "product-images",
       allowed_formats: ["jpg", "jpeg", "png", "gif", "webp"],
@@ -33,37 +57,39 @@ const storage = new CloudinaryStorage({
   },
 });
 
-// File filter function
-const fileFilter = (
-  req: Express.Request,
-  file: Express.Multer.File,
-  cb: multer.FileFilterCallback,
-) => {
-  const allowedMimes = [
-    "image/jpeg",
-    "image/jpg",
-    "image/png",
-    "image/gif",
-    "image/webp",
-  ];
+const artisanProofStorage = new CloudinaryStorage({
+  cloudinary,
+  params: async (_req, file) => {
+    return {
+      folder: "artisan-verification-documents",
+      resource_type: "auto",
+      allowed_formats: ["jpg", "jpeg", "png", "gif", "webp", "pdf"],
+      public_id: `${Date.now()}-${file.originalname.split(".")[0]}`,
+    };
+  },
+});
 
-  if (allowedMimes.includes(file.mimetype)) {
-    cb(null, true);
-  } else {
-    cb(
-      new Error(
-        "Invalid file type. Only JPEG, PNG, GIF, and WEBP images are allowed.",
-      ),
-    );
-  }
-};
-
-// Create multer upload middleware
+// Existing upload used by products/profile images.
 export const upload = multer({
-  storage: storage,
-  fileFilter: fileFilter,
+  storage: imageStorage,
+  fileFilter: createFileFilter(
+    imageMimes,
+    "Invalid file type. Only JPEG, PNG, GIF, and WEBP images are allowed.",
+  ),
   limits: {
     fileSize: 5 * 1024 * 1024, // 5MB limit
+  },
+});
+
+// Upload for artisan verification files (image or pdf).
+export const uploadArtisanProof = multer({
+  storage: artisanProofStorage,
+  fileFilter: createFileFilter(
+    artisanProofMimes,
+    "Invalid file type. Only PDF, JPEG, PNG, GIF, and WEBP files are allowed.",
+  ),
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB limit
   },
 });
 

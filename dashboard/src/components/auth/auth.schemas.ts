@@ -1,11 +1,14 @@
 import * as z from "zod";
 
-export const ARTISAN_PROOF_MAX_SIZE_BYTES = 5 * 1024 * 1024;
-export const ARTISAN_PROOF_ACCEPTED_TYPES = [
-  "image/jpeg",
-  "image/png",
+const MAX_PROOF_FILE_SIZE = 10 * 1024 * 1024;
+const ACCEPTED_PROOF_TYPES = [
   "application/pdf",
-] as const;
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/gif",
+  "image/webp",
+];
 
 export const signupSchema = z
   .object({
@@ -24,17 +27,15 @@ export const signupSchema = z
       .max(64, "Password must be at most 64 characters."),
     confirmPassword: z.string(),
     artisanProof: z
-      .custom<File | undefined>()
-      .refine((file) => file instanceof File, "Please upload proof of artisan status.")
-      .refine(
-        (file) => !file || file.size <= ARTISAN_PROOF_MAX_SIZE_BYTES,
-        "File size must be 5MB or less.",
-      )
-      .refine(
-        (file) =>
-          !file || ARTISAN_PROOF_ACCEPTED_TYPES.some((type) => type === file.type),
-        "Only PDF, JPG, or PNG files are allowed.",
-      ),
+      .custom<File>((value) => value instanceof File, {
+        message: "Please upload a proof file (PDF or image).",
+      })
+      .refine((file) => ACCEPTED_PROOF_TYPES.includes(file.type), {
+        message: "Only PDF, JPG, PNG, GIF, or WEBP files are allowed.",
+      })
+      .refine((file) => file.size <= MAX_PROOF_FILE_SIZE, {
+        message: "File size must be 10MB or less.",
+      }),
   })
   .refine((data) => data.password === data.confirmPassword, {
     path: ["confirmPassword"],

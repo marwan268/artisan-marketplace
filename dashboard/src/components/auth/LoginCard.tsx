@@ -35,17 +35,19 @@ function LoginCard({
       const response = await loginMutation.mutateAsync({
         email: data.email,
         password: data.password,
-        desiredRole: "artisan",
+        portal: "dashboard",
       });
 
       form.reset();
-      onLoginSuccess(response.message || "Logged in successfully as artisan.");
+      onLoginSuccess(response.message || "Logged in successfully.");
     } catch (error: unknown) {
       const message =
         error && typeof error === "object" && "response" in error
           ? (error as { response?: { data?: { message?: string } } }).response?.data
               ?.message || "Login failed."
-          : "Login failed.";
+          : error instanceof Error
+            ? error.message
+            : "Login failed.";
       onError(message);
     }
   };

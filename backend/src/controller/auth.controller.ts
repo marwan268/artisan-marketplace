@@ -1,5 +1,6 @@
 import { type Request, type Response } from "express";
 import { User } from "../models/user.model.ts";
+import type { UserDocument } from "../models/user.types.ts";
 import type {
   LoginInput,
   ResendVerificationInput,
@@ -19,6 +20,8 @@ export const signup = async (
 ) => {
   try {
     const { firstName, lastName, email, password, role } = req.body;
+    const isArtisanSignup = role === "artisan";
+    const artisanProofFile = req.file as Express.Multer.File | undefined;
 
     // Check if user already exists
     const existingUser = await User.findOne({ email });
@@ -32,18 +35,40 @@ export const signup = async (
     // Hash the password
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    // Create user (passwordConfirm is already validated but not saved)
-    const user = await User.create({
+    if (isArtisanSignup && !artisanProofFile) {
+      return res.status(400).json({
+        status: "failed",
+        message:
+          "Artisan proof file is required. Upload a PDF or image for review.",
+      });
+    }
+
+    const userPayload: Partial<UserDocument> & {
+      firstName: string;
+      lastName: string;
+      email: string;
+      role: "user" | "artisan";
+      password: string;
+      isVerified: boolean;
+      artisanVerificationStatus: "pending" | "approved";
+    } = {
       firstName,
       lastName,
       email,
-      role: role === "artisan" ? "artisan" : "user",
+      role: isArtisanSignup ? "artisan" : "user",
       password: hashedPassword,
       isVerified: false,
-    });
+      artisanVerificationStatus: isArtisanSignup ? "pending" : "approved",
+    };
 
-    // Generate token
-    const token = generateToken(user._id.toString());
+    if (isArtisanSignup && artisanProofFile?.path) {
+      userPayload.artisanVerificationDocumentUrl = artisanProofFile.path;
+    }
+
+    // Create user (passwordConfirm is already validated but not saved)
+    const user = await User.create(userPayload);
+
+    const token = isArtisanSignup ? undefined : generateToken(user._id.toString());
 
     // Generate verification token
     const verificationToken = await user.createEmailVerificationToken();
@@ -59,14 +84,17 @@ export const signup = async (
       language: user.language,
       role: user.role,
       isVerified: user.isVerified,
+      artisanVerificationStatus: user.artisanVerificationStatus,
+      artisanVerificationDocumentUrl: user.artisanVerificationDocumentUrl,
       createdAt: user.createdAt,
     };
 
     res.status(201).json({
       status: "success",
-      message:
-        "User registered successfully! Please check your email to verify your account.",
-      token,
+      message: isArtisanSignup
+        ? "Artisan account submitted successfully. Your verification document is pending admin review."
+        : "User registered successfully! Please check your email to verify your account.",
+      ...(token ? { token } : {}),
       data: {
         user: userResponse,
       },
@@ -136,6 +164,8 @@ export const verifyEmail = async (
           language: user.language,
           role: user.role,
           isVerified: user.isVerified,
+          artisanVerificationStatus: user.artisanVerificationStatus,
+          artisanVerificationDocumentUrl: user.artisanVerificationDocumentUrl,
         },
       },
     });
@@ -229,7 +259,7 @@ export const login = async (
   res: Response,
 ) => {
   try {
-    const { email, password, desiredRole } = req.body;
+    const { email, password, portal } = req.body;
 
     // 1) Check if email and password exist
     if (!email || !password) {
@@ -250,9 +280,32 @@ export const login = async (
       });
     }
 
-    if (desiredRole === "artisan" && user.role === "user") {
-      user.role = "artisan";
-      await user.save({ validateBeforeSave: false });
+    const isDashboardLogin = portal === "dashboard";
+    const isDashboardRole = user.role === "admin" || user.role === "artisan";
+
+    if (isDashboardLogin && !isDashboardRole) {
+      return res.status(403).json({
+        status: "failed",
+        message: "Access denied. Dashboard is available only for admins and artisans.",
+      });
+    }
+
+    if (
+      user.role === "artisan" &&
+      user.artisanVerificationStatus !== "approved"
+    ) {
+      const pendingMessage =
+        "Your artisan account is pending admin approval. You can log in after approval.";
+      const rejectedMessage =
+        "Your artisan verification was rejected. Contact support or submit a new request.";
+
+      return res.status(403).json({
+        status: "failed",
+        message:
+          user.artisanVerificationStatus === "rejected"
+            ? rejectedMessage
+            : pendingMessage,
+      });
     }
 
     // 4) Generate JWT token

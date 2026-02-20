@@ -22,6 +22,7 @@ export const getPublicArtisans = async (_req: Request, res: Response) => {
     const artisans = await User.find({
       role: "artisan",
       isVerified: true,
+      artisanVerificationStatus: "approved",
     })
       .select(
         "firstName lastName email profileImage bio specialty location createdAt",
@@ -82,6 +83,44 @@ export const getPublicArtisans = async (_req: Request, res: Response) => {
     res.status(500).json({
       status: "error",
       message: "Failed to fetch artisans",
+    });
+  }
+};
+
+// GET /users/artisan-verifications -> List artisan verification requests (admin)
+export const getArtisanVerificationRequests = async (
+  req: Request<{}, {}, {}, { status?: string }>,
+  res: Response,
+) => {
+  try {
+    const status = req.query.status;
+    const allowedStatuses = ["pending", "approved", "rejected"] as const;
+
+    const query: {
+      role: "artisan";
+      artisanVerificationStatus?: (typeof allowedStatuses)[number];
+    } = { role: "artisan" };
+
+    if (status && allowedStatuses.includes(status as (typeof allowedStatuses)[number])) {
+      query.artisanVerificationStatus = status as (typeof allowedStatuses)[number];
+    }
+
+    const artisans = await User.find(query)
+      .select(
+        "firstName lastName email isVerified profileImage specialty location artisanVerificationStatus artisanVerificationDocumentUrl artisanVerificationReviewNote artisanVerificationReviewedAt createdAt",
+      )
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      status: "success",
+      results: artisans.length,
+      data: { artisans: artisans.map(sanitizeUser) },
+    });
+  } catch (error) {
+    console.error("Get artisan verification requests error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to fetch artisan verification requests",
     });
   }
 };
@@ -232,6 +271,79 @@ export const updateUser = async (
     res.status(500).json({
       status: "error",
       message: "Failed to update user",
+    });
+  }
+};
+
+// PATCH /users/:id/artisan-verification -> Approve or reject artisan request (admin)
+export const reviewArtisanVerification = async (
+  req: AuthRequest,
+  res: Response,
+) => {
+  try {
+    const { id } = req.params as { id: string };
+    const { status, reviewNote } = req.body as {
+      status?: "approved" | "rejected";
+      reviewNote?: string;
+    };
+
+    if (!status || !["approved", "rejected"].includes(status)) {
+      return res.status(400).json({
+        status: "failed",
+        message: "Status must be either 'approved' or 'rejected'.",
+      });
+    }
+
+    const user = await User.findById(id).select("+role");
+
+    if (!user) {
+      return res.status(404).json({
+        status: "failed",
+        message: "User not found",
+      });
+    }
+
+    if (user.role !== "artisan") {
+      return res.status(400).json({
+        status: "failed",
+        message: "Verification review is only available for artisan accounts.",
+      });
+    }
+
+    if (!user.artisanVerificationDocumentUrl) {
+      return res.status(400).json({
+        status: "failed",
+        message: "No artisan verification file found for this account.",
+      });
+    }
+
+    user.artisanVerificationStatus = status;
+    const normalizedReviewNote = reviewNote?.trim();
+    if (normalizedReviewNote) {
+      user.artisanVerificationReviewNote = normalizedReviewNote;
+    } else {
+      user.set("artisanVerificationReviewNote", undefined);
+    }
+    user.artisanVerificationReviewedAt = new Date();
+    if (req.user?._id) {
+      user.artisanVerificationReviewedBy = req.user._id;
+    }
+
+    await user.save({ validateBeforeSave: false });
+
+    res.status(200).json({
+      status: "success",
+      message:
+        status === "approved"
+          ? "Artisan verification approved."
+          : "Artisan verification rejected.",
+      data: { user: sanitizeUser(user) },
+    });
+  } catch (error) {
+    console.error("Review artisan verification error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to review artisan verification request",
     });
   }
 };
