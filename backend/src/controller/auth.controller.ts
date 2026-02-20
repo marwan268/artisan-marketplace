@@ -202,7 +202,7 @@ export const login = async (
   res: Response,
 ) => {
   try {
-    const { email, password, desiredRole } = req.body;
+    const { email, password, portal } = req.body;
 
     // 1) Check if email and password exist
     if (!email || !password) {
@@ -223,9 +223,14 @@ export const login = async (
       });
     }
 
-    if (desiredRole === "artisan" && user.role === "user") {
-      user.role = "artisan";
-      await user.save({ validateBeforeSave: false });
+    const isDashboardLogin = portal === "dashboard";
+    const isDashboardRole = user.role === "admin" || user.role === "artisan";
+
+    if (isDashboardLogin && !isDashboardRole) {
+      return res.status(403).json({
+        status: "failed",
+        message: "Access denied. Dashboard is available only for admins and artisans.",
+      });
     }
 
     // 4) Generate JWT token

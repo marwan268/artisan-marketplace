@@ -31,7 +31,7 @@ export interface SignupInput {
 export interface LoginInput {
   email: string;
   password: string;
-  desiredRole: "artisan";
+  portal: "dashboard";
 }
 
 export interface ForgotPasswordInput {
