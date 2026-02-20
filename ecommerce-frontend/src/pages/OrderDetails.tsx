@@ -125,7 +125,7 @@ function OrderDetails() {
       toast.success("Shipping address updated.");
       setIsEditingAddress(false);
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Failed to update shipping address."));
+      toast.error(getApiErrorMessage(error, "errors.failedUpdateShippingAddress"));
     }
   };
 

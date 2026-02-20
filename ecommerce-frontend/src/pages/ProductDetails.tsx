@@ -16,7 +16,7 @@ import { useCartStore } from "@/stores/cart.store";
 type DetailTab = "details" | "features" | "returns";
 
 function ProductDetails() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { id = "" } = useParams();
   const { data: productResponse, isPending } = useGetProduct(id);
   const product = productResponse?.data?.product;
@@ -42,17 +42,17 @@ function ProductDetails() {
 
   const handleAddToCart = () => {
     if (!product || product.quantity <= 0) {
-      toast.error("This product is out of stock");
+      toast.error(t("productDetails.outOfStockToast"));
       return;
     }
     addProduct(product, quantity);
-    toast.success("Product added to cart");
+    toast.success(t("productDetails.addedToCartToast"));
   };
 
   if (!id) {
     return (
       <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-10">
-        <p className="text-sm text-muted-foreground">Invalid product id.</p>
+        <p className="text-sm text-muted-foreground">{t("productDetails.invalidProductId")}</p>
       </main>
     );
   }
@@ -62,7 +62,7 @@ function ProductDetails() {
       <main className="mx-auto flex min-h-[55vh] w-full max-w-6xl items-center justify-center px-4 py-8 sm:px-6 lg:px-10">
         <div className="flex items-center gap-3 rounded-full border border-border/70 bg-card px-5 py-3 shadow-sm">
           <Spinner className="size-5 text-primary" />
-          <span className="text-sm font-medium text-foreground">Loading product...</span>
+          <span className="text-sm font-medium text-foreground">{t("productDetails.loadingProduct")}</span>
         </div>
       </main>
     );
@@ -77,19 +77,19 @@ function ProductDetails() {
               <ShoppingCart className="h-7 w-7 text-muted-foreground" />
             </div>
             <div className="space-y-1">
-              <h1 className="text-xl font-semibold text-foreground">This product is not available</h1>
+              <h1 className="text-xl font-semibold text-foreground">{t("productDetails.unavailableTitle")}</h1>
               <p className="text-sm text-muted-foreground">
-                It may have been removed or the link is outdated. Discover other artisan products instead.
+                {t("productDetails.unavailableDescription")}
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2">
               <Button asChild variant="outline">
-                <Link to="/products">Back to products</Link>
+                <Link to="/products">{t("productDetails.backToProducts")}</Link>
               </Button>
               <Button asChild>
                 <Link to="/">
                   <House className="h-4 w-4" />
-                  Back home
+                  {t("productDetails.backHome")}
                 </Link>
               </Button>
             </div>
@@ -105,7 +105,7 @@ function ProductDetails() {
         to="/products"
         className="text-sm text-muted-foreground hover:text-foreground"
       >
-        Back to products
+        {t("productDetails.backToProducts")}
       </Link>
 
       <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -118,8 +118,8 @@ function ProductDetails() {
                 className="h-full w-full object-cover"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">
-                No image available
+                <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">
+                  {t("productDetails.noImageAvailable")}
               </div>
             )}
           </div>
@@ -145,7 +145,7 @@ function ProductDetails() {
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
-                    N/A
+                    {t("productDetails.na")}
                   </div>
                 )}
               </button>
@@ -162,7 +162,9 @@ function ProductDetails() {
               <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
               <span>{Number(product.ratingsAverage ?? 0).toFixed(1)}</span>
               <span className="text-muted-foreground">
-                ({product.ratingsQuantity ?? 0} reviews)
+                {t("productDetails.reviewsCount", {
+                  count: product.ratingsQuantity ?? 0,
+                })}
               </span>
             </div>
           </div>
@@ -182,7 +184,7 @@ function ProductDetails() {
 
           <div className="space-y-2 text-sm">
             <p>
-              <span className="font-medium text-foreground">Artisan:</span>{" "}
+              <span className="font-medium text-foreground">{t("productDetails.artisan")}</span>{" "}
               <Link
                 className="text-primary hover:underline"
                 to={`/artisans/${product.seller?._id}`}
@@ -192,24 +194,24 @@ function ProductDetails() {
             </p>
             {product.seller?.email && (
               <p>
-                <span className="font-medium text-foreground">Email:</span>{" "}
+                <span className="font-medium text-foreground">{t("productDetails.email")}</span>{" "}
                 <span className="text-muted-foreground">
                   {product.seller.email}
                 </span>
               </p>
             )}
             <p>
-              <span className="font-medium text-foreground">Availability:</span>{" "}
+              <span className="font-medium text-foreground">{t("productDetails.availability")}</span>{" "}
               <span className="text-muted-foreground">
                 {product.quantity > 0
-                  ? `${product.quantity} in stock`
-                  : "Out of stock"}
+                  ? t("productDetails.inStock", { count: product.quantity })
+                  : t("productDetails.outOfStock")}
               </span>
             </p>
           </div>
 
           <div className="space-y-2">
-            <p className="text-sm font-medium text-foreground">Qty</p>
+            <p className="text-sm font-medium text-foreground">{t("productDetails.qty")}</p>
             <div className="flex items-center gap-2">
               <div className="inline-flex h-10 items-center rounded-md border border-border bg-background">
                 <button
@@ -243,7 +245,7 @@ function ProductDetails() {
                 disabled={product.quantity <= 0}
               >
                 <ShoppingCart className="h-4 w-4" />
-                Add to Cart
+                {t("productDetails.addToCart")}
               </Button>
             </div>
           </div>
@@ -261,7 +263,7 @@ function ProductDetails() {
                       : "border-transparent text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  Details
+                  {t("productDetails.details")}
                 </button>
                 <button
                   type="button"
@@ -273,7 +275,7 @@ function ProductDetails() {
                       : "border-transparent text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  Features
+                  {t("productDetails.features")}
                 </button>
                 <button
                   type="button"
@@ -285,7 +287,7 @@ function ProductDetails() {
                       : "border-transparent text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  Returns & Exchanges
+                  {t("productDetails.returnsAndExchanges")}
                 </button>
               </div>
             </div>
@@ -294,55 +296,57 @@ function ProductDetails() {
               {activeTab === "details" && (
                 <div className="grid gap-2 sm:grid-cols-[150px_1fr]">
                   <span className="font-medium text-foreground">
-                    Categories
+                    {t("productDetails.categories")}
                   </span>
                   <span className="text-muted-foreground">
                     {product.categories
                       ?.map((category) => translateDynamic(category.name))
-                      .join(", ") || "N/A"}
+                      .join(", ") || t("productDetails.na")}
                   </span>
 
-                  <span className="font-medium text-foreground">Weight</span>
+                  <span className="font-medium text-foreground">{t("productDetails.weight")}</span>
                   <span className="text-muted-foreground">
-                    {product.weight ? `${product.weight} kg` : "N/A"}
+                    {product.weight ? `${product.weight} kg` : t("productDetails.na")}
                   </span>
 
                   <span className="font-medium text-foreground">
-                    Dimensions
+                    {t("productDetails.dimensions")}
                   </span>
                   <span className="text-muted-foreground">
                     {product.dimensions
                       ? `${product.dimensions.length} x ${product.dimensions.width} x ${product.dimensions.height} cm`
-                      : "N/A"}
+                      : t("productDetails.na")}
                   </span>
 
-                  <span className="font-medium text-foreground">Status</span>
+                  <span className="font-medium text-foreground">{t("productDetails.status")}</span>
                   <span className="text-muted-foreground">
-                    {product.isActive ? "Active" : "Inactive"}
+                    {product.isActive ? t("productDetails.active") : t("productDetails.inactive")}
                   </span>
                 </div>
               )}
 
               {activeTab === "features" && (
                 <div className="grid gap-2 sm:grid-cols-[150px_1fr]">
-                  <span className="font-medium text-foreground">Tags</span>
+                  <span className="font-medium text-foreground">{t("productDetails.tags")}</span>
                   <span className="text-muted-foreground">
                     {product.tags?.length
                       ? product.tags.map((tag) => translateDynamic(tag)).join(", ")
-                      : "No tags available."}
+                      : t("productDetails.noTags")}
                   </span>
 
-                  <span className="font-medium text-foreground">Ratings</span>
+                  <span className="font-medium text-foreground">{t("productDetails.ratings")}</span>
                   <span className="text-muted-foreground">
-                    {Number(product.ratingsAverage ?? 0).toFixed(1)} average
-                    from {product.ratingsQuantity ?? 0} reviews
+                    {t("productDetails.ratingsSummary", {
+                      average: Number(product.ratingsAverage ?? 0).toFixed(1),
+                      count: product.ratingsQuantity ?? 0,
+                    })}
                   </span>
 
                   <span className="font-medium text-foreground">
-                    In the Box
+                    {t("productDetails.inTheBox")}
                   </span>
                   <span className="text-muted-foreground">
-                    1x Product item, packaging materials, and care instructions.
+                    {t("productDetails.inTheBoxValue")}
                   </span>
                 </div>
               )}
@@ -350,16 +354,13 @@ function ProductDetails() {
               {activeTab === "returns" && (
                 <div className="space-y-2 text-muted-foreground">
                   <p>
-                    Returns are accepted within 14 days of delivery if the item
-                    is unused and in original condition.
+                    {t("productDetails.returnsLine1")}
                   </p>
                   <p>
-                    Custom artisan items may be exchange-only depending on
-                    condition and production constraints.
+                    {t("productDetails.returnsLine2")}
                   </p>
                   <p>
-                    For support, contact the artisan directly through profile
-                    details.
+                    {t("productDetails.returnsLine3")}
                   </p>
                 </div>
               )}

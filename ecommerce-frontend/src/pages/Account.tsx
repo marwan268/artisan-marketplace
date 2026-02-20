@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import * as z from "zod";
 import { toast } from "sonner";
 import { Camera } from "lucide-react";
@@ -15,37 +16,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
-const profileSchema = z.object({
-  firstName: z
-    .string()
-    .trim()
-    .min(2, "First name must be at least 2 characters.")
-    .max(50, "First name must be at most 50 characters."),
-  lastName: z
-    .string()
-    .trim()
-    .min(2, "Last name must be at least 2 characters.")
-    .max(50, "Last name must be at most 50 characters."),
-});
-
-const passwordSchema = z
-  .object({
-    currentPassword: z.string().min(1, "Current password is required."),
-    newPassword: z
-      .string()
-      .min(8, "New password must be at least 8 characters.")
-      .max(100, "New password must be at most 100 characters."),
-    newPasswordConfirm: z.string().min(1, "Please confirm your new password."),
-  })
-  .refine((data) => data.newPassword === data.newPasswordConfirm, {
-    message: "New passwords do not match.",
-    path: ["newPasswordConfirm"],
-  });
-
-type ProfileFormValues = z.infer<typeof profileSchema>;
-type PasswordFormValues = z.infer<typeof passwordSchema>;
-
 function Account() {
+  const { t } = useTranslation();
   const [selectedProfileImage, setSelectedProfileImage] = useState<File | undefined>();
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
 
@@ -54,6 +26,44 @@ function Account() {
   const updatePasswordMutation = useUpdatePassword();
 
   const user = currentUserResponse?.data?.user;
+
+  const profileSchema = useMemo(
+    () =>
+      z.object({
+        firstName: z
+          .string()
+          .trim()
+          .min(2, t("account.firstNameMin"))
+          .max(50, t("account.firstNameMax")),
+        lastName: z
+          .string()
+          .trim()
+          .min(2, t("account.lastNameMin"))
+          .max(50, t("account.lastNameMax")),
+      }),
+    [t],
+  );
+
+  const passwordSchema = useMemo(
+    () =>
+      z
+        .object({
+          currentPassword: z.string().min(1, t("account.currentPasswordRequired")),
+          newPassword: z
+            .string()
+            .min(8, t("account.newPasswordMin"))
+            .max(100, t("account.newPasswordMax")),
+          newPasswordConfirm: z.string().min(1, t("account.confirmPasswordRequired")),
+        })
+        .refine((data) => data.newPassword === data.newPasswordConfirm, {
+          message: t("account.passwordsNotMatch"),
+          path: ["newPasswordConfirm"],
+        }),
+    [t],
+  );
+
+  type ProfileFormValues = z.infer<typeof profileSchema>;
+  type PasswordFormValues = z.infer<typeof passwordSchema>;
 
   const profileForm = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
@@ -106,39 +116,39 @@ function Account() {
         profileImage: selectedProfileImage,
       });
 
-      toast.success(response.message || "Profile updated successfully.");
+      toast.success(response.message || t("account.toastProfileUpdated"));
       setSelectedProfileImage(undefined);
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Failed to update profile."));
+      toast.error(getApiErrorMessage(error, t("account.toastProfileFailed")));
     }
   };
 
   const onSubmitPassword = async (values: PasswordFormValues) => {
     try {
       const response = await updatePasswordMutation.mutateAsync(values);
-      toast.success(response.message || "Password updated successfully.");
+      toast.success(response.message || t("account.toastPasswordUpdated"));
       passwordForm.reset();
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Failed to update password."));
+      toast.error(getApiErrorMessage(error, t("account.toastPasswordFailed")));
     }
   };
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 lg:px-10">
-      <h1 className="text-3xl font-semibold text-zinc-900">User account</h1>
+      <h1 className="text-3xl font-semibold text-zinc-900">{t("account.title")}</h1>
       <p className="mt-1 text-sm text-zinc-600">
-        Update your profile information and password here.
+        {t("account.subtitle")}
       </p>
 
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle>Profile details</CardTitle>
+          <CardTitle>{t("account.profileDetails")}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="mb-6 flex items-center gap-4">
             <div className="relative">
               <Avatar className="h-20 w-20">
-                <AvatarImage src={profileImageSrc} alt="Profile image" />
+                <AvatarImage src={profileImageSrc} alt={t("account.profileDetails")} />
                 <AvatarFallback>{avatarFallback}</AvatarFallback>
               </Avatar>
               <label
@@ -162,10 +172,12 @@ function Account() {
             </div>
             <div>
               <p className="text-lg font-semibold text-zinc-900">
-                {user ? `${user.firstName} ${user.lastName}` : "Loading..."}
+                {user ? `${user.firstName} ${user.lastName}` : t("account.loading")}
               </p>
               <p className="text-sm text-zinc-500">
-                {user?.isVerified ? "Verified account" : "Unverified account"}
+                {user?.isVerified
+                  ? t("account.verifiedAccount")
+                  : t("account.unverifiedAccount")}
               </p>
             </div>
           </div>
@@ -178,11 +190,11 @@ function Account() {
                   control={profileForm.control}
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor="account-first-name">First name</FieldLabel>
+                      <FieldLabel htmlFor="account-first-name">{t("account.firstName")}</FieldLabel>
                       <Input
                         {...field}
                         id="account-first-name"
-                        placeholder="First name"
+                        placeholder={t("account.firstName")}
                         aria-invalid={fieldState.invalid}
                       />
                       {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
@@ -195,11 +207,11 @@ function Account() {
                   control={profileForm.control}
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor="account-last-name">Last name</FieldLabel>
+                      <FieldLabel htmlFor="account-last-name">{t("account.lastName")}</FieldLabel>
                       <Input
                         {...field}
                         id="account-last-name"
-                        placeholder="Last name"
+                        placeholder={t("account.lastName")}
                         aria-invalid={fieldState.invalid}
                       />
                       {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
@@ -209,7 +221,7 @@ function Account() {
               </div>
 
               <Field>
-                <FieldLabel htmlFor="account-email">Email address</FieldLabel>
+                <FieldLabel htmlFor="account-email">{t("account.emailAddress")}</FieldLabel>
                 <Input
                   id="account-email"
                   value={user?.email || ""}
@@ -225,8 +237,8 @@ function Account() {
                   className="min-w-36"
                 >
                   {updateCurrentUserMutation.isPending
-                    ? "Saving..."
-                    : "Save changes"}
+                    ? t("account.saving")
+                    : t("account.saveChanges")}
                 </Button>
               </div>
             </FieldGroup>
@@ -236,7 +248,7 @@ function Account() {
 
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle>Update password</CardTitle>
+          <CardTitle>{t("account.updatePasswordTitle")}</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={passwordForm.handleSubmit(onSubmitPassword)}>
@@ -247,13 +259,13 @@ function Account() {
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor="account-current-password">
-                      Current password
+                      {t("account.currentPassword")}
                     </FieldLabel>
                     <Input
                       {...field}
                       id="account-current-password"
                       type="password"
-                      placeholder="Enter current password"
+                      placeholder={t("account.enterCurrentPassword")}
                       aria-invalid={fieldState.invalid}
                     />
                     {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
@@ -268,13 +280,13 @@ function Account() {
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                       <FieldLabel htmlFor="account-new-password">
-                        New password
+                        {t("account.newPassword")}
                       </FieldLabel>
                       <Input
                         {...field}
                         id="account-new-password"
                         type="password"
-                        placeholder="New password"
+                        placeholder={t("account.newPassword")}
                         aria-invalid={fieldState.invalid}
                       />
                       {fieldState.invalid && (
@@ -290,13 +302,13 @@ function Account() {
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                       <FieldLabel htmlFor="account-confirm-password">
-                        Confirm new password
+                        {t("account.confirmNewPassword")}
                       </FieldLabel>
                       <Input
                         {...field}
                         id="account-confirm-password"
                         type="password"
-                        placeholder="Confirm new password"
+                        placeholder={t("account.confirmNewPassword")}
                         aria-invalid={fieldState.invalid}
                       />
                       {fieldState.invalid && (
@@ -314,8 +326,8 @@ function Account() {
                   className="min-w-36"
                 >
                   {updatePasswordMutation.isPending
-                    ? "Updating..."
-                    : "Update password"}
+                    ? t("account.updating")
+                    : t("account.updatePassword")}
                 </Button>
               </div>
             </FieldGroup>

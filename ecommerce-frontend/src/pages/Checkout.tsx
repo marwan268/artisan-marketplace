@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { toast } from "sonner";
 
@@ -13,24 +14,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { useGetCurrentUser } from "@/features/accounts/api/use-get-current-user";
 import { useGetMyOrders } from "@/features/orders/api/use-get-my-orders";
 import { useCreateOrder } from "@/features/orders/api/use-create-order";
+import { useBatchTranslation } from "@/features/translations/api/use-batch-translation";
 import { getApiErrorMessage } from "@/services/api/errors";
 import type { CreateOrderInput } from "@/services/api/orders";
 import { selectCartSubtotal, useCartStore } from "@/stores/cart.store";
-
-const checkoutSchema = z.object({
-  firstName: z.string().trim().min(1, "First name is required"),
-  lastName: z.string().trim().min(1, "Last name is required"),
-  address: z.string().trim().min(1, "Address is required"),
-  city: z.string().trim().min(1, "City is required"),
-  postalCode: z.string().trim().min(1, "Postal code is required"),
-  country: z.string().trim().min(1, "Country is required"),
-  phone: z.string().trim().min(6, "Phone is required"),
-  email: z.string().trim().email("Invalid email"),
-  paymentMethod: z.enum(["cod"]),
-  notes: z.string().max(500, "Notes cannot exceed 500 characters").optional(),
-});
-
-type CheckoutValues = z.infer<typeof checkoutSchema>;
 
 const SHIPPING_PRICE = 0;
 const TAX_RATE = 0.1;
@@ -43,6 +30,7 @@ const formatCurrency = (value: number): string =>
   }).format(value);
 
 function Checkout() {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const items = useCartStore((state) => state.items);
   const subtotal = useCartStore(selectCartSubtotal);
@@ -56,6 +44,29 @@ function Checkout() {
   const currentUser = currentUserResponse?.data?.user;
   const previousOrders = ordersResponse?.data?.orders ?? [];
   const latestShippingAddress = previousOrders[0]?.shippingAddress;
+  const cartItemNames = items.map((item) => item.name).filter(Boolean);
+  const { t: translateDynamic } = useBatchTranslation(
+    cartItemNames,
+    i18n.resolvedLanguage || i18n.language || "en",
+  );
+
+  const checkoutSchema = useMemo(
+    () =>
+      z.object({
+        firstName: z.string().trim().min(1, t("checkout.firstNameRequired")),
+        lastName: z.string().trim().min(1, t("checkout.lastNameRequired")),
+        address: z.string().trim().min(1, t("checkout.addressRequired")),
+        city: z.string().trim().min(1, t("checkout.cityRequired")),
+        postalCode: z.string().trim().min(1, t("checkout.postalCodeRequired")),
+        country: z.string().trim().min(1, t("checkout.countryRequired")),
+        phone: z.string().trim().min(6, t("checkout.phoneRequired")),
+        email: z.string().trim().email(t("checkout.invalidEmail")),
+        paymentMethod: z.enum(["cod"]),
+        notes: z.string().max(500, t("checkout.notesTooLong")).optional(),
+      }),
+    [t],
+  );
+  type CheckoutValues = z.infer<typeof checkoutSchema>;
 
   const form = useForm<CheckoutValues>({
     resolver: zodResolver(checkoutSchema),
@@ -98,7 +109,7 @@ function Checkout() {
 
   const onSubmit = async (values: CheckoutValues) => {
     if (items.length === 0) {
-      toast.error("Your cart is empty.");
+      toast.error(t("checkout.cartEmptyToast"));
       return;
     }
     const groupedBySeller = items.reduce<Record<string, typeof items>>((acc, item) => {
@@ -112,7 +123,7 @@ function Checkout() {
 
     const groups = Object.values(groupedBySeller);
     if (groups.some((group) => group.some((item) => !item.sellerId))) {
-      toast.error("Some products are missing artisan info. Please refresh and try again.");
+      toast.error(t("checkout.missingArtisanToast"));
       return;
     }
 
@@ -160,8 +171,8 @@ function Checkout() {
       clearCart();
       toast.success(
         orderIds.length > 1
-          ? `${orderIds.length} orders placed successfully.`
-          : "Order placed successfully.",
+          ? t("checkout.orderPlacedMultiple", { count: orderIds.length })
+          : t("checkout.orderPlacedSingle"),
       );
       const params = new URLSearchParams();
       if (orderIds[0]) params.set("orderId", orderIds[0]);
@@ -170,7 +181,7 @@ function Checkout() {
         replace: true,
       });
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Failed to place order."));
+      toast.error(getApiErrorMessage(error, t("checkout.placeOrderFailed")));
     }
   };
 
@@ -178,19 +189,19 @@ function Checkout() {
     <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
       <div className="mb-6">
         <h1 className="text-3xl font-semibold text-foreground [font-family:var(--font-display)]">
-          Checkout
+          {t("checkout.title")}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Complete your shipping details and place your order.
+          {t("checkout.subtitle")}
         </p>
       </div>
 
       {items.length === 0 ? (
         <Card className="rounded-2xl border-border/70">
           <CardContent className="space-y-4 py-12 text-center">
-            <p className="text-lg font-medium">No items in cart.</p>
+            <p className="text-lg font-medium">{t("checkout.emptyCart")}</p>
             <Button asChild>
-              <Link to="/products">Go to products</Link>
+              <Link to="/products">{t("checkout.goToProducts")}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -199,60 +210,60 @@ function Checkout() {
           <section className="space-y-6">
             <Card className="rounded-2xl border-border/70">
               <CardHeader>
-                <CardTitle>Shipping Address</CardTitle>
+                <CardTitle>{t("checkout.shippingAddress")}</CardTitle>
               </CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label htmlFor="firstName">First name</Label>
+                  <Label htmlFor="firstName">{t("checkout.firstName")}</Label>
                   <Input id="firstName" {...form.register("firstName")} />
                   {form.formState.errors.firstName && (
                     <p className="text-xs text-destructive">{form.formState.errors.firstName.message}</p>
                   )}
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="lastName">Last name</Label>
+                  <Label htmlFor="lastName">{t("checkout.lastName")}</Label>
                   <Input id="lastName" {...form.register("lastName")} />
                   {form.formState.errors.lastName && (
                     <p className="text-xs text-destructive">{form.formState.errors.lastName.message}</p>
                   )}
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label htmlFor="address">Address</Label>
+                  <Label htmlFor="address">{t("checkout.address")}</Label>
                   <Input id="address" {...form.register("address")} />
                   {form.formState.errors.address && (
                     <p className="text-xs text-destructive">{form.formState.errors.address.message}</p>
                   )}
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="city">City</Label>
+                  <Label htmlFor="city">{t("checkout.city")}</Label>
                   <Input id="city" {...form.register("city")} />
                   {form.formState.errors.city && (
                     <p className="text-xs text-destructive">{form.formState.errors.city.message}</p>
                   )}
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="postalCode">Postal code</Label>
+                  <Label htmlFor="postalCode">{t("checkout.postalCode")}</Label>
                   <Input id="postalCode" {...form.register("postalCode")} />
                   {form.formState.errors.postalCode && (
                     <p className="text-xs text-destructive">{form.formState.errors.postalCode.message}</p>
                   )}
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="country">Country</Label>
+                  <Label htmlFor="country">{t("checkout.country")}</Label>
                   <Input id="country" {...form.register("country")} />
                   {form.formState.errors.country && (
                     <p className="text-xs text-destructive">{form.formState.errors.country.message}</p>
                   )}
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="phone">Phone</Label>
+                  <Label htmlFor="phone">{t("checkout.phone")}</Label>
                   <Input id="phone" {...form.register("phone")} />
                   {form.formState.errors.phone && (
                     <p className="text-xs text-destructive">{form.formState.errors.phone.message}</p>
                   )}
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email">{t("checkout.email")}</Label>
                   <Input id="email" type="email" {...form.register("email")} />
                   {form.formState.errors.email && (
                     <p className="text-xs text-destructive">{form.formState.errors.email.message}</p>
@@ -263,7 +274,7 @@ function Checkout() {
 
             <Card className="rounded-2xl border-border/70">
               <CardHeader>
-                <CardTitle>Payment Method</CardTitle>
+                <CardTitle>{t("checkout.paymentMethod")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3">
@@ -274,16 +285,16 @@ function Checkout() {
                     {...form.register("paymentMethod")}
                   />
                   <div>
-                    <p className="text-sm font-medium">Cash on Delivery</p>
-                    <p className="text-xs text-muted-foreground">Pay when your order arrives.</p>
+                    <p className="text-sm font-medium">{t("checkout.cashOnDelivery")}</p>
+                    <p className="text-xs text-muted-foreground">{t("checkout.payOnArrival")}</p>
                   </div>
                 </label>
                 <div className="space-y-1.5">
-                  <Label htmlFor="notes">Order notes (optional)</Label>
+                  <Label htmlFor="notes">{t("checkout.orderNotesOptional")}</Label>
                   <Textarea
                     id="notes"
                     rows={4}
-                    placeholder="Delivery notes, phone preference, etc."
+                    placeholder={t("checkout.notesPlaceholder")}
                     {...form.register("notes")}
                   />
                   {form.formState.errors.notes && (
@@ -297,14 +308,14 @@ function Checkout() {
           <aside className="lg:sticky lg:top-24 lg:h-fit">
             <Card className="rounded-2xl border-border/70">
               <CardHeader>
-                <CardTitle>Order Summary</CardTitle>
+                <CardTitle>{t("checkout.orderSummary")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="max-h-56 space-y-3 overflow-auto pr-1">
                   {items.map((item) => (
                     <div key={item.productId} className="flex items-center justify-between gap-2 text-sm">
                       <span className="line-clamp-1 flex-1">
-                        {item.name} x{item.quantity}
+                        {translateDynamic(item.name)} x{item.quantity}
                       </span>
                       <span className="font-medium">
                         {formatCurrency(item.quantity * item.price)}
@@ -314,27 +325,27 @@ function Checkout() {
                 </div>
                 <div className="h-px bg-border" />
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Subtotal</span>
+                  <span className="text-muted-foreground">{t("checkout.subtotal")}</span>
                   <span>{formatCurrency(subtotal)}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Shipping</span>
+                  <span className="text-muted-foreground">{t("checkout.shipping")}</span>
                   <span>{formatCurrency(SHIPPING_PRICE)}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Tax</span>
+                  <span className="text-muted-foreground">{t("checkout.tax")}</span>
                   <span>{formatCurrency(taxPrice)}</span>
                 </div>
                 <div className="h-px bg-border" />
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold">Total</span>
+                  <span className="font-semibold">{t("checkout.total")}</span>
                   <span className="text-lg font-bold">{formatCurrency(total)}</span>
                 </div>
                 <Button type="submit" className="w-full" disabled={isPending}>
-                  {isPending ? "Placing order..." : "Place order"}
+                  {isPending ? t("checkout.placingOrder") : t("checkout.placeOrder")}
                 </Button>
                 <Button type="button" variant="outline" className="w-full" asChild>
-                  <Link to="/cart">Back to cart</Link>
+                  <Link to="/cart">{t("checkout.backToCart")}</Link>
                 </Button>
               </CardContent>
             </Card>
