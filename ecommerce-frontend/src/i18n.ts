@@ -31,6 +31,11 @@ void i18n.use(initReactI18next).init({
           searchPlaceholder: "What are you looking for?",
           searchProducts: "Products",
           searchArtisans: "Artisans",
+          verifyEmailNotice:
+            "Please verify your email address to access all features.",
+          verifyEmailButton: "Verify email",
+          verifyEmailSending: "Sending...",
+          verifyEmailSent: "Verification email sent.",
         },
         auth: {
           getStarted: "Get Started",
@@ -118,6 +123,8 @@ void i18n.use(initReactI18next).init({
           couldNotDetermineSeller: "Could not determine seller.",
           insufficientStock: "Insufficient stock for this product.",
           productNotAvailable: "This product is currently not available.",
+          verifyEmailLimitReached:
+            "You reached the verification email limit. Please try again later.",
         },
         artisan: {
           backToProducts: "Back to products",
@@ -425,6 +432,11 @@ void i18n.use(initReactI18next).init({
           searchPlaceholder: "Que recherchez-vous ?",
           searchProducts: "Produits",
           searchArtisans: "Artisans",
+          verifyEmailNotice:
+            "Veuillez vérifier votre adresse e-mail pour accéder à toutes les fonctionnalités.",
+          verifyEmailButton: "Vérifier l'e-mail",
+          verifyEmailSending: "Envoi...",
+          verifyEmailSent: "E-mail de vérification envoyé.",
         },
         auth: {
           getStarted: "Commencer",
@@ -517,6 +529,8 @@ void i18n.use(initReactI18next).init({
           couldNotDetermineSeller: "Impossible de déterminer le vendeur.",
           insufficientStock: "Stock insuffisant pour ce produit.",
           productNotAvailable: "Ce produit n'est pas disponible actuellement.",
+          verifyEmailLimitReached:
+            "Vous avez atteint la limite d'e-mails de vérification. Réessayez plus tard.",
         },
         artisan: {
           backToProducts: "Retour aux produits",
@@ -827,6 +841,11 @@ void i18n.use(initReactI18next).init({
           searchPlaceholder: "ماذا تبحث عن؟",
           searchProducts: "المنتجات",
           searchArtisans: "الحرفيون",
+          verifyEmailNotice:
+            "يرجى توثيق بريدك الإلكتروني للوصول إلى جميع الميزات.",
+          verifyEmailButton: "توثيق البريد",
+          verifyEmailSending: "جارٍ الإرسال...",
+          verifyEmailSent: "تم إرسال بريد التوثيق.",
         },
         auth: {
           getStarted: "ابدأ الآن",
@@ -912,6 +931,8 @@ void i18n.use(initReactI18next).init({
           couldNotDetermineSeller: "تعذر تحديد البائع.",
           insufficientStock: "المخزون غير كافٍ لهذا المنتج.",
           productNotAvailable: "هذا المنتج غير متاح حالياً.",
+          verifyEmailLimitReached:
+            "لقد وصلت إلى الحد الأقصى لرسائل التوثيق. حاول مرة أخرى لاحقاً.",
         },
         artisan: {
           backToProducts: "العودة إلى المنتجات",

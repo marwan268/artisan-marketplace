@@ -24,6 +24,8 @@ export interface UserDocument extends Document {
   isVerified: boolean;
   emailVerificationToken?: string;
   emailVerificationExpires?: Date;
+  verificationEmailRequestCount: number;
+  verificationEmailRequestWindowStart?: Date;
 
   passwordChangedAt?: Date;
   passwordResetToken?: string;

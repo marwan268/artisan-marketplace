@@ -144,6 +144,8 @@ export const verifyEmail = async (
     user.isVerified = true;
     user.emailVerificationToken = undefined as any;
     user.emailVerificationExpires = undefined as any;
+    user.verificationEmailRequestCount = 0;
+    user.verificationEmailRequestWindowStart = undefined as any;
     await user.save();
 
     // Generate new full-access token
@@ -208,11 +210,36 @@ export const resendVerificationEmail = async (
       });
     }
 
+    const MAX_VERIFICATION_REQUESTS = 3;
+    const VERIFICATION_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 hours
+    const now = new Date();
+
+    const windowStart = user.verificationEmailRequestWindowStart;
+    const isWindowExpired =
+      !windowStart || now.getTime() - windowStart.getTime() >= VERIFICATION_WINDOW_MS;
+
+    if (isWindowExpired) {
+      user.verificationEmailRequestCount = 0;
+      user.verificationEmailRequestWindowStart = now;
+    }
+
+    if (user.verificationEmailRequestCount >= MAX_VERIFICATION_REQUESTS) {
+      return res.status(429).json({
+        status: "failed",
+        message:
+          "Verification email request limit reached. Please try again later.",
+      });
+    }
+
     // Generate verification token
     const verificationToken = await user.createEmailVerificationToken();
 
     // Send verification email
     await sendVerificationEmail(email, verificationToken);
+
+    user.verificationEmailRequestCount += 1;
+    user.verificationEmailRequestWindowStart ??= now;
+    await user.save({ validateBeforeSave: false });
 
     res.status(200).json({
       status: "success",

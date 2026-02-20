@@ -89,6 +89,11 @@ const userSchema = new Schema<UserDocument>(
     },
     emailVerificationToken: String,
     emailVerificationExpires: Date,
+    verificationEmailRequestCount: {
+      type: Number,
+      default: 0,
+    },
+    verificationEmailRequestWindowStart: Date,
     passwordChangedAt: Date,
     passwordResetToken: String,
     passwordResetExpires: Date,
