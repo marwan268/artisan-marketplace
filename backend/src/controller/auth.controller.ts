@@ -18,7 +18,7 @@ export const signup = async (
   res: Response,
 ) => {
   try {
-    const { firstName, lastName, email, password } = req.body;
+    const { firstName, lastName, email, password, role } = req.body;
 
     // Check if user already exists
     const existingUser = await User.findOne({ email });
@@ -37,6 +37,7 @@ export const signup = async (
       firstName,
       lastName,
       email,
+      role: role === "artisan" ? "artisan" : "user",
       password: hashedPassword,
       isVerified: false,
     });
@@ -201,7 +202,7 @@ export const login = async (
   res: Response,
 ) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, desiredRole } = req.body;
 
     // 1) Check if email and password exist
     if (!email || !password) {
@@ -220,6 +221,11 @@ export const login = async (
         status: "failed",
         message: "Incorrect email or password",
       });
+    }
+
+    if (desiredRole === "artisan" && user.role === "user") {
+      user.role = "artisan";
+      await user.save({ validateBeforeSave: false });
     }
 
     // 4) Generate JWT token

@@ -27,6 +27,7 @@ export const signUpSchema = z
       ),
 
     passwordConfirm: z.string({ message: "Please confirm your password" }),
+    role: z.enum(["artisan"]).optional(),
   })
   .refine((data) => data.password === data.passwordConfirm, {
     message: "Passwords do not match",
@@ -51,6 +52,7 @@ export const loginSchema = z.object({
   password: z
     .string({ message: "Password is required" })
     .min(1, "Password is required"),
+  desiredRole: z.enum(["artisan"]).optional(),
 });
 
 export const forgotPasswordSchema = z.object({
