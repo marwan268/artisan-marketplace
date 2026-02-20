@@ -9,10 +9,10 @@ import { Camera } from "lucide-react";
 import { useGetCurrentUser } from "@/features/accounts/api/use-get-current-user";
 import { useUpdateCurrentUser } from "@/features/users/api/use-update-current-user";
 import { useUpdatePassword } from "@/features/accounts/api/use-update-password";
+import EditableSection from "@/features/settings/components/EditableSection";
 import { getApiErrorMessage } from "@/services/api/errors";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
@@ -20,6 +20,8 @@ function Account() {
   const { t } = useTranslation();
   const [selectedProfileImage, setSelectedProfileImage] = useState<File | undefined>();
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
+  const [isProfileEditing, setIsProfileEditing] = useState(false);
+  const [isPasswordEditing, setIsPasswordEditing] = useState(false);
 
   const { data: currentUserResponse } = useGetCurrentUser();
   const updateCurrentUserMutation = useUpdateCurrentUser();
@@ -107,8 +109,37 @@ function Account() {
   }, [user]);
 
   const profileImageSrc = previewImageUrl || user?.profileImage;
+  const isVerified = Boolean(user?.isVerified);
+
+  const guardVerifiedEdit = (): boolean => {
+    if (isVerified) return true;
+    toast.error(t("account.mustVerifyToEdit"));
+    return false;
+  };
+
+  const handleToggleProfileEdit = () => {
+    if (isProfileEditing) {
+      setIsProfileEditing(false);
+      setSelectedProfileImage(undefined);
+      return;
+    }
+    if (!guardVerifiedEdit()) return;
+    setIsProfileEditing(true);
+  };
+
+  const handleTogglePasswordEdit = () => {
+    if (isPasswordEditing) {
+      setIsPasswordEditing(false);
+      passwordForm.reset();
+      return;
+    }
+    if (!guardVerifiedEdit()) return;
+    setIsPasswordEditing(true);
+  };
 
   const onSubmitProfile = async (values: ProfileFormValues) => {
+    if (!guardVerifiedEdit()) return;
+
     try {
       const response = await updateCurrentUserMutation.mutateAsync({
         firstName: values.firstName,
@@ -118,16 +149,20 @@ function Account() {
 
       toast.success(response.message || t("account.toastProfileUpdated"));
       setSelectedProfileImage(undefined);
+      setIsProfileEditing(false);
     } catch (error) {
       toast.error(getApiErrorMessage(error, t("account.toastProfileFailed")));
     }
   };
 
   const onSubmitPassword = async (values: PasswordFormValues) => {
+    if (!guardVerifiedEdit()) return;
+
     try {
       const response = await updatePasswordMutation.mutateAsync(values);
       toast.success(response.message || t("account.toastPasswordUpdated"));
       passwordForm.reset();
+      setIsPasswordEditing(false);
     } catch (error) {
       toast.error(getApiErrorMessage(error, t("account.toastPasswordFailed")));
     }
@@ -140,48 +175,54 @@ function Account() {
         {t("account.subtitle")}
       </p>
 
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>{t("account.profileDetails")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="mb-6 flex items-center gap-4">
-            <div className="relative">
-              <Avatar className="h-20 w-20">
-                <AvatarImage src={profileImageSrc} alt={t("account.profileDetails")} />
-                <AvatarFallback>{avatarFallback}</AvatarFallback>
-              </Avatar>
-              <label
-                htmlFor="profile-image-input"
-                className="absolute -bottom-1 -right-1 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-zinc-900 text-white transition hover:bg-zinc-700"
-              >
-                <Camera className="h-4 w-4" />
-              </label>
-              <input
-                id="profile-image-input"
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) {
-                    setSelectedProfileImage(file);
-                  }
-                }}
-              />
+      <div className="mt-6 space-y-6">
+        <EditableSection
+          title={t("account.profileDetails")}
+          description={isVerified ? undefined : t("account.verificationLockedHint")}
+          isEditing={isProfileEditing}
+          onToggleEdit={handleToggleProfileEdit}
+          summary={
+            <div className="mb-1 flex items-center gap-4">
+              <div className="relative">
+                <Avatar className="h-20 w-20">
+                  <AvatarImage src={profileImageSrc} alt={t("account.profileDetails")} />
+                  <AvatarFallback>{avatarFallback}</AvatarFallback>
+                </Avatar>
+                {isProfileEditing && (
+                  <label
+                    htmlFor="profile-image-input"
+                    className="absolute -bottom-1 -right-1 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-zinc-900 text-white transition hover:bg-zinc-700"
+                  >
+                    <Camera className="h-4 w-4" />
+                  </label>
+                )}
+                <input
+                  id="profile-image-input"
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  disabled={!isProfileEditing || !isVerified}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) {
+                      setSelectedProfileImage(file);
+                    }
+                  }}
+                />
+              </div>
+              <div>
+                <p className="text-lg font-semibold text-zinc-900">
+                  {user ? `${user.firstName} ${user.lastName}` : t("account.loading")}
+                </p>
+                <p className="text-sm text-zinc-500">
+                  {user?.isVerified
+                    ? t("account.verifiedAccount")
+                    : t("account.unverifiedAccount")}
+                </p>
+              </div>
             </div>
-            <div>
-              <p className="text-lg font-semibold text-zinc-900">
-                {user ? `${user.firstName} ${user.lastName}` : t("account.loading")}
-              </p>
-              <p className="text-sm text-zinc-500">
-                {user?.isVerified
-                  ? t("account.verifiedAccount")
-                  : t("account.unverifiedAccount")}
-              </p>
-            </div>
-          </div>
-
+          }
+        >
           <form onSubmit={profileForm.handleSubmit(onSubmitProfile)}>
             <FieldGroup>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -196,6 +237,7 @@ function Account() {
                         id="account-first-name"
                         placeholder={t("account.firstName")}
                         aria-invalid={fieldState.invalid}
+                        disabled={!isProfileEditing || !isVerified}
                       />
                       {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                     </Field>
@@ -213,6 +255,7 @@ function Account() {
                         id="account-last-name"
                         placeholder={t("account.lastName")}
                         aria-invalid={fieldState.invalid}
+                        disabled={!isProfileEditing || !isVerified}
                       />
                       {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                     </Field>
@@ -233,7 +276,7 @@ function Account() {
               <div className="flex justify-start">
                 <Button
                   type="submit"
-                  disabled={updateCurrentUserMutation.isPending}
+                  disabled={updateCurrentUserMutation.isPending || !isVerified}
                   className="min-w-36"
                 >
                   {updateCurrentUserMutation.isPending
@@ -243,14 +286,17 @@ function Account() {
               </div>
             </FieldGroup>
           </form>
-        </CardContent>
-      </Card>
+        </EditableSection>
 
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>{t("account.updatePasswordTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <EditableSection
+          title={t("account.updatePasswordTitle")}
+          description={isVerified ? undefined : t("account.verificationLockedHint")}
+          isEditing={isPasswordEditing}
+          onToggleEdit={handleTogglePasswordEdit}
+          summary={
+            <p className="text-sm text-zinc-600">{t("account.passwordSummary")}</p>
+          }
+        >
           <form onSubmit={passwordForm.handleSubmit(onSubmitPassword)}>
             <FieldGroup>
               <Controller
@@ -267,6 +313,7 @@ function Account() {
                       type="password"
                       placeholder={t("account.enterCurrentPassword")}
                       aria-invalid={fieldState.invalid}
+                      disabled={!isPasswordEditing || !isVerified}
                     />
                     {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                   </Field>
@@ -288,6 +335,7 @@ function Account() {
                         type="password"
                         placeholder={t("account.newPassword")}
                         aria-invalid={fieldState.invalid}
+                        disabled={!isPasswordEditing || !isVerified}
                       />
                       {fieldState.invalid && (
                         <FieldError errors={[fieldState.error]} />
@@ -310,6 +358,7 @@ function Account() {
                         type="password"
                         placeholder={t("account.confirmNewPassword")}
                         aria-invalid={fieldState.invalid}
+                        disabled={!isPasswordEditing || !isVerified}
                       />
                       {fieldState.invalid && (
                         <FieldError errors={[fieldState.error]} />
@@ -322,7 +371,7 @@ function Account() {
               <div className="flex justify-start">
                 <Button
                   type="submit"
-                  disabled={updatePasswordMutation.isPending}
+                  disabled={updatePasswordMutation.isPending || !isVerified}
                   className="min-w-36"
                 >
                   {updatePasswordMutation.isPending
@@ -332,8 +381,8 @@ function Account() {
               </div>
             </FieldGroup>
           </form>
-        </CardContent>
-      </Card>
+        </EditableSection>
+      </div>
     </main>
   );
 }
