@@ -61,7 +61,7 @@ function ResetPasswordDialog({
       form.reset();
       onSuccess();
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Failed to reset password."));
+      toast.error(getApiErrorMessage(error, "errors.generic"));
     }
   };
 

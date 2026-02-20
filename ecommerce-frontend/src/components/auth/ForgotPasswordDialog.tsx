@@ -21,7 +21,8 @@ interface ForgotPasswordDialogProps {
 function ForgotPasswordDialog({
   onGoToLogin,
 }: ForgotPasswordDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isRtl = (i18n.resolvedLanguage || i18n.language || "en") === "ar";
   const forgotPasswordMutation = useForgotPassword();
 
   const form = useForm<ForgotPasswordFormValues>({
@@ -40,7 +41,7 @@ function ForgotPasswordDialog({
       toast.success(response.message || "Password reset email sent.");
       onGoToLogin();
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Failed to send reset email."));
+      toast.error(getApiErrorMessage(error, "errors.generic"));
     }
   };
 
@@ -51,7 +52,11 @@ function ForgotPasswordDialog({
       imageAlt="Password recovery"
       imageUrl="https://images.unsplash.com/photo-1510511459019-5dda7724fd87?auto=format&fit=crop&w=1200&q=80"
       footer={
-        <div className="flex items-center justify-between text-sm">
+        <div
+          className={`flex items-center justify-between text-sm ${
+            isRtl ? "flex-row-reverse" : ""
+          }`}
+        >
           <button
             type="button"
             className="font-semibold text-primary underline underline-offset-4"

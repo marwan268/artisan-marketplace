@@ -22,9 +22,12 @@ import NotFound from "./pages/NotFound";
 import Navbar from "./components/Navbar";
 import { Toaster } from "./components/ui/sonner";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
+import { useGetCurrentUser } from "./features/accounts/api/use-get-current-user";
 
 function App() {
   const { i18n } = useTranslation();
+  const { data: currentUserResponse } = useGetCurrentUser();
+  const userLanguage = currentUserResponse?.data?.user?.language;
 
   useEffect(() => {
     const lang = i18n.resolvedLanguage || i18n.language || "en";
@@ -32,6 +35,17 @@ function App() {
     document.documentElement.lang = lang;
     document.documentElement.dir = isRtl ? "rtl" : "ltr";
   }, [i18n.language, i18n.resolvedLanguage]);
+
+  useEffect(() => {
+    if (!userLanguage) return;
+    if (!["en", "fr", "ar"].includes(userLanguage)) return;
+
+    const current = i18n.resolvedLanguage || i18n.language || "en";
+    if (current === userLanguage) return;
+
+    void i18n.changeLanguage(userLanguage);
+    localStorage.setItem("app.language", userLanguage);
+  }, [i18n, userLanguage]);
 
   return (
     <BrowserRouter>
