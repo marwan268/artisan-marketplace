@@ -54,11 +54,37 @@ const userSchema = new Schema<UserDocument>(
         ref: "Product",
       },
     ],
+    orders: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: "Order",
+      },
+    ],
+    reviews: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: "Review",
+      },
+    ],
   },
   {
     timestamps: true,
   },
 );
+
+userSchema.virtual("orderCount", {
+  ref: "Order",
+  localField: "_id",
+  foreignField: "user",
+  count: true,
+});
+
+userSchema.virtual("reviewCount", {
+  ref: "Review",
+  localField: "_id",
+  foreignField: "user",
+  count: true,
+});
 
 userSchema.methods.createEmailVerificationToken =
   async function (): Promise<string> {

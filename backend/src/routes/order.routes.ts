@@ -1,0 +1,91 @@
+import express from "express";
+import {
+  protect,
+  requireAdmin,
+  requireArtisanOrAdmin,
+  requireVerified,
+} from "../middlewares/auth.middleware.ts";
+import {
+  createOrderSchema,
+  markAsPaidSchema,
+  updateShippingAddressSchema,
+  updateOrderStatusSchema,
+} from "../schemas/order.schema.ts";
+import {
+  createOrder,
+  deleteOrder,
+  getOrder,
+  getOrders,
+  getSellerOrders,
+  getUserOrders,
+  markOrderAsPaid,
+  updateOrderShippingAddress,
+  updateOrderStatus,
+} from "../controller/order.controller.ts";
+import { validate } from "../middlewares/validate.ts";
+
+const router = express.Router();
+
+// Customer routes
+// router.get("/:id", protect, requireVerified, getOrder);
+
+router.post(
+  "/",
+  protect,
+  requireVerified,
+  validate(createOrderSchema),
+  createOrder,
+);
+
+router.get("/my-orders", protect, requireVerified, getUserOrders);
+
+// Only admin can access to these endpoint
+router.get("/", protect, requireVerified, requireAdmin, getOrders);
+router.get("/:id", protect, requireVerified, getOrder);
+router.patch(
+  "/:id/shipping-address",
+  protect,
+  requireVerified,
+  validate(updateShippingAddressSchema),
+  updateOrderShippingAddress,
+);
+
+// delete order and update order
+router.patch(
+  "/:id",
+  protect,
+  requireVerified,
+  requireArtisanOrAdmin,
+  deleteOrder,
+);
+
+router.delete(
+  "/:id",
+  protect,
+  requireVerified,
+  requireArtisanOrAdmin,
+  deleteOrder,
+);
+
+// Seller routes
+router.get("/seller/orders", protect, requireVerified, getSellerOrders);
+
+// Update Status Order
+router.patch(
+  "/:id/status",
+  protect,
+  requireVerified,
+  validate(updateOrderStatusSchema),
+  updateOrderStatus,
+);
+
+// Mark order as paid
+router.patch(
+  "/:id/mark-paid",
+  protect,
+  requireVerified,
+  validate(markAsPaidSchema),
+  markOrderAsPaid,
+);
+
+export default router;
