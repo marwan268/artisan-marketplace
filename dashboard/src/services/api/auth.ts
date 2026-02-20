@@ -26,6 +26,7 @@ export interface SignupInput {
   password: string;
   passwordConfirm: string;
   role: "artisan";
+  artisanProof?: File;
 }
 
 export interface LoginInput {

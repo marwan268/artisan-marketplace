@@ -3,7 +3,11 @@ import { useForm } from "react-hook-form";
 import { LoaderCircle } from "lucide-react";
 
 import AuthSplitCard from "@/components/auth/AuthSplitCard";
-import { signupSchema, type SignupFormValues } from "@/components/auth/auth.schemas";
+import {
+  ARTISAN_PROOF_ACCEPTED_TYPES,
+  signupSchema,
+  type SignupFormValues,
+} from "@/components/auth/auth.schemas";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSignup } from "@/features/accounts/api/use-signup";
@@ -36,6 +40,7 @@ function SignupCard({ onGoToLogin, onSignupSuccess, onError }: SignupCardProps) 
         password: data.password,
         passwordConfirm: data.confirmPassword,
         role: "artisan",
+        artisanProof: data.artisanProof,
       });
 
       form.reset();
@@ -150,6 +155,32 @@ function SignupCard({ onGoToLogin, onSignupSuccess, onError }: SignupCardProps) 
           {form.formState.errors.confirmPassword && (
             <p className="text-xs text-destructive">
               {form.formState.errors.confirmPassword.message}
+            </p>
+          )}
+        </div>
+        <div className="space-y-2">
+          <label htmlFor="signup-artisan-proof" className="text-sm font-medium">
+            Proof of artisan status
+          </label>
+          <Input
+            id="signup-artisan-proof"
+            type="file"
+            accept={ARTISAN_PROOF_ACCEPTED_TYPES.join(",")}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              form.setValue("artisanProof", file, {
+                shouldValidate: true,
+                shouldTouch: true,
+                shouldDirty: true,
+              });
+            }}
+          />
+          <p className="text-xs text-muted-foreground">
+            Upload a PDF, JPG, or PNG (max 5MB), such as your professional card.
+          </p>
+          {form.formState.errors.artisanProof && (
+            <p className="text-xs text-destructive">
+              {form.formState.errors.artisanProof.message}
             </p>
           )}
         </div>
