@@ -7,9 +7,9 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Spinner } from "@/components/ui/spinner";
 import { useGetCategories } from "@/features/categories/api/use-get-categories";
 import ProductCard from "@/features/products/components/ProductCard";
+import ProductCardSkeleton from "@/features/products/components/ProductCardSkeleton";
 import ProductsFilters from "@/features/products/components/ProductsFilters";
 import ProductsPagination from "@/features/products/components/ProductsPagination";
 import { useGetProducts } from "@/features/products/api/use-get-products";
@@ -212,13 +212,10 @@ function Products() {
       />
 
       {isPending && (
-        <div className="flex min-h-[240px] items-center justify-center">
-          <div className="flex items-center gap-3 rounded-full border border-border/70 bg-card px-5 py-3 shadow-sm">
-            <Spinner className="size-5 text-primary" />
-            <span className="text-sm font-medium text-foreground">
-              {t("productsPage.loading")}
-            </span>
-          </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, index) => (
+            <ProductCardSkeleton key={`product-skeleton-${index}`} />
+          ))}
         </div>
       )}
 

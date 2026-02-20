@@ -5,13 +5,14 @@ import { toast } from "sonner";
 
 import HomeCategoriesSection from "@/features/home/components/HomeCategoriesSection";
 import HomeFeaturedProductsSection from "@/features/home/components/HomeFeaturedProductsSection";
-import HomeFooterSection from "@/features/home/components/HomeFooterSection";
 import HomeHeroSection from "@/features/home/components/HomeHeroSection";
 import HomeStatsSection from "@/features/home/components/HomeStatsSection";
+import HomeTopArtisansSection from "@/features/home/components/HomeTopArtisansSection";
 import HomeWhyChooseSection from "@/features/home/components/HomeWhyChooseSection";
 import { useGetCategories } from "@/features/categories/api/use-get-categories";
 import { useGetProducts } from "@/features/products/api/use-get-products";
 import { useBatchTranslation } from "@/features/translations/api/use-batch-translation";
+import { useGetArtisans } from "@/features/users/api/use-get-artisans";
 import { FAVORITES_KEY } from "@/features/products/utils/products-filters";
 import { getAllProducts, type Product } from "@/services/api/products";
 import { useCartStore } from "@/stores/cart.store";
@@ -20,6 +21,7 @@ function Home() {
   const { i18n, t } = useTranslation();
   const addProduct = useCartStore((state) => state.addProduct);
   const { data: categoriesResponse } = useGetCategories();
+  const { data: artisansResponse, isPending: isArtisansPending } = useGetArtisans();
   const { data: productsResponse, isPending } = useGetProducts({
     page: 1,
     limit: 8,
@@ -40,6 +42,21 @@ function Home() {
 
   const categories = categoriesResponse?.data?.categories ?? [];
   const products = productsResponse?.data?.products ?? [];
+  const artisans = artisansResponse?.data?.artisans ?? [];
+
+  const topArtisans = useMemo(() => {
+    return [...artisans]
+      .sort((a, b) => {
+        if (b.averageRating !== a.averageRating) {
+          return b.averageRating - a.averageRating;
+        }
+        if (b.totalReviews !== a.totalReviews) {
+          return b.totalReviews - a.totalReviews;
+        }
+        return b.productCount - a.productCount;
+      })
+      .slice(0, 3);
+  }, [artisans]);
 
   const artisanCountFromVisibleProducts = useMemo(() => {
     return new Set(
@@ -56,8 +73,13 @@ function Home() {
       if (product.name) texts.push(product.name);
       if (product.description) texts.push(product.description);
     });
+    artisans.forEach((artisan) => {
+      if (artisan.specialty) texts.push(artisan.specialty);
+      if (artisan.location) texts.push(artisan.location);
+      if (artisan.bio) texts.push(artisan.bio);
+    });
     return texts;
-  }, [categories, products]);
+  }, [artisans, categories, products]);
 
   const { t: translateDynamic } = useBatchTranslation(
     homeTexts,
@@ -161,6 +183,12 @@ function Home() {
         getProductText={translateDynamic}
       />
 
+      <HomeTopArtisansSection
+        artisans={topArtisans}
+        isPending={isArtisansPending}
+        getText={translateDynamic}
+      />
+
       <HomeStatsSection
         productsCount={productsCount}
         artisansCount={activeArtisansCount}
@@ -168,8 +196,6 @@ function Home() {
       />
 
       <HomeWhyChooseSection />
-
-      <HomeFooterSection />
     </main>
   );
 }
