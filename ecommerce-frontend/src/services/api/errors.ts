@@ -34,6 +34,8 @@ const BACKEND_MESSAGE_TO_KEY: Record<string, string> = {
   "you are not authorized to view this order": "errors.notAuthorizedOrder",
   "order items are required": "errors.orderItemsRequired",
   "could not determine seller": "errors.couldNotDetermineSeller",
+  "verification email request limit reached. please try again later.":
+    "errors.verifyEmailLimitReached",
 };
 
 const normalizeMessage = (message: string): string => message.trim().toLowerCase();
