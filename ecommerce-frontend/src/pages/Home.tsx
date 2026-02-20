@@ -206,7 +206,7 @@ function Home() {
                 </Link>
               </Button>
               <Button asChild variant="outline" size="lg" className="rounded-full px-7">
-                <Link to="/about">Meet our artisans</Link>
+                <Link to="/artisans">Meet our artisans</Link>
               </Button>
             </div>
 

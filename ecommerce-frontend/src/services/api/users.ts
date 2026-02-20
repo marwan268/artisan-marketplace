@@ -6,10 +6,28 @@ export interface User {
   lastName: string;
   email: string;
   profileImage?: string;
+  bio?: string;
+  specialty?: string;
+  location?: string;
   role: "user" | "artisan" | "admin";
   isVerified: boolean;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface Artisan {
+  _id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  profileImage?: string;
+  bio?: string;
+  specialty?: string;
+  location?: string;
+  createdAt?: string;
+  productCount: number;
+  averageRating: number;
+  totalReviews: number;
 }
 
 export interface UsersResponse {
@@ -17,6 +35,14 @@ export interface UsersResponse {
   results?: number;
   data: {
     users: User[];
+  };
+}
+
+export interface ArtisansResponse {
+  status: string;
+  results?: number;
+  data: {
+    artisans: Artisan[];
   };
 }
 
@@ -65,6 +91,11 @@ export const getUsers = async (): Promise<UsersResponse> => {
 
 export const getUserById = async (id: string): Promise<UserResponse> => {
   const response = await apiClient.get(`/users/${id}`);
+  return response.data;
+};
+
+export const getArtisans = async (): Promise<ArtisansResponse> => {
+  const response = await apiClient.get("/users/artisans");
   return response.data;
 };
 

@@ -8,9 +8,18 @@ dotenv.config({ path: ".env" });
 // connecting to mongodb
 connectDB();
 
-app.listen(process.env.PORT, () => {
+const port = Number(process.env.PORT) || 3000;
+
+app.listen(port, () => {
+  let networkUrl = "Unavailable";
+  try {
+    networkUrl = `http://${ip.address()}:${port}`;
+  } catch (error) {
+    console.warn("Could not detect network IP address.", error);
+  }
+
   console.log(`App runing
-  On Local:            http://localhost:${process.env.PORT}        
-  On Your Network:  http://${ip.address()}:${process.env.PORT} 
+  On Local:            http://localhost:${port}        
+  On Your Network:  ${networkUrl} 
   `);
 });

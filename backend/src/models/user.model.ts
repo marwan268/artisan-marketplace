@@ -28,6 +28,21 @@ const userSchema = new Schema<UserDocument>(
       type: String,
       default: "default.jpg",
     },
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+    },
+    specialty: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+    },
+    location: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+    },
     role: {
       type: String,
       enum: ["user", "artisan", "admin"],

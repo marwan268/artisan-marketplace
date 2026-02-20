@@ -5,6 +5,7 @@ import {
   createUser,
   updateUser,
   deleteUser,
+  getPublicArtisans,
   getCurrentUser,
   updateCurrentUser,
   deleteCurrentUser,
@@ -13,6 +14,9 @@ import { protect, requireAdmin } from "../middlewares/auth.middleware.ts";
 import { upload } from "../config/cloudinary.config.ts";
 
 const router = express.Router();
+
+// Public artisans directory
+router.get("/artisans", getPublicArtisans);
 
 // Users (admin)
 router
