@@ -22,6 +22,7 @@ const getSellerId = (seller: { _id?: string; id?: string }): string =>
 
 function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
   const { t, i18n } = useTranslation();
+  const isRtl = (i18n.resolvedLanguage || i18n.language || "en") === "ar";
   const [isOpen, setIsOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const [submittedQuery, setSubmittedQuery] = useState("");
@@ -175,6 +176,7 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
       </button>
 
       <div
+        dir={isRtl ? "rtl" : "ltr"}
         className={cn(
           "fixed left-1/2 z-50 w-[min(96vw,920px)] -translate-x-1/2 rounded-2xl border border-border bg-background/95 p-3 shadow-xl backdrop-blur transition-all duration-300",
           isNavbarShrunk ? "top-20" : "top-24",
@@ -197,7 +199,7 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
               value={searchValue}
               onChange={(event) => setSearchValue(event.target.value)}
               placeholder={t("nav.searchPlaceholder")}
-              className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+              className="w-full bg-transparent text-start text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
             />
           </form>
           <div className="hidden items-center rounded-full border border-border bg-background p-1 sm:inline-flex">
@@ -279,7 +281,7 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
                             ) : null}
                           </div>
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-foreground">
+                            <p className="truncate text-start text-sm font-medium text-foreground">
                               {translateDynamic(product.name)}
                             </p>
                             <p className="text-xs text-muted-foreground">
@@ -328,7 +330,7 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
                         )}
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-foreground">
+                        <p className="truncate text-start text-sm font-medium text-foreground">
                           {artisan.firstName} {artisan.lastName}
                         </p>
                         <p className="truncate text-xs text-muted-foreground">

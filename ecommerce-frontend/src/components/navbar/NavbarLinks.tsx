@@ -21,6 +21,7 @@ interface NavbarLinksProps {
 
 function NavbarLinks({ mobile = false, className, onNavigate }: NavbarLinksProps) {
   const { t, i18n } = useTranslation();
+  const isRtl = (i18n.resolvedLanguage || i18n.language || "en") === "ar";
   const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
   const { data: categoriesResponse } = useGetCategories();
   const categories = categoriesResponse?.data?.categories ?? [];
@@ -54,7 +55,7 @@ function NavbarLinks({ mobile = false, className, onNavigate }: NavbarLinksProps
         </NavLink>
         <button
           type="button"
-          className="inline-flex items-center gap-1 text-left text-foreground"
+          className="inline-flex items-center gap-1 text-start text-foreground"
           onClick={() => setMobileCategoriesOpen((prev) => !prev)}
         >
           {t("nav.categories")}
@@ -66,7 +67,7 @@ function NavbarLinks({ mobile = false, className, onNavigate }: NavbarLinksProps
           />
         </button>
         {mobileCategoriesOpen && (
-          <div className="ml-2 flex flex-col gap-2 border-l border-border pl-3">
+          <div className="ms-2 flex flex-col gap-2 border-s border-border ps-3">
             <Link
               className="text-sm text-foreground"
               to="/products"
@@ -125,7 +126,10 @@ function NavbarLinks({ mobile = false, className, onNavigate }: NavbarLinksProps
             <ChevronDown className="h-4 w-4" />
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="center" className="max-h-80 w-56 overflow-y-auto">
+        <DropdownMenuContent
+          align={isRtl ? "start" : "end"}
+          className="max-h-80 w-56 overflow-y-auto text-start"
+        >
           <DropdownMenuItem asChild>
             <Link to="/products" onClick={onNavigate}>
               {t("nav.allCategories")}
