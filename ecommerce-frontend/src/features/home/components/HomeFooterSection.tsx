@@ -1,32 +1,39 @@
-import { Instagram, Mail, MapPin, Phone } from "lucide-react";
+import { Globe, Instagram, Mail, MapPin, Moon, Phone, Sun } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useTheme } from "next-themes";
 
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 
 function HomeFooterSection() {
   const { t } = useTranslation();
+  const { theme, resolvedTheme, setTheme } = useTheme();
+  const currentTheme = theme || "system";
 
   return (
-    <footer
-      className="rounded-3xl border p-6 text-foreground sm:p-8"
-      style={{
-        backgroundColor: "var(--navbar-bg)",
-        borderColor: "var(--navbar-border)",
-      }}
-    >
-      <div className="grid gap-8 md:grid-cols-3">
-        <div className="space-y-3">
-          <p className="text-2xl font-semibold tracking-tight [font-family:var(--font-display)]">
-            LOGO
+    <footer className="overflow-hidden rounded-3xl border border-border/70 bg-card/70 text-foreground backdrop-blur">
+      <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[1.2fr_0.9fr_1fr_1fr]">
+        <div className="space-y-4">
+          <p className="text-2xl font-semibold tracking-tight [font-family:var(--font-display)] sm:text-3xl">
+            Artisan Marketplace
           </p>
-          <p className="max-w-sm text-sm leading-7 text-muted-foreground">
+          <p className="max-w-sm text-sm leading-7 text-muted-foreground/95">
             {t("home.footerDesc")}
           </p>
+          <a
+            href="https://instagram.com"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/80 px-3 py-1.5 text-sm text-foreground transition hover:bg-accent"
+          >
+            <Instagram className="h-4 w-4" />
+            {t("home.followUs")}
+          </a>
         </div>
 
         <div>
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground/90">
             {t("home.explore")}
           </h3>
           <div className="mt-3 flex flex-col gap-2 text-sm">
@@ -46,7 +53,7 @@ function HomeFooterSection() {
         </div>
 
         <div>
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground/90">
             {t("home.contact")}
           </h3>
           <div className="mt-3 space-y-2 text-sm text-muted-foreground">
@@ -62,22 +69,57 @@ function HomeFooterSection() {
               <MapPin className="h-4 w-4" />
               {t("home.addressLine")}
             </p>
-            <a
-              href="https://instagram.com"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/80 px-3 py-1.5 text-foreground transition hover:bg-accent"
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <h3 className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-foreground/90">
+            <Globe className="h-4 w-4" />
+            {t("settings.currentTheme")}
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            {currentTheme === "system"
+              ? `${t("settings.system")} (${resolvedTheme === "dark" ? t("settings.dark") : t("settings.light")})`
+              : t(`settings.${currentTheme}`)}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant={currentTheme === "light" ? "default" : "outline"}
+              size="sm"
+              className="rounded-full"
+              onClick={() => setTheme("light")}
             >
-              <Instagram className="h-4 w-4" />
-              {t("home.followUs")}
-            </a>
+              <Sun className="h-4 w-4" />
+              {t("settings.light")}
+            </Button>
+            <Button
+              type="button"
+              variant={currentTheme === "dark" ? "default" : "outline"}
+              size="sm"
+              className="rounded-full"
+              onClick={() => setTheme("dark")}
+            >
+              <Moon className="h-4 w-4" />
+              {t("settings.dark")}
+            </Button>
+            <Button
+              type="button"
+              variant={currentTheme === "system" ? "default" : "outline"}
+              size="sm"
+              className="rounded-full"
+              onClick={() => setTheme("system")}
+            >
+              <Globe className="h-4 w-4" />
+              {t("settings.system")}
+            </Button>
           </div>
         </div>
       </div>
 
-      <Separator className="my-6" />
+      <Separator />
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-6 text-xs text-muted-foreground sm:px-8">
         <p>
           © {new Date().getFullYear()} Artisan Marketplace. {t("home.rightsReserved")}
         </p>

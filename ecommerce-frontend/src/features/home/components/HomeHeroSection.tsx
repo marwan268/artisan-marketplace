@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { ArrowRight, BadgeCheck, Hammer, Leaf, Truck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -6,14 +7,43 @@ import { Button } from "@/components/ui/button";
 
 function HomeHeroSection() {
   const { t } = useTranslation();
+  const heroImages = [
+    "https://images.unsplash.com/photo-1464699908537-0954e50791ee?auto=format&fit=crop&w=2000&q=80",
+    "https://images.unsplash.com/photo-1456086272160-b28b0645b729?auto=format&fit=crop&w=2000&q=80",
+    "https://images.unsplash.com/photo-1511988617509-a57c8a288659?auto=format&fit=crop&w=2000&q=80",
+    "https://images.unsplash.com/photo-1594122230689-45899d9e6f69?auto=format&fit=crop&w=2000&q=80",
+  ];
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setActiveImageIndex((prev) => (prev + 1) % heroImages.length);
+    }, 5000);
+
+    return () => window.clearInterval(interval);
+  }, [heroImages.length]);
 
   return (
     <section className="relative overflow-hidden rounded-3xl border border-border/70 bg-stone-900 p-6 shadow-sm sm:p-8 lg:p-10">
-      <img
-        src="https://images.unsplash.com/photo-1464699908537-0954e50791ee?auto=format&fit=crop&w=2000&q=80"
-        alt={t("home.heroImageAlt")}
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-75"
-      />
+      <div dir="ltr" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div
+          className="flex h-full transition-transform duration-700 ease-out"
+          style={{
+            width: `${heroImages.length * 100}%`,
+            transform: `translateX(-${(activeImageIndex * 100) / heroImages.length}%)`,
+          }}
+        >
+          {heroImages.map((imageSrc, index) => (
+            <img
+              key={imageSrc}
+              src={imageSrc}
+              alt={`${t("home.heroImageAlt")} ${index + 1}`}
+              className="h-full shrink-0 object-cover object-center opacity-75"
+              style={{ width: `${100 / heroImages.length}%` }}
+            />
+          ))}
+        </div>
+      </div>
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-stone-900/75 via-amber-950/50 to-stone-700/40" />
 
       <div className="relative animate-in fade-in-0 slide-in-from-bottom-2 duration-700">
@@ -55,6 +85,17 @@ function HomeHeroSection() {
             <Leaf className="h-4 w-4 text-amber-300" />
             {t("home.sustainableCraft")}
           </span>
+        </div>
+
+        <div className="mt-5 flex items-center gap-2">
+          {heroImages.map((_, index) => (
+            <span
+              key={`hero-dot-${index}`}
+              className={`h-1.5 rounded-full transition-all ${
+                index === activeImageIndex ? "w-7 bg-white" : "w-3 bg-white/40"
+              }`}
+            />
+          ))}
         </div>
       </div>
     </section>
