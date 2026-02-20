@@ -107,7 +107,10 @@ function Navbar() {
               <LanguageSwitcher />
             </div>
 
-            <NavbarSearch isNavbarShrunk={isShrunk} />
+              <NavbarSearch
+                isNavbarShrunk={isShrunk}
+                hasVerifyBanner={Boolean(currentUser && !currentUser.isVerified)}
+              />
 
             <Link
               to="/cart"

@@ -12,6 +12,7 @@ type SearchCategory = "Products" | "Artisans";
 
 interface NavbarSearchProps {
   isNavbarShrunk?: boolean;
+  hasVerifyBanner?: boolean;
 }
 
 const getProductId = (product: { _id?: string; id?: string }): string =>
@@ -20,7 +21,17 @@ const getProductId = (product: { _id?: string; id?: string }): string =>
 const getSellerId = (seller: { _id?: string; id?: string }): string =>
   seller._id ?? seller.id ?? "";
 
-function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
+const normalizeSearchValue = (value: string): string =>
+  value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+function NavbarSearch({
+  isNavbarShrunk = false,
+  hasVerifyBanner = false,
+}: NavbarSearchProps) {
   const { t, i18n } = useTranslation();
   const isRtl = (i18n.resolvedLanguage || i18n.language || "en") === "ar";
   const [isOpen, setIsOpen] = useState(false);
@@ -132,14 +143,42 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
       }
     });
 
-    const q = submittedQuery.toLowerCase();
-    return Array.from(map.values()).filter((artisan) => {
-      const fullName = `${artisan.firstName} ${artisan.lastName}`.toLowerCase();
+    return Array.from(map.values());
+  }, [artisansQuery.data, submittedQuery]);
+
+  const artisanFullNames = useMemo(
+    () => artisans.map((artisan) => `${artisan.firstName} ${artisan.lastName}`.trim()),
+    [artisans],
+  );
+
+  const { t: translateArtisanName } = useBatchTranslation(
+    artisanFullNames,
+    i18n.resolvedLanguage || i18n.language || "en",
+  );
+
+  const filteredArtisans = useMemo(() => {
+    const q = normalizeSearchValue(submittedQuery);
+    if (!q) return artisans;
+
+    return artisans.filter((artisan) => {
+      const originalName = `${artisan.firstName} ${artisan.lastName}`.trim();
+      const translatedName = translateArtisanName(originalName);
+
       return (
-        fullName.includes(q) || (artisan.email ?? "").toLowerCase().includes(q)
+        normalizeSearchValue(originalName).includes(q) ||
+        normalizeSearchValue(translatedName).includes(q) ||
+        normalizeSearchValue(artisan.email ?? "").includes(q)
       );
     });
-  }, [artisansQuery.data, submittedQuery]);
+  }, [artisans, submittedQuery, translateArtisanName]);
+
+  const panelTop = hasVerifyBanner
+    ? isNavbarShrunk
+      ? "top-[66px]"
+      : "top-[82px]"
+    : isNavbarShrunk
+      ? "top-20"
+      : "top-24";
 
   const submitSearch = () => {
     const q = searchValue.trim();
@@ -179,7 +218,7 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
         dir={isRtl ? "rtl" : "ltr"}
         className={cn(
           "fixed left-1/2 z-50 w-[min(96vw,920px)] -translate-x-1/2 rounded-2xl border border-border bg-background/95 p-3 shadow-xl backdrop-blur transition-all duration-300",
-          isNavbarShrunk ? "top-20" : "top-24",
+          panelTop,
           isOpen
             ? "pointer-events-auto translate-y-0 opacity-100"
             : "pointer-events-none -translate-y-2 opacity-0",
@@ -309,7 +348,7 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
                   </p>
                 )}
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {artisans.slice(0, 8).map((artisan) => (
+                  {filteredArtisans.slice(0, 8).map((artisan) => (
                     <Link
                       key={artisan.id}
                       to={`/artisans/${artisan.id}`}
@@ -331,7 +370,9 @@ function NavbarSearch({ isNavbarShrunk = false }: NavbarSearchProps) {
                       </div>
                       <div className="min-w-0">
                         <p className="truncate text-start text-sm font-medium text-foreground">
-                          {artisan.firstName} {artisan.lastName}
+                          {translateArtisanName(
+                            `${artisan.firstName} ${artisan.lastName}`.trim(),
+                          )}
                         </p>
                         <p className="truncate text-xs text-muted-foreground">
                           {artisan.email}
