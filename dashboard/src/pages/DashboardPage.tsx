@@ -1,7 +1,102 @@
+import { Activity, FolderKanban, Package, ShoppingCart, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-import { Button } from "@/components/ui/button";
+import DashboardShell from "@/components/layout/DashboardShell";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  useOverviewData,
+  type OverviewRole,
+} from "@/features/overview/api/use-overview-data";
+import type { OverviewOrder, OverviewUserRef } from "@/services/api/overview";
 import { useAuthStore } from "@/stores/auth.store";
+
+type ApiErrorShape = {
+  response?: {
+    data?: {
+      message?: string;
+    };
+  };
+  message?: string;
+};
+
+const countFormatter = new Intl.NumberFormat();
+const amountFormatter = new Intl.NumberFormat(undefined, {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+const formatCount = (value: number | null) => {
+  if (value === null) return "--";
+  return countFormatter.format(value);
+};
+
+const formatAmount = (value: number | null) => {
+  if (value === null) return "--";
+  return amountFormatter.format(value);
+};
+
+const formatDate = (value?: string) => {
+  if (!value) return "Unknown date";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Unknown date";
+
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+  }).format(date);
+};
+
+const formatUserName = (value?: string | OverviewUserRef) => {
+  if (!value || typeof value === "string") return "Unknown";
+
+  const fullName = `${value.firstName ?? ""} ${value.lastName ?? ""}`.trim();
+  if (fullName) return fullName;
+  if (value.email) return value.email;
+
+  return "Unknown";
+};
+
+const formatOrderNumber = (order: OverviewOrder) => {
+  if (order.orderNumber) return order.orderNumber;
+  const id = order.id ?? order._id;
+  if (!id) return "N/A";
+  return id.slice(-8).toUpperCase();
+};
+
+const formatStatusLabel = (status: string) =>
+  status.charAt(0).toUpperCase() + status.slice(1);
+
+const getStatusBadgeClassName = (status: string) => {
+  switch (status) {
+    case "delivered":
+      return "border-emerald-300 bg-emerald-50 text-emerald-700";
+    case "shipped":
+      return "border-sky-300 bg-sky-50 text-sky-700";
+    case "confirmed":
+      return "border-violet-300 bg-violet-50 text-violet-700";
+    case "cancelled":
+      return "border-rose-300 bg-rose-50 text-rose-700";
+    default:
+      return "border-amber-300 bg-amber-50 text-amber-700";
+  }
+};
+
+const extractErrorMessage = (error: unknown) => {
+  if (!error || typeof error !== "object") {
+    return "Failed to load dashboard overview data.";
+  }
+
+  const parsed = error as ApiErrorShape;
+  if (parsed.response?.data?.message) return parsed.response.data.message;
+  if (parsed.message) return parsed.message;
+
+  return "Failed to load dashboard overview data.";
+};
 
 function DashboardPage() {
   const navigate = useNavigate();
@@ -13,22 +108,260 @@ function DashboardPage() {
     navigate("/?auth=login", { replace: true });
   };
 
-  return (
-    <div className="flex min-h-svh items-center justify-center bg-muted/30 p-4">
-      <div className="w-full max-w-3xl rounded-xl border bg-background p-6 shadow-sm">
-        <h1 className="text-2xl font-semibold">Artisan Dashboard</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Welcome, {user?.firstName} {user?.lastName}. You are signed in as{" "}
-          <span className="font-semibold text-foreground">{user?.role}</span>.
-        </p>
+  const role: OverviewRole = user?.role === "admin" ? "admin" : "artisan";
+  const fullName = `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim() || "Marketplace User";
 
-        <div className="mt-6 flex items-center gap-3">
-          <Button variant="outline" onClick={logout}>
-            Logout
-          </Button>
+  const {
+    adminOrdersQuery,
+    adminProductsQuery,
+    adminUsersQuery,
+    categoriesQuery,
+    sellerOrdersQuery,
+    sellerProductsQuery,
+  } = useOverviewData(role);
+
+  const categoriesCount =
+    categoriesQuery.data?.results ?? categoriesQuery.data?.data.categories.length ?? null;
+
+  const adminOrders = adminOrdersQuery.data?.data.orders ?? [];
+  const sellerOrders = sellerOrdersQuery.data?.data.orders ?? [];
+
+  const recentOrders = role === "admin" ? adminOrders : sellerOrders;
+
+  const adminUsers = adminUsersQuery.data?.data.users ?? [];
+  const artisanUsersCount = adminUsers.filter((entry) => entry.role === "artisan").length;
+
+  const totalOrdersCount =
+    role === "admin"
+      ? (adminOrdersQuery.data?.total ?? adminOrdersQuery.data?.results ?? adminOrders.length)
+      : (sellerOrdersQuery.data?.results ?? sellerOrders.length);
+
+  const totalListingsCount =
+    role === "admin"
+      ? (adminProductsQuery.data?.total ?? adminProductsQuery.data?.results ?? null)
+      : (sellerProductsQuery.data?.total ?? sellerProductsQuery.data?.results ?? null);
+
+  const sellerRevenue = sellerOrders.reduce((sum, order) => sum + (order.totalPrice ?? 0), 0);
+  const sellerPendingOrders = sellerOrders.filter((order) => order.status === "pending").length;
+
+  const statusOrder: Array<OverviewOrder["status"]> = [
+    "pending",
+    "confirmed",
+    "shipped",
+    "delivered",
+    "cancelled",
+  ];
+
+  const sellerStatusBreakdown = statusOrder.map((status) => ({
+    status,
+    count: sellerOrders.filter((order) => order.status === status).length,
+  }));
+
+  const usersByRole = {
+    admin: adminUsers.filter((entry) => entry.role === "admin").length,
+    artisan: adminUsers.filter((entry) => entry.role === "artisan").length,
+    user: adminUsers.filter((entry) => entry.role === "user").length,
+  };
+
+  const statItems =
+    role === "admin"
+      ? [
+          {
+            title: "Total orders",
+            value: formatCount(totalOrdersCount),
+            description: "Across all artisans",
+            icon: ShoppingCart,
+          },
+          {
+            title: "Active listings",
+            value: formatCount(totalListingsCount),
+            description: "Published marketplace products",
+            icon: Package,
+          },
+          {
+            title: "Registered artisans",
+            value: formatCount(artisanUsersCount),
+            description: "Seller accounts",
+            icon: Users,
+          },
+          {
+            title: "Categories",
+            value: formatCount(categoriesCount),
+            description: "Available marketplace groups",
+            icon: FolderKanban,
+          },
+        ]
+      : [
+          {
+            title: "Total orders",
+            value: formatCount(totalOrdersCount),
+            description: "Orders received",
+            icon: ShoppingCart,
+          },
+          {
+            title: "Active listings",
+            value: formatCount(totalListingsCount),
+            description: "Products in your catalog",
+            icon: Package,
+          },
+          {
+            title: "Total sales value",
+            value: formatAmount(sellerRevenue),
+            description: "Combined order value",
+            icon: Activity,
+          },
+          {
+            title: "Pending orders",
+            value: formatCount(sellerPendingOrders),
+            description: "Need your follow-up",
+            icon: Users,
+          },
+        ];
+
+  const activeQueries =
+    role === "admin"
+      ? [adminOrdersQuery, adminProductsQuery, adminUsersQuery, categoriesQuery]
+      : [sellerOrdersQuery, sellerProductsQuery, categoriesQuery];
+
+  const overviewError = activeQueries.find((query) => query.isError)?.error;
+
+  return (
+    <DashboardShell role={role} userName={fullName} onLogout={logout}>
+      {overviewError && (
+        <div className="mb-4 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {extractErrorMessage(overviewError)}
         </div>
-      </div>
-    </div>
+      )}
+
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {statItems.map((item) => (
+          <Card key={item.title} className="rounded-2xl border-border/70 py-5">
+            <CardHeader className="gap-1 pb-0">
+              <CardDescription>{item.title}</CardDescription>
+              <CardTitle className="text-2xl">{item.value}</CardTitle>
+            </CardHeader>
+            <CardContent className="flex items-center justify-between pt-2">
+              <p className="text-sm text-muted-foreground">{item.description}</p>
+              <span className="grid h-9 w-9 place-items-center rounded-full border bg-muted/40">
+                <item.icon className="h-4 w-4 text-muted-foreground" />
+              </span>
+            </CardContent>
+          </Card>
+        ))}
+      </section>
+
+      <section className="mt-4 grid gap-4 lg:grid-cols-3">
+        <Card className="rounded-2xl border-border/70 lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Recent Orders</CardTitle>
+            <CardDescription>
+              {role === "admin"
+                ? "Latest marketplace orders across all sellers."
+                : "Latest orders for your store."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {activeQueries.some((query) => query.isPending) ? (
+              <div className="grid min-h-64 place-items-center rounded-xl border border-dashed bg-muted/30 p-6 text-center text-sm text-muted-foreground">
+                Loading overview data...
+              </div>
+            ) : recentOrders.length === 0 ? (
+              <div className="grid min-h-64 place-items-center rounded-xl border border-dashed bg-muted/30 p-6 text-center text-sm text-muted-foreground">
+                No orders found yet.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {recentOrders.slice(0, 6).map((order) => (
+                  <div
+                    key={order.id ?? order._id}
+                    className="rounded-xl border border-border/70 bg-muted/20 px-4 py-3"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-semibold text-foreground">
+                          #{formatOrderNumber(order)}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {formatDate(order.createdAt)}
+                        </p>
+                      </div>
+                      <span
+                        className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium ${getStatusBadgeClassName(order.status)}`}
+                      >
+                        {formatStatusLabel(order.status)}
+                      </span>
+                    </div>
+
+                    <div className="mt-3 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
+                      <p>
+                        Buyer: <span className="text-foreground">{formatUserName(order.user)}</span>
+                      </p>
+                      {role === "admin" && (
+                        <p>
+                          Seller: <span className="text-foreground">{formatUserName(order.seller)}</span>
+                        </p>
+                      )}
+                      <p>
+                        Order value: <span className="text-foreground">{formatAmount(order.totalPrice)}</span>
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-2xl border-border/70">
+          <CardHeader>
+            <CardTitle>{role === "admin" ? "Users Snapshot" : "Order Status"}</CardTitle>
+            <CardDescription>
+              {role === "admin"
+                ? "Current account distribution and category count."
+                : "Breakdown of your order pipeline."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {role === "admin" ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2 text-sm">
+                  <span className="text-muted-foreground">Admins</span>
+                  <span className="font-semibold text-foreground">{formatCount(usersByRole.admin)}</span>
+                </div>
+                <div className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2 text-sm">
+                  <span className="text-muted-foreground">Artisans</span>
+                  <span className="font-semibold text-foreground">{formatCount(usersByRole.artisan)}</span>
+                </div>
+                <div className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2 text-sm">
+                  <span className="text-muted-foreground">Customers</span>
+                  <span className="font-semibold text-foreground">{formatCount(usersByRole.user)}</span>
+                </div>
+                <div className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2 text-sm">
+                  <span className="text-muted-foreground">Categories</span>
+                  <span className="font-semibold text-foreground">{formatCount(categoriesCount)}</span>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {sellerStatusBreakdown.map((entry) => (
+                  <div
+                    key={entry.status}
+                    className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2 text-sm"
+                  >
+                    <span className="text-muted-foreground">
+                      {formatStatusLabel(entry.status)}
+                    </span>
+                    <span className="font-semibold text-foreground">
+                      {formatCount(entry.count)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </section>
+    </DashboardShell>
   );
 }
 
