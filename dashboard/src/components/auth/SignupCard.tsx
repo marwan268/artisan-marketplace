@@ -1,9 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useRef } from "react";
 import { useForm } from "react-hook-form";
 import { LoaderCircle } from "lucide-react";
 
 import AuthSplitCard from "@/components/auth/AuthSplitCard";
-import { signupSchema, type SignupFormValues } from "@/components/auth/auth.schemas";
+import {
+  ARTISAN_PROOF_ACCEPTED_TYPES,
+  signupSchema,
+  type SignupFormValues,
+} from "@/components/auth/auth.schemas";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSignup } from "@/features/accounts/api/use-signup";
@@ -16,6 +21,7 @@ interface SignupCardProps {
 
 function SignupCard({ onGoToLogin, onSignupSuccess, onError }: SignupCardProps) {
   const signupMutation = useSignup();
+  const proofInputRef = useRef<HTMLInputElement | null>(null);
   const form = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
@@ -24,6 +30,7 @@ function SignupCard({ onGoToLogin, onSignupSuccess, onError }: SignupCardProps) 
       email: "",
       password: "",
       confirmPassword: "",
+      artisanProof: undefined as unknown as File,
     },
   });
 
@@ -36,9 +43,13 @@ function SignupCard({ onGoToLogin, onSignupSuccess, onError }: SignupCardProps) 
         password: data.password,
         passwordConfirm: data.confirmPassword,
         role: "artisan",
+        artisanProof: data.artisanProof,
       });
 
       form.reset();
+      if (proofInputRef.current) {
+        proofInputRef.current.value = "";
+      }
       onSignupSuccess(response.message || "Artisan account created successfully.");
     } catch (error: unknown) {
       const message =
@@ -153,12 +164,71 @@ function SignupCard({ onGoToLogin, onSignupSuccess, onError }: SignupCardProps) 
             </p>
           )}
         </div>
+        <div className="space-y-2">
+          <label htmlFor="signup-artisan-proof" className="text-sm font-medium">
+            Proof of artisan status
+          </label>
+          <Input
+            id="signup-artisan-proof"
+            type="file"
+            accept={ARTISAN_PROOF_ACCEPTED_TYPES.join(",")}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              form.setValue("artisanProof", file, {
+                shouldValidate: true,
+                shouldTouch: true,
+                shouldDirty: true,
+              });
+            }}
+          />
+          <p className="text-xs text-muted-foreground">
+            Upload a PDF, JPG, or PNG (max 5MB), such as your professional card.
+          </p>
+          {form.formState.errors.artisanProof && (
+            <p className="text-xs text-destructive">
+              {form.formState.errors.artisanProof.message}
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <label htmlFor="signup-artisan-proof" className="text-sm font-medium">
+            Artisan proof file (PDF or image)
+          </label>
+          <Input
+            id="signup-artisan-proof"
+            type="file"
+            accept=".pdf,image/jpeg,image/jpg,image/png,image/gif,image/webp"
+            ref={proofInputRef}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              form.setValue("artisanProof", (file ?? (undefined as unknown as File)) as File, {
+                shouldDirty: true,
+                shouldTouch: true,
+                shouldValidate: true,
+              });
+            }}
+          />
+          <p className="text-xs text-muted-foreground">
+            Upload a document or image to verify your artisan activity (max 10MB).
+          </p>
+          {form.formState.errors.artisanProof && (
+            <p className="text-xs text-destructive">
+              {form.formState.errors.artisanProof.message}
+            </p>
+          )}
+        </div>
 
         <div className="flex items-center justify-end gap-3 pt-2">
           <Button
             type="button"
             variant="outline"
-            onClick={() => form.reset()}
+            onClick={() => {
+              form.reset();
+              if (proofInputRef.current) {
+                proofInputRef.current.value = "";
+              }
+            }}
             disabled={signupMutation.isPending}
           >
             Reset
