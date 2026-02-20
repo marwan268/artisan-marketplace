@@ -53,6 +53,9 @@ function NavbarLinks({ mobile = false, className, onNavigate }: NavbarLinksProps
         <NavLink className={mobileLinkClassName} to="/products" onClick={onNavigate}>
           {t("nav.products")}
         </NavLink>
+        <NavLink className={mobileLinkClassName} to="/artisans" onClick={onNavigate}>
+          {t("nav.artisans")}
+        </NavLink>
         <button
           type="button"
           className="inline-flex items-center gap-1 text-start text-foreground"
@@ -111,6 +114,9 @@ function NavbarLinks({ mobile = false, className, onNavigate }: NavbarLinksProps
       </NavLink>
       <NavLink className={getDesktopNavLinkClassName} to="/products" onClick={onNavigate}>
         {t("nav.products")}
+      </NavLink>
+      <NavLink className={getDesktopNavLinkClassName} to="/artisans" onClick={onNavigate}>
+        {t("nav.artisans")}
       </NavLink>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
