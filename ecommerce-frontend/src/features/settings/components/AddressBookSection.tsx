@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -10,22 +10,24 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import EditableSection from "@/features/settings/components/EditableSection";
 
-const schema = z.object({
-  addressLine1: z.string().trim().min(2, "Address is required."),
-  addressLine2: z.string().trim().optional(),
-  city: z.string().trim().min(2, "City is required."),
-  state: z.string().trim().min(2, "State is required."),
-  zipCode: z.string().trim().min(3, "ZIP code is required."),
-  country: z.string().trim().min(2, "Country is required."),
-});
-
-type FormValues = z.infer<typeof schema>;
-
 const KEY = "settings.address";
 
 function AddressBookSection() {
   const { t } = useTranslation();
   const [isEditing, setIsEditing] = useState(false);
+  const schema = useMemo(
+    () =>
+      z.object({
+        addressLine1: z.string().trim().min(2, t("settings.addressRequired")),
+        addressLine2: z.string().trim().optional(),
+        city: z.string().trim().min(2, t("settings.cityRequired")),
+        state: z.string().trim().min(2, t("settings.stateRequired")),
+        zipCode: z.string().trim().min(3, t("settings.zipRequired")),
+        country: z.string().trim().min(2, t("settings.countryRequired")),
+      }),
+    [t],
+  );
+  type FormValues = z.infer<typeof schema>;
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -52,19 +54,19 @@ function AddressBookSection() {
 
   const onSubmit = (data: FormValues) => {
     localStorage.setItem(KEY, JSON.stringify(data));
-    toast.success("Address saved locally.");
+    toast.success(t("settings.addressSaved"));
     setIsEditing(false);
   };
 
   return (
     <EditableSection
       title={t("settings.addressBook")}
-      description="UI scaffold for now. Backend API can be connected later."
+      description={t("settings.addressBookDescription")}
       isEditing={isEditing}
       onToggleEdit={() => setIsEditing((prev) => !prev)}
       summary={
         <div className="text-sm text-muted-foreground">
-          <p>{values.addressLine1 || "No address saved yet."}</p>
+          <p>{values.addressLine1 || t("settings.noAddressSaved")}</p>
           {values.addressLine1 && (
             <p>
               {values.city}, {values.state} {values.zipCode}, {values.country}
@@ -80,7 +82,9 @@ function AddressBookSection() {
             control={form.control}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="settings-address-line-1">Address line 1</FieldLabel>
+                <FieldLabel htmlFor="settings-address-line-1">
+                  {t("settings.addressLine1")}
+                </FieldLabel>
                 <Input {...field} id="settings-address-line-1" aria-invalid={fieldState.invalid} />
                 {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
               </Field>
@@ -92,7 +96,9 @@ function AddressBookSection() {
             control={form.control}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="settings-address-line-2">Address line 2</FieldLabel>
+                <FieldLabel htmlFor="settings-address-line-2">
+                  {t("settings.addressLine2")}
+                </FieldLabel>
                 <Input {...field} id="settings-address-line-2" aria-invalid={fieldState.invalid} />
                 {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
               </Field>
@@ -105,7 +111,7 @@ function AddressBookSection() {
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="settings-city">City</FieldLabel>
+                  <FieldLabel htmlFor="settings-city">{t("settings.city")}</FieldLabel>
                   <Input {...field} id="settings-city" aria-invalid={fieldState.invalid} />
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
@@ -117,7 +123,7 @@ function AddressBookSection() {
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="settings-state">State</FieldLabel>
+                  <FieldLabel htmlFor="settings-state">{t("settings.state")}</FieldLabel>
                   <Input {...field} id="settings-state" aria-invalid={fieldState.invalid} />
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
@@ -129,7 +135,7 @@ function AddressBookSection() {
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="settings-zip-code">ZIP code</FieldLabel>
+                  <FieldLabel htmlFor="settings-zip-code">{t("settings.zipCode")}</FieldLabel>
                   <Input {...field} id="settings-zip-code" aria-invalid={fieldState.invalid} />
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
@@ -142,7 +148,7 @@ function AddressBookSection() {
             control={form.control}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="settings-country">Country</FieldLabel>
+                <FieldLabel htmlFor="settings-country">{t("settings.country")}</FieldLabel>
                 <Input {...field} id="settings-country" aria-invalid={fieldState.invalid} />
                 {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
               </Field>
@@ -150,7 +156,7 @@ function AddressBookSection() {
           />
 
           <div className="flex items-center gap-2">
-            <Button type="submit">Save address</Button>
+            <Button type="submit">{t("settings.saveAddress")}</Button>
             <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>
               {t("settings.done")}
             </Button>

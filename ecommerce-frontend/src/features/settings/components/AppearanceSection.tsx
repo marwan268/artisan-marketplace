@@ -16,23 +16,29 @@ function AppearanceSection() {
 
   const summaryTheme = useMemo(() => {
     if (currentTheme === "system") {
-      return `system (${resolvedTheme || "light"})`;
+      return `${t("settings.system")} (${resolvedTheme || t("settings.light")})`;
     }
-    return currentTheme;
-  }, [currentTheme, resolvedTheme]);
+    if (currentTheme === "dark") return t("settings.dark");
+    if (currentTheme === "light") return t("settings.light");
+    return t("settings.system");
+  }, [currentTheme, resolvedTheme, t]);
 
   const onChangeTheme = (value: ThemePreference) => {
     setTheme(value);
-    toast.success(`Theme changed to ${value}.`);
+    toast.success(t("settings.themeChanged", { value: t(`settings.${value}`) }));
   };
 
   return (
     <EditableSection
       title={t("settings.appearance")}
-      description="Theme preferences."
+      description={t("settings.appearanceDescription")}
       isEditing={isEditing}
       onToggleEdit={() => setIsEditing((prev) => !prev)}
-      summary={<p className="text-sm text-muted-foreground">Current theme: {summaryTheme}</p>}
+      summary={
+        <p className="text-sm text-muted-foreground">
+          {t("settings.currentTheme")}: {summaryTheme}
+        </p>
+      }
     >
       <div className="flex flex-wrap items-center gap-2">
         <Button
@@ -40,21 +46,21 @@ function AppearanceSection() {
           variant={currentTheme === "light" ? "default" : "outline"}
           onClick={() => onChangeTheme("light")}
         >
-          Light
+          {t("settings.light")}
         </Button>
         <Button
           type="button"
           variant={currentTheme === "dark" ? "default" : "outline"}
           onClick={() => onChangeTheme("dark")}
         >
-          Dark
+          {t("settings.dark")}
         </Button>
         <Button
           type="button"
           variant={currentTheme === "system" ? "default" : "outline"}
           onClick={() => onChangeTheme("system")}
         >
-          System
+          {t("settings.system")}
         </Button>
         <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>
           {t("settings.done")}

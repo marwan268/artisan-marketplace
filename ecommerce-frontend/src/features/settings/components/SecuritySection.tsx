@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -12,23 +12,25 @@ import EditableSection from "@/features/settings/components/EditableSection";
 import { useUpdatePassword } from "@/features/accounts/api/use-update-password";
 import { getApiErrorMessage } from "@/services/api/errors";
 
-const schema = z
-  .object({
-    currentPassword: z.string().min(1, "Current password is required."),
-    newPassword: z.string().min(8, "New password must be at least 8 characters."),
-    newPasswordConfirm: z.string().min(1, "Confirm your new password."),
-  })
-  .refine((data) => data.newPassword === data.newPasswordConfirm, {
-    path: ["newPasswordConfirm"],
-    message: "Passwords do not match.",
-  });
-
-type FormValues = z.infer<typeof schema>;
-
 function SecuritySection() {
   const { t } = useTranslation();
   const [isEditing, setIsEditing] = useState(false);
   const updatePasswordMutation = useUpdatePassword();
+  const schema = useMemo(
+    () =>
+      z
+        .object({
+          currentPassword: z.string().min(1, t("settings.currentPasswordRequired")),
+          newPassword: z.string().min(8, t("settings.newPasswordMin")),
+          newPasswordConfirm: z.string().min(1, t("settings.confirmNewPasswordRequired")),
+        })
+        .refine((data) => data.newPassword === data.newPasswordConfirm, {
+          path: ["newPasswordConfirm"],
+          message: t("settings.passwordsDoNotMatch"),
+        }),
+    [t],
+  );
+  type FormValues = z.infer<typeof schema>;
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -42,21 +44,25 @@ function SecuritySection() {
   const onSubmit = async (data: FormValues) => {
     try {
       const response = await updatePasswordMutation.mutateAsync(data);
-      toast.success(response.message || "Password updated successfully.");
+      toast.success(response.message || t("settings.passwordUpdated"));
       form.reset();
       setIsEditing(false);
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Failed to update password."));
+      toast.error(getApiErrorMessage(error, t("settings.passwordUpdateFailed")));
     }
   };
 
   return (
     <EditableSection
       title={t("settings.security")}
-      description="Update your password."
+      description={t("settings.securityDescription")}
       isEditing={isEditing}
       onToggleEdit={() => setIsEditing((prev) => !prev)}
-      summary={<p className="text-sm text-muted-foreground">Password and login security settings.</p>}
+      summary={
+        <p className="text-sm text-muted-foreground">
+          {t("settings.securitySummary")}
+        </p>
+      }
     >
       <form onSubmit={form.handleSubmit(onSubmit)}>
         <FieldGroup>
@@ -65,7 +71,9 @@ function SecuritySection() {
             control={form.control}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="settings-current-password">Current password</FieldLabel>
+                <FieldLabel htmlFor="settings-current-password">
+                  {t("settings.currentPassword")}
+                </FieldLabel>
                 <Input
                   {...field}
                   id="settings-current-password"
@@ -83,7 +91,9 @@ function SecuritySection() {
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="settings-new-password">New password</FieldLabel>
+                  <FieldLabel htmlFor="settings-new-password">
+                    {t("settings.newPassword")}
+                  </FieldLabel>
                   <Input
                     {...field}
                     id="settings-new-password"
@@ -101,7 +111,7 @@ function SecuritySection() {
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="settings-new-password-confirm">
-                    Confirm new password
+                    {t("settings.confirmNewPassword")}
                   </FieldLabel>
                   <Input
                     {...field}
@@ -117,7 +127,9 @@ function SecuritySection() {
 
           <div className="flex items-center gap-2">
             <Button type="submit" disabled={updatePasswordMutation.isPending}>
-              {updatePasswordMutation.isPending ? "Updating..." : "Update password"}
+              {updatePasswordMutation.isPending
+                ? t("settings.updating")
+                : t("settings.updatePassword")}
             </Button>
             <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>
               {t("settings.done")}

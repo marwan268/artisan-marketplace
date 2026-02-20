@@ -22,23 +22,27 @@ function VerificationSection({ user }: VerificationSectionProps) {
       const response = await resendVerificationMutation.mutateAsync({
         email: user.email,
       });
-      toast.success(response.message || "Verification email sent.");
+      toast.success(response.message || t("settings.verificationEmailSent"));
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Failed to resend verification email."));
+      toast.error(
+        getApiErrorMessage(error, t("settings.verificationEmailResendFailed")),
+      );
     }
   };
 
   return (
     <EditableSection
       title={t("settings.accountVerification")}
-      description="Manage your email verification status."
+      description={t("settings.accountVerificationDescription")}
       isEditing={isEditing}
       onToggleEdit={() => setIsEditing((prev) => !prev)}
       summary={
         <p className="text-sm text-muted-foreground">
-          Status:{" "}
+          {t("settings.status")}:{" "}
           <span className="font-medium text-foreground">
-            {user.isVerified ? "Verified" : "Not verified"}
+            {user.isVerified
+              ? t("settings.verified")
+              : t("settings.notVerified")}
           </span>
         </p>
       }
@@ -51,10 +55,10 @@ function VerificationSection({ user }: VerificationSectionProps) {
           disabled={resendVerificationMutation.isPending || user.isVerified}
         >
           {resendVerificationMutation.isPending
-            ? "Sending..."
+            ? t("settings.sending")
             : user.isVerified
-              ? "Already verified"
-              : "Resend verification email"}
+              ? t("settings.alreadyVerified")
+              : t("settings.resendVerificationEmail")}
         </Button>
         <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>
           {t("settings.done")}
