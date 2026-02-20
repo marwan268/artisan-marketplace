@@ -85,7 +85,7 @@ function ReviewsListPanel({
       refreshReviews();
     },
     onError: (error: unknown) => {
-      const message = getApiErrorMessage(error, "Failed to update like.");
+      const message = getApiErrorMessage(error, "errors.failedToggleLike");
       if (
         message.toLowerCase().includes("invalid token") ||
         message.toLowerCase().includes("no longer exists")
@@ -107,7 +107,7 @@ function ReviewsListPanel({
       refreshReviews();
     },
     onError: (error: unknown) => {
-      const message = getApiErrorMessage(error, "Failed to add reply.");
+      const message = getApiErrorMessage(error, "errors.failedAddReply");
       if (
         message.toLowerCase().includes("invalid token") ||
         message.toLowerCase().includes("no longer exists")
