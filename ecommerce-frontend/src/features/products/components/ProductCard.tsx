@@ -32,15 +32,17 @@ function ProductCard({
   onToggleFavorite,
   onAddToCart,
 }: ProductCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isRtl = (i18n.resolvedLanguage || i18n.language || "en") === "ar";
   const productId = product._id ?? product.id ?? "";
   const averageRating = Number(product.ratingsAverage ?? 0).toFixed(1);
   const reviewsCount = product.ratingsQuantity ?? 0;
+  const inStock = (product.quantity ?? 0) > 0;
   const artisanName = `${product.seller?.firstName ?? ""} ${product.seller?.lastName ?? ""}`.trim();
   const artisanInitials = `${product.seller?.firstName?.[0] ?? ""}${product.seller?.lastName?.[0] ?? ""}`.toUpperCase() || "A";
 
   return (
-    <Card className="group gap-0 overflow-hidden rounded-2xl border-border/70 bg-card/80 py-0 shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl">
+    <Card className="group flex h-full flex-col gap-0 overflow-hidden rounded-2xl border-border/70 bg-card/80 py-0 shadow-sm transition hover:shadow-lg">
       <div className="relative border-b border-border/60 bg-muted/40">
         <Carousel opts={{ loop: product.images.length > 1, align: "start" }} className="w-full">
           <CarouselContent className="ml-0">
@@ -51,7 +53,7 @@ function ProductCard({
                     <img
                       src={image}
                       alt={`${translatedName || product.name} image ${idx + 1}`}
-                      className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.01]"
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">
@@ -85,58 +87,72 @@ function ProductCard({
         >
           <Heart className={cn("h-4 w-4", isFavorite && "fill-current")} />
         </button>
+        <span
+          className={cn(
+            "absolute left-2.5 top-2.5 inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium",
+            inStock
+              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+              : "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300",
+          )}
+        >
+          {inStock ? t("productsPage.inStock") : t("productsPage.outOfStock")}
+        </span>
 
         {product.seller?._id && (
           <Link
             to={`/artisans/${product.seller._id}`}
-            className="group/artisan absolute bottom-3 left-3 inline-flex items-center"
+            className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/95 px-2 py-1 text-xs font-medium text-foreground shadow-sm backdrop-blur"
           >
-            <Avatar className="h-9 w-9 border border-border/70 bg-background/90 shadow-sm backdrop-blur">
+            <Avatar className="h-8 w-8 border border-border/70 bg-background/90 shadow-sm backdrop-blur">
               <AvatarImage src={product.seller.profileImage} alt={artisanName} />
               <AvatarFallback className="text-[11px]">{artisanInitials}</AvatarFallback>
             </Avatar>
-            <span className="pointer-events-none ml-2 inline-flex max-w-0 -translate-x-2 items-center overflow-hidden rounded-full border border-border/70 bg-background/95 px-0 py-1 text-xs font-medium text-foreground opacity-0 shadow-sm backdrop-blur transition-all duration-300 group-hover/artisan:max-w-[180px] group-hover/artisan:translate-x-0 group-hover/artisan:px-3 group-hover/artisan:opacity-100">
-              <span className="truncate">{artisanName || t("productsPage.artisan")}</span>
+            <span className="max-w-[140px] truncate">
+              {artisanName || t("productsPage.artisan")}
             </span>
           </Link>
         )}
       </div>
 
-      <CardContent className="space-y-3 p-4">
-        <div className="space-y-1">
+      <CardContent className="flex-1 space-y-2 p-3">
+        <div className="space-y-0.5">
           <Link
             to={`/products/${productId}`}
-            className="line-clamp-1 text-base font-semibold text-foreground transition hover:text-primary [font-family:var(--font-display)]"
+            className="line-clamp-1 text-[15px] font-semibold text-foreground transition hover:text-primary [font-family:var(--font-display)]"
           >
             {translatedName || product.name}
           </Link>
-          <p className="line-clamp-2 text-sm text-muted-foreground">
+          <p className="line-clamp-2 text-xs text-muted-foreground">
             {translatedDescription || product.description}
           </p>
         </div>
 
-        <div className="flex items-center justify-between">
-          <p className="text-lg font-bold text-foreground">${product.price}</p>
-          <div className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1 text-xs text-foreground">
+        <div className="flex items-end justify-between gap-2">
+          <div>
+            <p className="text-[11px] text-muted-foreground">{t("productsPage.price")}</p>
+            <p className="text-lg font-bold leading-none text-foreground">${product.price}</p>
+          </div>
+          <div className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1 text-[11px] text-foreground">
             <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
             <span>{averageRating}</span>
-            <span className="text-muted-foreground">({reviewsCount})</span>
+            <span className="text-muted-foreground">
+              ({t("productsPage.reviewsCount", { count: reviewsCount })})
+            </span>
           </div>
         </div>
       </CardContent>
 
-      <CardFooter className="flex items-center gap-2 border-t border-border/60 p-4">
+      <CardFooter className={cn("flex items-center gap-2 border-t border-border/60 p-3", isRtl && "flex-row-reverse")}>
         <Button
           type="button"
-          variant="outline"
-          className="flex-1 border-border/70"
+          className={cn("h-8 flex-1 text-xs", isRtl && "flex-row-reverse")}
           onClick={() => onAddToCart(product)}
-          disabled={product.quantity <= 0}
+          disabled={!inStock}
         >
           <ShoppingCart className="h-4 w-4" />
-          {t("productsPage.addToCart")}
+          {inStock ? t("productsPage.addToCart") : t("productsPage.outOfStock")}
         </Button>
-        <Button asChild className="flex-1">
+        <Button asChild variant="outline" className="h-8 flex-1 border-border/70 text-xs">
           <Link to={`/products/${productId}`}>{t("productsPage.viewDetails")}</Link>
         </Button>
       </CardFooter>
