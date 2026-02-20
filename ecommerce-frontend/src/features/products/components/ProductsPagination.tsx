@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,8 @@ function ProductsPagination({
   totalPages,
   onPageChange,
 }: ProductsPaginationProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="mt-8 flex items-center justify-center gap-2">
       <Button
@@ -26,7 +29,7 @@ function ProductsPagination({
         onClick={() => onPageChange(currentPage - 1)}
       >
         <ChevronLeft className="h-4 w-4" />
-        Prev
+        {t("productsPage.prev")}
       </Button>
 
       {visiblePages.map((page, index) => {
@@ -55,7 +58,7 @@ function ProductsPagination({
         disabled={currentPage >= totalPages}
         onClick={() => onPageChange(currentPage + 1)}
       >
-        Next
+        {t("productsPage.next")}
         <ChevronRight className="h-4 w-4" />
       </Button>
     </div>

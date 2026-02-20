@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   SquareAsterisk,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -68,11 +69,13 @@ function ProductsFilters({
   onToggleCategoriesOpen,
   onCategoryChange,
 }: ProductsFiltersProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="mb-6 rounded-2xl border border-border/70 bg-card/60 p-4">
       <div className="mb-4 flex items-center gap-2 text-sm font-medium text-foreground">
         <SlidersHorizontal className="h-4 w-4" />
-        Filters
+        {t("productsPage.filters")}
       </div>
 
       <div className="grid gap-3 md:grid-cols-[1fr_220px_auto]">
@@ -81,7 +84,7 @@ function ProductsFilters({
             <Input
               value={searchInput}
               onChange={(event) => onSearchInputChange(event.target.value)}
-              placeholder="Search by product name"
+              placeholder={t("productsPage.searchPlaceholder")}
               className="h-10"
             />
             <Button type="submit" size="sm" className="h-10 px-3">
@@ -96,14 +99,14 @@ function ProductsFilters({
           onChange={(event) => onSortChange(event.target.value)}
           className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground"
         >
-          <option value="-createdAt">Newest first</option>
-          <option value="createdAt">Oldest first</option>
-          <option value="price">Price: low to high</option>
-          <option value="-price">Price: high to low</option>
+          <option value="-createdAt">{t("productsPage.sortNewest")}</option>
+          <option value="createdAt">{t("productsPage.sortOldest")}</option>
+          <option value="price">{t("productsPage.sortPriceLow")}</option>
+          <option value="-price">{t("productsPage.sortPriceHigh")}</option>
         </select>
 
         <Button type="button" variant="outline" className="h-10" onClick={onReset}>
-          Reset
+          {t("productsPage.reset")}
         </Button>
       </div>
 
@@ -114,7 +117,7 @@ function ProductsFilters({
           className="flex w-full items-center justify-between rounded-md px-1 py-1 text-left transition hover:bg-accent/60"
         >
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Categories (multi-select)
+            {t("productsPage.categoriesMultiSelect")}
           </p>
           <div className="inline-flex items-center gap-2">
             {selectedCategories.length > 0 && (

@@ -1,5 +1,6 @@
 import { Heart, ShoppingCart, Star } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -31,6 +32,7 @@ function ProductCard({
   onToggleFavorite,
   onAddToCart,
 }: ProductCardProps) {
+  const { t } = useTranslation();
   const productId = product._id ?? product.id ?? "";
   const averageRating = Number(product.ratingsAverage ?? 0).toFixed(1);
   const reviewsCount = product.ratingsQuantity ?? 0;
@@ -53,7 +55,7 @@ function ProductCard({
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">
-                      No image
+                      {t("productsPage.noImage")}
                     </div>
                   )}
                 </div>
@@ -70,7 +72,11 @@ function ProductCard({
 
         <button
           type="button"
-          aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
+          aria-label={
+            isFavorite
+              ? t("productsPage.removeFromFavorites")
+              : t("productsPage.addToFavorites")
+          }
           onClick={() => onToggleFavorite(productId)}
           className={cn(
             "absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full border border-border/70 bg-background/90 text-foreground shadow-sm backdrop-blur transition hover:scale-105",
@@ -90,7 +96,7 @@ function ProductCard({
               <AvatarFallback className="text-[11px]">{artisanInitials}</AvatarFallback>
             </Avatar>
             <span className="pointer-events-none ml-2 inline-flex max-w-0 -translate-x-2 items-center overflow-hidden rounded-full border border-border/70 bg-background/95 px-0 py-1 text-xs font-medium text-foreground opacity-0 shadow-sm backdrop-blur transition-all duration-300 group-hover/artisan:max-w-[180px] group-hover/artisan:translate-x-0 group-hover/artisan:px-3 group-hover/artisan:opacity-100">
-              <span className="truncate">{artisanName || "Artisan"}</span>
+              <span className="truncate">{artisanName || t("productsPage.artisan")}</span>
             </span>
           </Link>
         )}
@@ -128,10 +134,10 @@ function ProductCard({
           disabled={product.quantity <= 0}
         >
           <ShoppingCart className="h-4 w-4" />
-          Add to cart
+          {t("productsPage.addToCart")}
         </Button>
         <Button asChild className="flex-1">
-          <Link to={`/products/${productId}`}>View details</Link>
+          <Link to={`/products/${productId}`}>{t("productsPage.viewDetails")}</Link>
         </Button>
       </CardFooter>
     </Card>
