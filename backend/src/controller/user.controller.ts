@@ -121,6 +121,7 @@ export const updateUser = async (
       lastName: string;
       email: string;
       profileImage: string;
+      language: "en" | "fr" | "ar";
       role: "user" | "artisan" | "admin";
       isVerified: boolean;
     }>
@@ -234,7 +235,7 @@ export const updateCurrentUser = async (req: AuthRequest, res: Response) => {
     }
 
     // Fields allowed to update by self
-    const allowedFields = ["firstName", "lastName", "profileImage"];
+    const allowedFields = ["firstName", "lastName", "profileImage", "language"];
     const updates: Record<string, unknown> = {};
 
     allowedFields.forEach((field) => {

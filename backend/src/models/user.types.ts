@@ -7,6 +7,7 @@ export interface UserDocument extends Document {
   firstName: string;
   lastName: string;
   email: string;
+  language: "en" | "fr" | "ar";
   profileImage?: string;
   role: "user" | "artisan" | "admin";
 

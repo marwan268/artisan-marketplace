@@ -55,6 +55,7 @@ export const signup = async (
       firstName: user.firstName,
       lastName: user.lastName,
       email: user.email,
+      language: user.language,
       role: user.role,
       isVerified: user.isVerified,
       createdAt: user.createdAt,
@@ -129,6 +130,7 @@ export const verifyEmail = async (
           firstName: user.firstName,
           lastName: user.lastName,
           email: user.email,
+          language: user.language,
           role: user.role,
           isVerified: user.isVerified,
         },
@@ -353,6 +355,7 @@ export const resetPassword = async (
           firstName: user.firstName,
           lastName: user.lastName,
           email: user.email,
+          language: user.language,
         },
       },
     });
@@ -433,6 +436,7 @@ export const updatePassword = async (
           firstName: user.firstName,
           lastName: user.lastName,
           email: user.email,
+          language: user.language,
         },
       },
     });

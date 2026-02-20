@@ -24,6 +24,11 @@ const userSchema = new Schema<UserDocument>(
       trim: true,
       validate: [validator.isEmail, "Please provide a valid email"],
     },
+    language: {
+      type: String,
+      enum: ["en", "fr", "ar"],
+      default: "en",
+    },
     profileImage: {
       type: String,
       default: "default.jpg",
