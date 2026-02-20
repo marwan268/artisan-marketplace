@@ -5,6 +5,7 @@ export interface User {
   firstName: string;
   lastName: string;
   email: string;
+  language?: "en" | "fr" | "ar";
   profileImage?: string;
   role: "user" | "artisan" | "admin";
   isVerified: boolean;
@@ -36,12 +37,14 @@ export const getCurrentUser = async (): Promise<UserResponse> => {
 export const updateCurrentUser = async (payload: {
   firstName?: string;
   lastName?: string;
+  language?: "en" | "fr" | "ar";
   profileImage?: File;
 }): Promise<UserResponse> => {
   const formData = new FormData();
 
   if (payload.firstName) formData.append("firstName", payload.firstName);
   if (payload.lastName) formData.append("lastName", payload.lastName);
+  if (payload.language) formData.append("language", payload.language);
   if (payload.profileImage) formData.append("profileImage", payload.profileImage);
 
   const response = await apiClient.patch("/users/me", formData, {
