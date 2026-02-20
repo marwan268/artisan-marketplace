@@ -1,11 +1,20 @@
-import { Button } from "@/components/ui/button";
+import { Navigate, Route, Routes } from "react-router-dom";
+
+import RequireArtisanRoute from "@/components/auth/RequireArtisanRoute";
+import AuthPage from "@/pages/AuthPage";
+import DashboardPage from "@/pages/DashboardPage";
+import ResetPasswordPage from "@/pages/ResetPasswordPage";
 
 function App() {
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center">
-      Dashboard
-      <Button>Click me</Button>
-    </div>
+    <Routes>
+      <Route path="/" element={<AuthPage />} />
+      <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
+      <Route element={<RequireArtisanRoute />}>
+        <Route path="/dashboard" element={<DashboardPage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 
