@@ -13,6 +13,11 @@ export interface UserDocument extends Document {
   specialty?: string;
   location?: string;
   role: "user" | "artisan" | "admin";
+  artisanVerificationStatus: "pending" | "approved" | "rejected";
+  artisanVerificationDocumentUrl?: string;
+  artisanVerificationReviewedAt?: Date;
+  artisanVerificationReviewNote?: string;
+  artisanVerificationReviewedBy?: Types.ObjectId | UserDocument;
 
   password: string;
 

@@ -8,6 +8,10 @@ export interface AuthUser {
   email: string;
   role: "user" | "artisan" | "admin";
   isVerified?: boolean;
+  artisanVerificationStatus?: "pending" | "approved" | "rejected";
+  artisanVerificationDocumentUrl?: string;
+  artisanVerificationReviewNote?: string;
+  artisanVerificationReviewedAt?: string;
 }
 
 export interface AuthResponse {
@@ -19,6 +23,13 @@ export interface AuthResponse {
   };
 }
 
+export interface CurrentUserResponse {
+  status: string;
+  data: {
+    user: AuthUser;
+  };
+}
+
 export interface SignupInput {
   firstName: string;
   lastName: string;
@@ -26,6 +37,7 @@ export interface SignupInput {
   password: string;
   passwordConfirm: string;
   role: "artisan";
+  artisanProof: File;
 }
 
 export interface LoginInput {
@@ -38,18 +50,50 @@ export interface ForgotPasswordInput {
   email: string;
 }
 
+export interface ResendVerificationInput {
+  email: string;
+}
+
 export interface ResetPasswordInput {
   password: string;
   passwordConfirm: string;
 }
 
 export const signup = async (payload: SignupInput): Promise<AuthResponse> => {
-  const response = await apiClient.post("/api/auth/signup", payload);
+  const formData = new FormData();
+  formData.append("firstName", payload.firstName);
+  formData.append("lastName", payload.lastName);
+  formData.append("email", payload.email);
+  formData.append("password", payload.password);
+  formData.append("passwordConfirm", payload.passwordConfirm);
+  formData.append("role", payload.role);
+  formData.append("artisanProof", payload.artisanProof);
+
+  const response = await apiClient.post("/api/auth/signup", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
   return response.data;
 };
 
 export const login = async (payload: LoginInput): Promise<AuthResponse> => {
   const response = await apiClient.post("/api/auth/login", payload);
+  return response.data;
+};
+
+export const verifyEmail = async (token: string): Promise<AuthResponse> => {
+  const response = await apiClient.get(`/api/auth/verify-email/${token}`);
+  return response.data;
+};
+
+export const getCurrentUser = async (): Promise<CurrentUserResponse> => {
+  const response = await apiClient.get("/api/users/me");
+  return response.data;
+};
+
+export const resendVerificationEmail = async (
+  payload: ResendVerificationInput,
+): Promise<AuthResponse> => {
+  const response = await apiClient.post("/api/auth/resend-verification", payload);
   return response.data;
 };
 

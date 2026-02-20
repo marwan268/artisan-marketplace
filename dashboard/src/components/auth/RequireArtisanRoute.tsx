@@ -6,7 +6,9 @@ function RequireArtisanRoute() {
   const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
 
-  const isAllowedRole = user?.role === "artisan" || user?.role === "admin";
+  const isApprovedArtisan =
+    user?.role === "artisan" && user.artisanVerificationStatus === "approved";
+  const isAllowedRole = user?.role === "admin" || isApprovedArtisan;
 
   if (!token || !user || !isAllowedRole) {
     return <Navigate to="/?auth=login" replace />;

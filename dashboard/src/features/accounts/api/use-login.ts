@@ -1,21 +1,25 @@
 import { useMutation } from "@tanstack/react-query";
 
-import { login } from "@/services/api/auth";
+import { login, type AuthUser } from "@/services/api/auth";
 import { useAuthStore } from "@/stores/auth.store";
 
-const isDashboardRole = (role: string | undefined): role is "admin" | "artisan" =>
-  role === "admin" || role === "artisan";
+const isAllowedDashboardUser = (user: AuthUser | undefined) => {
+  if (!user) return false;
+  if (user.role === "admin") return true;
+  if (user.role !== "artisan") return false;
+  return user.artisanVerificationStatus === "approved";
+};
 
 export const useLogin = () =>
   useMutation({
     mutationFn: async (payload: Parameters<typeof login>[0]) => {
       const data = await login(payload);
-      const role = data.data?.user?.role;
+      const user = data.data?.user;
 
-      if (!isDashboardRole(role)) {
+      if (!isAllowedDashboardUser(user)) {
         useAuthStore.getState().clearAuth();
         throw new Error(
-          "Access denied. Dashboard is available only for admins and artisans.",
+          "Access denied. Dashboard is available only for admins and approved artisans.",
         );
       }
 

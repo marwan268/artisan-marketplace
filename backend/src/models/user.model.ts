@@ -53,6 +53,30 @@ const userSchema = new Schema<UserDocument>(
       enum: ["user", "artisan", "admin"],
       default: "user",
     },
+    artisanVerificationStatus: {
+      type: String,
+      enum: ["pending", "approved", "rejected"],
+      default: function (this: UserDocument) {
+        return this.role === "artisan" ? "pending" : "approved";
+      },
+      index: true,
+    },
+    artisanVerificationDocumentUrl: {
+      type: String,
+      trim: true,
+    },
+    artisanVerificationReviewedAt: {
+      type: Date,
+    },
+    artisanVerificationReviewNote: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+    },
+    artisanVerificationReviewedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+    },
     password: {
       type: String,
       required: true,

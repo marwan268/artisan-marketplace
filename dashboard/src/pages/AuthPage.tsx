@@ -23,7 +23,9 @@ function AuthPage() {
   const [statusType, setStatusType] = useState<"success" | "error">("success");
 
   const view = useMemo(() => parseView(searchParams.get("auth")), [searchParams]);
-  const isAllowedRole = user?.role === "artisan" || user?.role === "admin";
+  const isApprovedArtisan =
+    user?.role === "artisan" && user.artisanVerificationStatus === "approved";
+  const isAllowedRole = user?.role === "admin" || isApprovedArtisan;
 
   useEffect(() => {
     if (isAllowedRole) {
@@ -95,7 +97,10 @@ function AuthPage() {
         ) : view === "signup" ? (
           <SignupCard
             onGoToLogin={() => setView("login")}
-            onSignupSuccess={showSuccess}
+            onSignupSuccess={(message) => {
+              setView("login");
+              showSuccess(message);
+            }}
             onError={showError}
           />
         ) : (

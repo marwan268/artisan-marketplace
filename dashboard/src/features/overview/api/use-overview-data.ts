@@ -11,8 +11,12 @@ import {
 
 type OverviewRole = "admin" | "artisan";
 
-export const useOverviewData = (role: OverviewRole) => {
+export const useOverviewData = (
+  role: OverviewRole,
+  options?: { enableProtectedQueries?: boolean },
+) => {
   const isAdmin = role === "admin";
+  const enableProtectedQueries = options?.enableProtectedQueries ?? true;
 
   const adminOrdersQuery = useQuery({
     queryKey: ["overview", "admin", "orders"],
@@ -22,7 +26,7 @@ export const useOverviewData = (role: OverviewRole) => {
         limit: 6,
         sort: "-createdAt",
       }),
-    enabled: isAdmin,
+    enabled: isAdmin && enableProtectedQueries,
     staleTime: 30_000,
   });
 
@@ -33,14 +37,14 @@ export const useOverviewData = (role: OverviewRole) => {
         page: 1,
         limit: 1,
       }),
-    enabled: isAdmin,
+    enabled: isAdmin && enableProtectedQueries,
     staleTime: 30_000,
   });
 
   const adminUsersQuery = useQuery({
     queryKey: ["overview", "admin", "users"],
     queryFn: getUsers,
-    enabled: isAdmin,
+    enabled: isAdmin && enableProtectedQueries,
     staleTime: 30_000,
   });
 
@@ -53,7 +57,7 @@ export const useOverviewData = (role: OverviewRole) => {
   const sellerOrdersQuery = useQuery({
     queryKey: ["overview", "artisan", "orders"],
     queryFn: getSellerOrders,
-    enabled: !isAdmin,
+    enabled: !isAdmin && enableProtectedQueries,
     staleTime: 30_000,
   });
 
@@ -64,7 +68,7 @@ export const useOverviewData = (role: OverviewRole) => {
         page: 1,
         limit: 1,
       }),
-    enabled: !isAdmin,
+    enabled: !isAdmin && enableProtectedQueries,
     staleTime: 30_000,
   });
 

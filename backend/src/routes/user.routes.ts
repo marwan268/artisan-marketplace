@@ -9,6 +9,8 @@ import {
   getCurrentUser,
   updateCurrentUser,
   deleteCurrentUser,
+  getArtisanVerificationRequests,
+  reviewArtisanVerification,
 } from "../controller/user.controller.ts";
 import { protect, requireAdmin } from "../middlewares/auth.middleware.ts";
 import { upload } from "../config/cloudinary.config.ts";
@@ -17,6 +19,14 @@ const router = express.Router();
 
 // Public artisans directory
 router.get("/artisans", getPublicArtisans);
+
+// Artisan verification queue (admin)
+router.get(
+  "/artisan-verifications",
+  protect,
+  requireAdmin,
+  getArtisanVerificationRequests,
+);
 
 // Users (admin)
 router
@@ -36,5 +46,12 @@ router
   .get(protect, requireAdmin, getUser) // GET  Get User
   .patch(protect, requireAdmin, updateUser) // PATCH Update User
   .delete(protect, requireAdmin, deleteUser); // DEL  Delete User
+
+router.patch(
+  "/:id/artisan-verification",
+  protect,
+  requireAdmin,
+  reviewArtisanVerification,
+);
 
 export default router;

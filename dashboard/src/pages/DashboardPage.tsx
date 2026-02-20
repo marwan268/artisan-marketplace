@@ -1,7 +1,10 @@
-import { Activity, FolderKanban, Package, ShoppingCart, Users } from "lucide-react";
+import { Activity, FolderKanban, LoaderCircle, Package, ShoppingCart, Users } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import DashboardShell from "@/components/layout/DashboardShell";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -13,6 +16,7 @@ import {
   useOverviewData,
   type OverviewRole,
 } from "@/features/overview/api/use-overview-data";
+import { getCurrentUser, resendVerificationEmail } from "@/services/api/auth";
 import type { OverviewOrder, OverviewUserRef } from "@/services/api/overview";
 import { useAuthStore } from "@/stores/auth.store";
 
@@ -98,18 +102,64 @@ const extractErrorMessage = (error: unknown) => {
   return "Failed to load dashboard overview data.";
 };
 
+const VERIFICATION_REQUIRED_MESSAGE = "Please verify your email address to access this resource.";
+
 function DashboardPage() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
+  const token = useAuthStore((state) => state.token);
+  const setAuth = useAuthStore((state) => state.setAuth);
   const clearAuth = useAuthStore((state) => state.clearAuth);
+  const [isResendingVerification, setIsResendingVerification] = useState(false);
+  const [resendVerificationMessage, setResendVerificationMessage] = useState<string | null>(
+    null,
+  );
+  const [resendVerificationState, setResendVerificationState] = useState<
+    "success" | "error" | null
+  >(null);
 
   const logout = () => {
     clearAuth();
     navigate("/?auth=login", { replace: true });
   };
 
-  const role: OverviewRole = user?.role === "admin" ? "admin" : "artisan";
-  const fullName = `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim() || "Marketplace User";
+  const currentUserQuery = useQuery({
+    queryKey: ["auth", "current-user", token],
+    queryFn: getCurrentUser,
+    enabled: Boolean(token),
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
+  });
+
+  const effectiveUser = currentUserQuery.data?.data.user ?? user;
+
+  const role: OverviewRole = effectiveUser?.role === "admin" ? "admin" : "artisan";
+  const fullName =
+    `${effectiveUser?.firstName ?? ""} ${effectiveUser?.lastName ?? ""}`.trim() ||
+    "Marketplace User";
+  const isUnverifiedArtisan =
+    effectiveUser?.role === "artisan" && effectiveUser.isVerified === false;
+  const fetchedUser = currentUserQuery.data?.data.user;
+
+  useEffect(() => {
+    if (!fetchedUser) return;
+
+    const currentUserId = user?.id ?? user?._id;
+    const fetchedUserId = fetchedUser.id ?? fetchedUser._id;
+
+    const hasUserChanged =
+      currentUserId !== fetchedUserId ||
+      user?.firstName !== fetchedUser.firstName ||
+      user?.lastName !== fetchedUser.lastName ||
+      user?.email !== fetchedUser.email ||
+      user?.role !== fetchedUser.role ||
+      user?.isVerified !== fetchedUser.isVerified ||
+      user?.artisanVerificationStatus !== fetchedUser.artisanVerificationStatus;
+
+    if (hasUserChanged) {
+      setAuth({ user: fetchedUser });
+    }
+  }, [fetchedUser, setAuth, user]);
 
   const {
     adminOrdersQuery,
@@ -118,7 +168,7 @@ function DashboardPage() {
     categoriesQuery,
     sellerOrdersQuery,
     sellerProductsQuery,
-  } = useOverviewData(role);
+  } = useOverviewData(role, { enableProtectedQueries: !isUnverifiedArtisan });
 
   const categoriesCount =
     categoriesQuery.data?.results ?? categoriesQuery.data?.data.categories.length ?? null;
@@ -224,12 +274,73 @@ function DashboardPage() {
       : [sellerOrdersQuery, sellerProductsQuery, categoriesQuery];
 
   const overviewError = activeQueries.find((query) => query.isError)?.error;
+  const overviewErrorMessage = overviewError ? extractErrorMessage(overviewError) : null;
+  const bannerMessage = isUnverifiedArtisan
+    ? VERIFICATION_REQUIRED_MESSAGE
+    : overviewErrorMessage;
+  const showResendVerificationAction = Boolean(
+    isUnverifiedArtisan ||
+      (bannerMessage && bannerMessage.toLowerCase().includes("verify your email")),
+  );
+
+  const handleResendVerification = async () => {
+    if (!effectiveUser?.email) {
+      setResendVerificationState("error");
+      setResendVerificationMessage("Your account email is missing.");
+      return;
+    }
+
+    try {
+      setIsResendingVerification(true);
+      setResendVerificationState(null);
+      setResendVerificationMessage(null);
+
+      const response = await resendVerificationEmail({ email: effectiveUser.email });
+      setResendVerificationState("success");
+      setResendVerificationMessage(response.message || "Verification email sent.");
+    } catch (error: unknown) {
+      const fallback = "Failed to resend verification email.";
+      const apiMessage =
+        error && typeof error === "object" && "response" in error
+          ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
+          : undefined;
+      setResendVerificationState("error");
+      setResendVerificationMessage(apiMessage || fallback);
+    } finally {
+      setIsResendingVerification(false);
+    }
+  };
 
   return (
     <DashboardShell role={role} userName={fullName} onLogout={logout}>
-      {overviewError && (
+      {bannerMessage && (
         <div className="mb-4 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          {extractErrorMessage(overviewError)}
+          <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+            <p>{bannerMessage}</p>
+            {showResendVerificationAction && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={handleResendVerification}
+                disabled={isResendingVerification}
+                className="border-rose-300 bg-white text-rose-700 hover:bg-rose-100"
+              >
+                {isResendingVerification && <LoaderCircle className="size-4 animate-spin" />}
+                Resend verify email
+              </Button>
+            )}
+          </div>
+
+          {resendVerificationMessage && (
+            <p
+              className={`mt-2 text-xs ${
+                resendVerificationState === "success" ? "text-emerald-700" : "text-rose-700"
+              }`}
+            >
+              {resendVerificationMessage}
+            </p>
+          )}
         </div>
       )}
 
@@ -361,6 +472,7 @@ function DashboardPage() {
           </CardContent>
         </Card>
       </section>
+
     </DashboardShell>
   );
 }

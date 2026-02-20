@@ -4,11 +4,13 @@ import RequireArtisanRoute from "@/components/auth/RequireArtisanRoute";
 import AuthPage from "@/pages/AuthPage";
 import DashboardPage from "@/pages/DashboardPage";
 import ResetPasswordPage from "@/pages/ResetPasswordPage";
+import VerifyEmailPage from "@/pages/VerifyEmailPage";
 
 function App() {
   return (
     <Routes>
       <Route path="/" element={<AuthPage />} />
+      <Route path="/verify-email/:token" element={<VerifyEmailPage />} />
       <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
       <Route element={<RequireArtisanRoute />}>
         <Route path="/dashboard" element={<DashboardPage />} />
