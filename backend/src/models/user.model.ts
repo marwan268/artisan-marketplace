@@ -103,6 +103,12 @@ const userSchema = new Schema<UserDocument>(
         ref: "Product",
       },
     ],
+    favoriteProducts: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: "Product",
+      },
+    ],
     orders: [
       {
         type: Schema.Types.ObjectId,
