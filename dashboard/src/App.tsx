@@ -1,9 +1,12 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
+import RequireAdminRoute from "@/components/auth/RequireAdminRoute";
 import RequireArtisanRoute from "@/components/auth/RequireArtisanRoute";
+import AdminArtisansPage from "@/pages/AdminArtisansPage";
+import AdminCategoriesPage from "@/pages/AdminCategoriesPage";
 import AuthPage from "@/pages/AuthPage";
 import DashboardPage from "@/pages/DashboardPage";
-import ArtisanProductsPage from "@/pages/ArtisanProductsPage";
+import ProductsPage from "@/pages/ProductsPage";
 import AddProductPage from "@/pages/AddProductPage";
 import EditProductPage from "@/pages/EditProductPage";
 import ResetPasswordPage from "@/pages/ResetPasswordPage";
@@ -17,9 +20,13 @@ function App() {
       <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
       <Route element={<RequireArtisanRoute />}>
         <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/dashboard/products" element={<ArtisanProductsPage />} />
+        <Route path="/dashboard/products" element={<ProductsPage />} />
         <Route path="/dashboard/products/new" element={<AddProductPage />} />
         <Route path="/dashboard/products/:id/edit" element={<EditProductPage />} />
+      </Route>
+      <Route element={<RequireAdminRoute />}>
+        <Route path="/dashboard/artisans" element={<AdminArtisansPage />} />
+        <Route path="/dashboard/categories" element={<AdminCategoriesPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

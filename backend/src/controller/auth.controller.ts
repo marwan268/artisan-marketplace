@@ -297,14 +297,28 @@ export const login = async (
       const pendingMessage =
         "Your artisan account is pending admin approval. You can log in after approval.";
       const rejectedMessage =
-        "Your artisan verification was rejected. Contact support or submit a new request.";
+        "Your artisan verification was rejected.";
+      const rejectionReason = user.artisanVerificationReviewNote?.trim() || null;
 
       return res.status(403).json({
         status: "failed",
+        code:
+          user.artisanVerificationStatus === "rejected"
+            ? "ARTISAN_VERIFICATION_REJECTED"
+            : "ARTISAN_VERIFICATION_PENDING",
         message:
           user.artisanVerificationStatus === "rejected"
             ? rejectedMessage
             : pendingMessage,
+        ...(user.artisanVerificationStatus === "rejected"
+          ? {
+              data: {
+                artisanVerificationStatus: user.artisanVerificationStatus,
+                rejectionReason,
+                reviewedAt: user.artisanVerificationReviewedAt || null,
+              },
+            }
+          : {}),
       });
     }
 

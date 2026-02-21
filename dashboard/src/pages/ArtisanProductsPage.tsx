@@ -158,8 +158,8 @@ function ArtisanProductsPage() {
               </div>
               <Button asChild className="gap-2 shrink-0">
                 <Link to="/dashboard/products/new">
-                  <Plus className="h-4 w-4" />
-                  Add product
+{/*                   <Plus className="h-4 w-4" />
+ */}                  Add product
                 </Link>
               </Button>
             </div>

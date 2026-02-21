@@ -251,16 +251,13 @@ const seed = async () => {
   const admin = createdAdmins[0]!;
 
   const artisans = await User.insertMany(
-    artisanSeeds.map((artisan, index) => ({
+    artisanSeeds.map((artisan) => ({
       ...artisan,
       role: "artisan",
       password: passwordHash,
       isVerified: true,
       profileImage: makeAvatar(artisan.email),
       artisanVerificationStatus: "approved",
-      artisanVerificationDocumentUrl: `https://res.cloudinary.com/demo/raw/upload/v1/artisan-verification-documents/seed-artisan-proof-${
-        index + 1
-      }.pdf`,
       artisanVerificationReviewedAt: new Date(),
     })),
   );
