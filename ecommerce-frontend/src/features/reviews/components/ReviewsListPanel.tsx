@@ -3,11 +3,25 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Heart, MessageSquare, Send } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import Rating from "@mui/material/Rating";
+import Stack from "@mui/material/Stack";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { useGetCurrentUser } from "@/features/accounts/api/use-get-current-user";
+import { useDeleteReview } from "@/features/reviews/api/use-delete-review";
+import { useUpdateReview } from "@/features/reviews/api/use-update-review";
 import {
   formatReviewDate,
   getReviewUser,
@@ -52,13 +66,20 @@ function ReviewsListPanel({
   onNext,
 }: ReviewsListPanelProps) {
   const { t, i18n } = useTranslation();
+  const lang = i18n.resolvedLanguage || i18n.language || "en";
+  const isRtl = lang === "ar";
   const queryClient = useQueryClient();
   const [openReplyId, setOpenReplyId] = useState<string | null>(null);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [editingReview, setEditingReview] = useState<Review | null>(null);
+  const [editRating, setEditRating] = useState<number>(5);
+  const [editComment, setEditComment] = useState<string>("");
   const { data: currentUserResponse } = useGetCurrentUser();
   const currentUser = currentUserResponse?.data?.user;
   const currentUserId = currentUser?._id;
   const hasAuthToken = Boolean(localStorage.getItem("token"));
+  const updateReviewMutation = useUpdateReview();
+  const deleteReviewMutation = useDeleteReview();
   const dynamicTexts = useMemo(() => {
     const texts: string[] = [];
     reviews.forEach((review) => {
@@ -144,6 +165,54 @@ function ReviewsListPanel({
     replyMutation.mutate({ reviewId, comment });
   };
 
+  const openEditDialog = (review: Review) => {
+    setEditingReview(review);
+    setEditRating(Number(review.rating ?? 5));
+    setEditComment(review.comment ?? "");
+  };
+
+  const closeEditDialog = () => {
+    setEditingReview(null);
+    setEditRating(5);
+    setEditComment("");
+  };
+
+  const handleUpdateReview = async () => {
+    const reviewId = editingReview?._id ?? editingReview?.id;
+    const normalizedComment = editComment.trim();
+    if (!reviewId) return;
+    if (editRating < 1 || editRating > 5) {
+      toast.error(t("reviews.ratingStep"));
+      return;
+    }
+    if (normalizedComment.length < 3) {
+      toast.error(t("reviews.commentMin"));
+      return;
+    }
+
+    try {
+      await updateReviewMutation.mutateAsync({
+        id: reviewId,
+        payload: { rating: editRating, comment: normalizedComment },
+      });
+      toast.success(t("reviews.reviewUpdated"));
+      closeEditDialog();
+      refreshReviews();
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, "errors.generic"));
+    }
+  };
+
+  const handleDeleteReview = async (reviewId: string) => {
+    try {
+      await deleteReviewMutation.mutateAsync({ id: reviewId });
+      toast.success(t("reviews.reviewDeleted"));
+      refreshReviews();
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, "errors.generic"));
+    }
+  };
+
   return (
     <div className="pt-6">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -199,6 +268,10 @@ function ReviewsListPanel({
           const isLikedByCurrentUser = Boolean(
             currentUserId && review.likes?.includes(currentUserId),
           );
+          const isOwner =
+            Boolean(currentUserId) &&
+            typeof review.user !== "string" &&
+            review.user?._id === currentUserId;
           const reviewReplies = review.replies ?? [];
           const showReplyInput = openReplyId === reviewId;
 
@@ -275,6 +348,30 @@ function ReviewsListPanel({
                   <MessageSquare className="h-4 w-4" />
                   {t("reviews.reply")}
                 </Button>
+
+                {isOwner && (
+                  <>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-8 px-2"
+                      onClick={() => openEditDialog(review)}
+                    >
+                      {t("reviews.editReview")}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="destructive"
+                      className="h-8 px-2"
+                      onClick={() => handleDeleteReview(reviewId)}
+                      disabled={deleteReviewMutation.isPending}
+                    >
+                      {t("reviews.deleteReview")}
+                    </Button>
+                  </>
+                )}
               </div>
 
               {review.images && review.images.length > 0 && (
@@ -360,6 +457,64 @@ function ReviewsListPanel({
           </Button>
         </div>
       )}
+
+      <Dialog open={Boolean(editingReview)} onOpenChange={(open) => !open && closeEditDialog()}>
+        <DialogContent
+          dir={isRtl ? "rtl" : "ltr"}
+          className={`sm:max-w-md ${isRtl ? "text-right" : "text-left"}`}
+        >
+          <DialogHeader className={isRtl ? "text-right sm:text-right" : ""}>
+            <DialogTitle>{t("reviews.editReview")}</DialogTitle>
+            <DialogDescription>{t("reviews.shareThoughts")}</DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>{t("reviews.ratingLabel")}</Label>
+              <Stack spacing={1}>
+                <div dir="ltr" className="inline-flex">
+                  <Rating
+                    name="product-list-edit-review-rating"
+                    value={editRating}
+                    precision={0.5}
+                    sx={{ direction: "ltr" }}
+                    onChange={(_, value) => setEditRating(value ?? 1)}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">{editRating} / 5</p>
+              </Stack>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="product-list-edit-review-comment">
+                {t("reviews.commentLabel")}
+              </Label>
+              <Textarea
+                id="product-list-edit-review-comment"
+                rows={5}
+                placeholder={t("reviews.commentPlaceholder")}
+                value={editComment}
+                onChange={(event) => setEditComment(event.target.value)}
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={closeEditDialog}>
+              {t("settings.cancel")}
+            </Button>
+            <Button
+              type="button"
+              onClick={handleUpdateReview}
+              disabled={updateReviewMutation.isPending}
+            >
+              {updateReviewMutation.isPending
+                ? t("auth.sending")
+                : t("reviews.saveReview")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

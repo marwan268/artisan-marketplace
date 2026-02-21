@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -24,6 +24,9 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Upload, X } from "lucide-react";
+import Rating from "@mui/material/Rating";
+import Stack from "@mui/material/Stack";
 import { cn } from "@/lib/utils";
 
 type ReviewsTab = "reviews" | "description";
@@ -44,16 +47,23 @@ function ProductReviewsSection({
   const [sortBy, setSortBy] = useState<SortOption>("-createdAt");
   const [page, setPage] = useState(1);
   const [isWriteDialogOpen, setIsWriteDialogOpen] = useState(false);
+  const [reviewImages, setReviewImages] = useState<File[]>([]);
   const { data: currentUserResponse } = useGetCurrentUser();
   const currentUser = currentUserResponse?.data?.user;
-  const canReply = Boolean(currentUser?._id && sellerId && currentUser._id === sellerId);
+  const canReply = Boolean(
+    currentUser?._id && sellerId && currentUser._id === sellerId,
+  );
   const createReviewMutation = useCreateReview(productId);
   const { data: eligibilityResponse, isPending: isCheckingEligibility } =
     useGetReviewEligibility(productId, Boolean(currentUser?._id));
   const eligibility = eligibilityResponse?.data;
 
   const reviewFormSchema = z.object({
-    rating: z.number().min(1).max(5),
+    rating: z
+      .number()
+      .min(1)
+      .max(5)
+      .refine((value) => Number.isInteger(value * 2), t("reviews.ratingStep")),
     comment: z
       .string()
       .trim()
@@ -128,9 +138,11 @@ function ProductReviewsSection({
         product: productId,
         rating: values.rating,
         comment: values.comment,
+        images: reviewImages,
       });
       toast.success(t("reviews.reviewSubmitted"));
       setIsWriteDialogOpen(false);
+      setReviewImages([]);
       reviewForm.reset({ rating: 5, comment: "" });
       setTab("reviews");
       setPage(1);
@@ -139,6 +151,25 @@ function ProductReviewsSection({
       toast.error(error?.response?.data?.message || t("errors.generic"));
     }
   };
+
+  const reviewImagePreviews = useMemo(
+    () => reviewImages.map((file) => URL.createObjectURL(file)),
+    [reviewImages],
+  );
+
+  useEffect(() => {
+    return () => {
+      reviewImagePreviews.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [reviewImagePreviews]);
+
+  const handleReviewImagesChange = (files: FileList | null) => {
+    if (!files) return;
+    const picked = Array.from(files).slice(0, 5);
+    setReviewImages(picked);
+  };
+
+  const clearReviewImages = () => setReviewImages([]);
 
   return (
     <section className="mt-14 rounded-2xl border border-border/70 bg-card/60 p-4 sm:p-6">
@@ -184,7 +215,9 @@ function ProductReviewsSection({
             totalReviews={totalReviews}
             distribution={distribution}
             onWriteReview={handleWriteReviewClick}
-            isWriteReviewPending={isCheckingEligibility || createReviewMutation.isPending}
+            isWriteReviewPending={
+              isCheckingEligibility || createReviewMutation.isPending
+            }
           />
 
           <ReviewsListPanel
@@ -208,7 +241,16 @@ function ProductReviewsSection({
         </>
       )}
 
-      <Dialog open={isWriteDialogOpen} onOpenChange={setIsWriteDialogOpen}>
+      <Dialog
+        open={isWriteDialogOpen}
+        onOpenChange={(open) => {
+          setIsWriteDialogOpen(open);
+          if (!open) {
+            clearReviewImages();
+            reviewForm.reset({ rating: 5, comment: "" });
+          }
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{t("reviews.writeReview")}</DialogTitle>
@@ -222,25 +264,23 @@ function ProductReviewsSection({
           >
             <div className="space-y-2">
               <Label>{t("reviews.ratingLabel")}</Label>
-              <div className="flex items-center gap-2">
-                {[1, 2, 3, 4, 5].map((value) => {
-                  const active = value <= reviewForm.watch("rating");
-                  return (
-                    <button
-                      key={`review-rating-${value}`}
-                      type="button"
-                      onClick={() => reviewForm.setValue("rating", value)}
-                      className={cn(
-                        "inline-flex h-9 w-9 items-center justify-center rounded-full border transition",
-                        active
-                          ? "border-amber-500 bg-amber-500/15 text-amber-600"
-                          : "border-border text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      {value}
-                    </button>
-                  );
-                })}
+              <div className="rounded-xl border border-border/70 bg-muted/30 p-3">
+                <Stack spacing={1}>
+                  <div dir="ltr" className="inline-flex">
+                    <Rating
+                      name="write-review-rating"
+                      value={reviewForm.watch("rating")}
+                      precision={0.5}
+                      sx={{ direction: "ltr" }}
+                      onChange={(_, value) =>
+                        reviewForm.setValue("rating", value ?? 1)
+                      }
+                    />
+                  </div>
+                </Stack>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {reviewForm.watch("rating")} / 5
+                </p>
               </div>
               {reviewForm.formState.errors.rating && (
                 <p className="text-xs text-destructive">
@@ -250,7 +290,9 @@ function ProductReviewsSection({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="write-review-comment">{t("reviews.commentLabel")}</Label>
+              <Label htmlFor="write-review-comment">
+                {t("reviews.commentLabel")}
+              </Label>
               <Textarea
                 id="write-review-comment"
                 rows={5}
@@ -261,6 +303,57 @@ function ProductReviewsSection({
                 <p className="text-xs text-destructive">
                   {reviewForm.formState.errors.comment.message}
                 </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="write-review-images">
+                {t("reviews.imagesLabel")}
+              </Label>
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="write-review-images"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm text-foreground transition hover:bg-muted"
+                >
+                  <Upload className="h-4 w-4" />
+                  {t("reviews.uploadImages")}
+                </label>
+                {reviewImages.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearReviewImages}
+                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    {t("reviews.clearImages")}
+                  </button>
+                )}
+              </div>
+              <input
+                id="write-review-images"
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(event) =>
+                  handleReviewImagesChange(event.target.files)
+                }
+              />
+              {reviewImages.length > 0 && (
+                <div className="grid grid-cols-5 gap-2">
+                  {reviewImagePreviews.map((preview, index) => (
+                    <div
+                      key={`review-preview-${index}`}
+                      className="aspect-square overflow-hidden rounded-md border border-border/70 bg-muted"
+                    >
+                      <img
+                        src={preview}
+                        alt={`review-upload-${index + 1}`}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           </form>

@@ -3,15 +3,17 @@ import { Types } from "mongoose";
 import type {
   CreateReviewInput,
   ReplyReviewInput,
-  UpdateReviewInput,
+  UpdateReviewPayloadInput,
 } from "../schemas/review.schema.ts";
 import { Product } from "../models/product.model.ts";
 import { Review } from "../models/review.model.ts";
 import { Order } from "../models/order.model.ts";
+import imageUploadService from "../services/imageUpload.service.ts";
+import type { AuthRequest } from "../types/auth-request.types.ts";
 
 // Create a review
 export const createReview = async (
-  req: Request<{}, {}, CreateReviewInput>,
+  req: AuthRequest & Request<{}, {}, CreateReviewInput>,
   res: Response,
 ) => {
   try {
@@ -24,7 +26,19 @@ export const createReview = async (
       });
     }
 
-    const { product, rating, comment, images } = req.body;
+    const { product, rating, comment } = req.body;
+    const uploadedFiles = Array.isArray(req.files)
+      ? (req.files as Express.Multer.File[])
+      : [];
+
+    let uploadedImageUrls: string[] = [];
+    if (uploadedFiles.length > 0) {
+      const uploadedImages = await imageUploadService.uploadImages(uploadedFiles);
+      uploadedImageUrls = uploadedImages.map((image) => image.url);
+    }
+
+    const bodyImageUrls = req.body.images ?? [];
+    const images = [...bodyImageUrls, ...uploadedImageUrls];
 
     // Check if product exists
     const productExists = await Product.findById(product);
@@ -67,8 +81,8 @@ export const createReview = async (
       product,
       user: userId,
       rating,
-      comment,
-      images,
+      comment: comment || undefined,
+      images: images.length > 0 ? images : undefined,
       isVerifiedPurchase: true,
       order: deliveredOrder._id,
     } as any);
@@ -176,7 +190,7 @@ export const getReviewEligibility = async (
 
 // Update a review
 export const updateReview = async (
-  req: Request<{ id: string }, {}, UpdateReviewInput>,
+  req: AuthRequest & Request<{ id: string }, {}, UpdateReviewPayloadInput>,
   res: Response,
 ) => {
   try {
@@ -200,9 +214,45 @@ export const updateReview = async (
       });
     }
 
-    // Update review
-    Object.assign(review, req.body);
+    const uploadedFiles = Array.isArray(req.files)
+      ? (req.files as Express.Multer.File[])
+      : [];
+    let uploadedImageUrls: string[] = [];
+    if (uploadedFiles.length > 0) {
+      const uploadedImages = await imageUploadService.uploadImages(uploadedFiles);
+      uploadedImageUrls = uploadedImages.map((image) => image.url);
+    }
+
+    const existingImagesRaw = req.body.existingImages;
+    const existingImages = Array.isArray(existingImagesRaw)
+      ? existingImagesRaw
+      : typeof existingImagesRaw === "string" && existingImagesRaw.length > 0
+        ? [existingImagesRaw]
+        : [];
+
+    const nextImages = [...existingImages, ...uploadedImageUrls].slice(0, 5);
+    const previousImages = review.images ?? [];
+    const removedImages = previousImages.filter(
+      (url) => !existingImages.includes(url),
+    );
+
+    if (req.body.rating !== undefined) {
+      review.rating = req.body.rating;
+    }
+    if (req.body.comment !== undefined) {
+      review.comment = req.body.comment || undefined;
+    }
+    review.images = nextImages;
+
     await review.save();
+
+    // Best-effort cleanup for removed cloudinary images.
+    for (const imageUrl of removedImages) {
+      const publicId = imageUploadService.extractPublicIdFromUrl(imageUrl);
+      if (publicId) {
+        await imageUploadService.deleteImage(publicId);
+      }
+    }
 
     // Populate details
     await review.populate([
