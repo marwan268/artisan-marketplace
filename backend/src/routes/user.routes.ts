@@ -6,6 +6,7 @@ import {
   updateUser,
   deleteUser,
   getPublicArtisans,
+  getPublicArtisanById,
   getCurrentUser,
   getCurrentUserFavorites,
   updateCurrentUser,
@@ -21,6 +22,7 @@ const router = express.Router();
 
 // Public artisans directory
 router.get("/artisans", getPublicArtisans);
+router.get("/artisans/:id", getPublicArtisanById);
 
 // Artisan verification queue (admin)
 router.get(

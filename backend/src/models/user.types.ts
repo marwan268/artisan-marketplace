@@ -12,6 +12,10 @@ export interface UserDocument extends Document {
   bio?: string;
   specialty?: string;
   location?: string;
+  locationCoordinates?: {
+    lat: number;
+    lng: number;
+  };
   role: "user" | "artisan" | "admin";
   artisanVerificationStatus: "pending" | "approved" | "rejected";
   artisanVerificationDocumentUrl?: string;

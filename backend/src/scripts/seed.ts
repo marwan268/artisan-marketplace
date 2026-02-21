@@ -64,6 +64,7 @@ const artisanSeeds = [
     bio: "Woodworker focused on clean, durable furniture inspired by traditional Moroccan forms.",
     specialty: "Handcrafted Furniture",
     location: "Marrakech, Morocco",
+    locationCoordinates: { lat: 31.6295, lng: -7.9811 },
   },
   {
     firstName: "Khadija",
@@ -72,6 +73,7 @@ const artisanSeeds = [
     bio: "Ceramic artist producing small-batch tableware with hand-painted glazes.",
     specialty: "Pottery & Ceramics",
     location: "Fes, Morocco",
+    locationCoordinates: { lat: 34.0181, lng: -5.0078 },
   },
   {
     firstName: "Hamza",
@@ -80,6 +82,7 @@ const artisanSeeds = [
     bio: "Metal craftsman creating decorative and functional pieces with modern finishes.",
     specialty: "Metal Craft",
     location: "Casablanca, Morocco",
+    locationCoordinates: { lat: 33.5731, lng: -7.5898 },
   },
   {
     firstName: "Nora",
@@ -88,6 +91,7 @@ const artisanSeeds = [
     bio: "Textile artisan weaving rugs and cushions using natural fibers and bold patterns.",
     specialty: "Textiles & Weaving",
     location: "Tangier, Morocco",
+    locationCoordinates: { lat: 35.7595, lng: -5.834 },
   },
   {
     firstName: "Ilyas",
@@ -96,6 +100,7 @@ const artisanSeeds = [
     bio: "Leather maker known for structured bags and everyday accessories.",
     specialty: "Leather Goods",
     location: "Rabat, Morocco",
+    locationCoordinates: { lat: 34.0209, lng: -6.8416 },
   },
   {
     firstName: "Salma",
@@ -104,6 +109,7 @@ const artisanSeeds = [
     bio: "Jewelry designer crafting lightweight statement pieces in mixed metals.",
     specialty: "Jewelry",
     location: "Agadir, Morocco",
+    locationCoordinates: { lat: 30.4278, lng: -9.5981 },
   },
   {
     firstName: "Ayoub",
@@ -112,6 +118,7 @@ const artisanSeeds = [
     bio: "Lighting specialist building warm ambient fixtures for homes and studios.",
     specialty: "Lighting",
     location: "Meknes, Morocco",
+    locationCoordinates: { lat: 33.8935, lng: -5.5473 },
   },
   {
     firstName: "Mariam",
@@ -120,6 +127,7 @@ const artisanSeeds = [
     bio: "Home decor curator producing hand-finished accents and wall objects.",
     specialty: "Home Decor",
     location: "Essaouira, Morocco",
+    locationCoordinates: { lat: 31.5085, lng: -9.7595 },
   },
   {
     firstName: "Rachid",
@@ -128,6 +136,7 @@ const artisanSeeds = [
     bio: "Wood artist creating sculptural wall pieces and custom decor sets.",
     specialty: "Wood Art",
     location: "Oujda, Morocco",
+    locationCoordinates: { lat: 34.6814, lng: -1.9086 },
   },
   {
     firstName: "Imane",
@@ -136,6 +145,7 @@ const artisanSeeds = [
     bio: "Mixed-media artist combining canvas textures with handmade framing.",
     specialty: "Wall Art",
     location: "Kenitra, Morocco",
+    locationCoordinates: { lat: 34.261, lng: -6.5802 },
   },
 ];
 
