@@ -87,33 +87,84 @@ export const getPublicArtisans = async (_req: Request, res: Response) => {
   }
 };
 
+type ArtisanVerificationStatus = "pending" | "approved" | "rejected";
+
 // GET /users/artisan-verifications -> List artisan verification requests (admin)
 export const getArtisanVerificationRequests = async (
-  req: Request<{}, {}, {}, { status?: string }>,
+  req: Request<
+    {},
+    {},
+    {},
+    {
+      status?: string;
+      page?: string;
+      limit?: string;
+      search?: string;
+      sort?: "newest" | "oldest" | "name" | "reviewed";
+    }
+  >,
   res: Response,
 ) => {
   try {
     const status = req.query.status;
-    const allowedStatuses = ["pending", "approved", "rejected"] as const;
+    const allowedStatuses: ArtisanVerificationStatus[] = [
+      "pending",
+      "approved",
+      "rejected",
+    ];
+    const page = Math.max(parseInt(req.query.page || "1", 10) || 1, 1);
+    const limit = Math.min(
+      Math.max(parseInt(req.query.limit || "10", 10) || 10, 1),
+      50,
+    );
+    const skip = (page - 1) * limit;
+    const rawSearch = (req.query.search || "").trim();
+    const search = rawSearch.length > 0 ? rawSearch : null;
 
     const query: {
       role: "artisan";
-      artisanVerificationStatus?: (typeof allowedStatuses)[number];
+      artisanVerificationStatus?: ArtisanVerificationStatus;
+      $or?: Array<Record<string, unknown>>;
     } = { role: "artisan" };
 
-    if (status && allowedStatuses.includes(status as (typeof allowedStatuses)[number])) {
-      query.artisanVerificationStatus = status as (typeof allowedStatuses)[number];
+    if (status && allowedStatuses.includes(status as ArtisanVerificationStatus)) {
+      query.artisanVerificationStatus = status as ArtisanVerificationStatus;
     }
+
+    if (search) {
+      const regex = new RegExp(search, "i");
+      query.$or = [
+        { firstName: regex },
+        { lastName: regex },
+        { email: regex },
+        { specialty: regex },
+        { location: regex },
+      ];
+    }
+
+    let sortQuery: string = "-createdAt";
+    if (req.query.sort === "oldest") sortQuery = "createdAt";
+    if (req.query.sort === "name") sortQuery = "firstName lastName";
+    if (req.query.sort === "reviewed") sortQuery = "-artisanVerificationReviewedAt";
+
+    const total = await User.countDocuments(query);
 
     const artisans = await User.find(query)
       .select(
         "firstName lastName email isVerified profileImage specialty location artisanVerificationStatus artisanVerificationDocumentUrl artisanVerificationReviewNote artisanVerificationReviewedAt createdAt",
       )
-      .sort({ createdAt: -1 });
+      .sort(sortQuery)
+      .skip(skip)
+      .limit(limit);
+
+    const pages = Math.ceil(total / limit) || 1;
 
     res.status(200).json({
       status: "success",
       results: artisans.length,
+      total,
+      page,
+      pages,
       data: { artisans: artisans.map(sanitizeUser) },
     });
   } catch (error) {

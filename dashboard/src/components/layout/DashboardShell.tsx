@@ -59,8 +59,6 @@ const adminDefaultNav: DashboardNavItem[] = [
     label: "Artisans",
     to: "/dashboard/artisans",
     icon: Users,
-    disabled: true,
-    badge: "Soon",
   },
   {
     label: "Categories",
