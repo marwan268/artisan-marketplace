@@ -1,7 +1,10 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle, Search } from "lucide-react";
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { Navigate, useNavigate } from "react-router-dom";
+import * as z from "zod";
 
 import DashboardShell from "@/components/layout/DashboardShell";
 import { Button } from "@/components/ui/button";
@@ -20,6 +23,16 @@ const STATUS_FILTERS: Array<{ label: string; value: ArtisanVerificationStatus }>
   { label: "Approved", value: "approved" },
   { label: "Rejected", value: "rejected" },
 ];
+
+const rejectArtisanSchema = z.object({
+  reviewNote: z
+    .string()
+    .trim()
+    .min(5, "Please provide a short reason (at least 5 characters).")
+    .max(500, "Review note must be 500 characters or less."),
+});
+
+type RejectArtisanFormValues = z.infer<typeof rejectArtisanSchema>;
 
 const formatDate = (value?: string) => {
   if (!value) return "-";
@@ -53,6 +66,15 @@ function AdminArtisansPage() {
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
     null,
   );
+  const [approveModalArtisan, setApproveModalArtisan] = useState<AdminArtisan | null>(null);
+  const [rejectModalArtisan, setRejectModalArtisan] = useState<AdminArtisan | null>(null);
+
+  const rejectForm = useForm<RejectArtisanFormValues>({
+    resolver: zodResolver(rejectArtisanSchema),
+    defaultValues: {
+      reviewNote: "",
+    },
+  });
 
   const searchValue = search.trim();
 
@@ -66,6 +88,30 @@ function AdminArtisansPage() {
         search: searchValue || undefined,
         sort: "newest",
       }),
+    enabled: user?.role === "admin",
+  });
+
+  const statusCountsQuery = useQuery({
+    queryKey: ["admin", "artisans", "counts", searchValue],
+    queryFn: async () => {
+      const responses = await Promise.all(
+        STATUS_FILTERS.map((filter) =>
+          getArtisanVerificationRequests({
+            status: filter.value,
+            page: 1,
+            limit: 1,
+            search: searchValue || undefined,
+            sort: "newest",
+          }),
+        ),
+      );
+
+      return {
+        pending: responses[0]?.total ?? responses[0]?.results ?? 0,
+        approved: responses[1]?.total ?? responses[1]?.results ?? 0,
+        rejected: responses[2]?.total ?? responses[2]?.results ?? 0,
+      } satisfies Record<ArtisanVerificationStatus, number>;
+    },
     enabled: user?.role === "admin",
   });
 
@@ -110,26 +156,53 @@ function AdminArtisansPage() {
   const artisans = artisansQuery.data?.data.artisans ?? [];
   const total = artisansQuery.data?.total ?? artisans.length;
   const totalPages = artisansQuery.data?.pages ?? 1;
+  const statusCounts = statusCountsQuery.data;
 
-  const handleApprove = (artisan: AdminArtisan) => {
-    const artisanId = artisan.id ?? artisan._id;
-    if (!artisanId) return;
-
-    reviewMutation.mutate({ artisanId, status: "approved" });
+  const openApproveModal = (artisan: AdminArtisan) => {
+    setApproveModalArtisan(artisan);
   };
 
-  const handleReject = (artisan: AdminArtisan) => {
-    const artisanId = artisan.id ?? artisan._id;
+  const closeApproveModal = () => {
+    if (reviewMutation.isPending) return;
+    setApproveModalArtisan(null);
+  };
+
+  const confirmApprove = async () => {
+    if (!approveModalArtisan) return;
+
+    const artisanId = approveModalArtisan.id ?? approveModalArtisan._id;
     if (!artisanId) return;
 
-    const note = window.prompt("Optional rejection note:", artisan.artisanVerificationReviewNote || "");
-    if (note === null) return;
+    await reviewMutation.mutateAsync({ artisanId, status: "approved" });
+    closeApproveModal();
+  };
 
-    reviewMutation.mutate({
+  const openRejectModal = (artisan: AdminArtisan) => {
+    setRejectModalArtisan(artisan);
+    rejectForm.reset({
+      reviewNote: artisan.artisanVerificationReviewNote || "",
+    });
+  };
+
+  const closeRejectModal = () => {
+    if (reviewMutation.isPending) return;
+    setRejectModalArtisan(null);
+    rejectForm.reset({ reviewNote: "" });
+  };
+
+  const handleRejectSubmit = async (values: RejectArtisanFormValues) => {
+    if (!rejectModalArtisan) return;
+
+    const artisanId = rejectModalArtisan.id ?? rejectModalArtisan._id;
+    if (!artisanId) return;
+
+    await reviewMutation.mutateAsync({
       artisanId,
       status: "rejected",
-      reviewNote: note.trim() || undefined,
+      reviewNote: values.reviewNote,
     });
+
+    closeRejectModal();
   };
 
   return (
@@ -176,7 +249,7 @@ function AdminArtisansPage() {
                   setPage(1);
                 }}
               >
-                {filter.label}
+                {filter.label} ({statusCountsQuery.isPending ? "..." : (statusCounts?.[filter.value] ?? 0)})
               </Button>
             ))}
           </div>
@@ -266,7 +339,7 @@ function AdminArtisansPage() {
                       <Button
                         type="button"
                         size="sm"
-                        onClick={() => handleApprove(artisan)}
+                        onClick={() => openApproveModal(artisan)}
                         disabled={isProcessing || artisan.artisanVerificationStatus === "approved"}
                       >
                         {isProcessing && reviewMutation.variables?.status === "approved" && (
@@ -279,7 +352,7 @@ function AdminArtisansPage() {
                         type="button"
                         size="sm"
                         variant="outline"
-                        onClick={() => handleReject(artisan)}
+                        onClick={() => openRejectModal(artisan)}
                         disabled={isProcessing || artisan.artisanVerificationStatus === "rejected"}
                       >
                         {isProcessing && reviewMutation.variables?.status === "rejected" && (
@@ -325,6 +398,71 @@ function AdminArtisansPage() {
           )}
         </CardContent>
       </Card>
+
+      {approveModalArtisan && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
+          <div className="w-full max-w-md rounded-xl border bg-background p-5 shadow-2xl">
+            <h3 className="text-lg font-semibold">Approve artisan request?</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {approveModalArtisan.firstName} {approveModalArtisan.lastName} ({approveModalArtisan.email})
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              This account will be allowed to access artisan dashboard features.
+            </p>
+
+            <div className="mt-4 flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={closeApproveModal}>
+                Cancel
+              </Button>
+              <Button type="button" onClick={() => void confirmApprove()} disabled={reviewMutation.isPending}>
+                {reviewMutation.isPending && <LoaderCircle className="size-4 animate-spin" />}
+                Confirm approval
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {rejectModalArtisan && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
+          <div className="w-full max-w-lg rounded-xl border bg-background p-5 shadow-2xl">
+            <h3 className="text-lg font-semibold">Reject artisan request</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {rejectModalArtisan.firstName} {rejectModalArtisan.lastName} ({rejectModalArtisan.email})
+            </p>
+
+            <form className="mt-4 space-y-3" onSubmit={rejectForm.handleSubmit(handleRejectSubmit)}>
+              <div className="space-y-2">
+                <label htmlFor="reject-note" className="text-sm font-medium">
+                  Rejection note
+                </label>
+                <textarea
+                  id="reject-note"
+                  rows={4}
+                  className="border-input focus-visible:border-ring focus-visible:ring-ring/50 w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
+                  placeholder="Tell the artisan what to fix before reapplying."
+                  {...rejectForm.register("reviewNote")}
+                />
+                {rejectForm.formState.errors.reviewNote && (
+                  <p className="text-xs text-destructive">
+                    {rejectForm.formState.errors.reviewNote.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-2 pt-1">
+                <Button type="button" variant="outline" onClick={closeRejectModal}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={reviewMutation.isPending}>
+                  {reviewMutation.isPending && <LoaderCircle className="size-4 animate-spin" />}
+                  Confirm rejection
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </DashboardShell>
   );
 }

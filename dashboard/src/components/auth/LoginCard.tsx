@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { LoaderCircle } from "lucide-react";
 
@@ -15,6 +16,14 @@ interface LoginCardProps {
   onError: (message: string) => void;
 }
 
+type LoginErrorPayload = {
+  message?: string;
+  code?: string;
+  data?: {
+    rejectionReason?: string | null;
+  };
+};
+
 function LoginCard({
   onGoToSignup,
   onGoToForgotPassword,
@@ -22,6 +31,7 @@ function LoginCard({
   onError,
 }: LoginCardProps) {
   const loginMutation = useLogin();
+  const [rejectionReason, setRejectionReason] = useState<string | null>(null);
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
@@ -31,6 +41,8 @@ function LoginCard({
   });
 
   const onSubmit = async (data: LoginFormValues) => {
+    setRejectionReason(null);
+
     try {
       const response = await loginMutation.mutateAsync({
         email: data.email,
@@ -39,15 +51,23 @@ function LoginCard({
       });
 
       form.reset();
+      setRejectionReason(null);
       onLoginSuccess(response.message || "Logged in successfully.");
     } catch (error: unknown) {
-      const message =
+      const payload =
         error && typeof error === "object" && "response" in error
-          ? (error as { response?: { data?: { message?: string } } }).response?.data
-              ?.message || "Login failed."
-          : error instanceof Error
-            ? error.message
-            : "Login failed.";
+          ? (error as { response?: { data?: LoginErrorPayload } }).response?.data
+          : undefined;
+
+      const message = payload?.message || (error instanceof Error ? error.message : "Login failed.");
+
+      const reason =
+        payload?.code === "ARTISAN_VERIFICATION_REJECTED"
+          ? payload.data?.rejectionReason?.trim() ||
+            "No rejection note was provided by the admin."
+          : null;
+
+      setRejectionReason(reason);
       onError(message);
     }
   };
@@ -112,6 +132,13 @@ function LoginCard({
             <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>
           )}
         </div>
+
+        {rejectionReason && (
+          <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <p className="font-medium">Rejection reason</p>
+            <p className="mt-1">{rejectionReason}</p>
+          </div>
+        )}
 
         <div className="flex items-center justify-end gap-3 pt-2">
           <Button type="button" variant="outline" onClick={onGoToSignup}>
