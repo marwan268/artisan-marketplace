@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import bcrypt from "bcryptjs";
+import mongoose from "mongoose";
 import { User } from "../models/user.model.ts";
 import { Product } from "../models/product.model.ts";
 import imageUploadService from "../services/imageUpload.service.ts";
@@ -506,6 +507,130 @@ export const deleteCurrentUser = async (req: AuthRequest, res: Response) => {
     res.status(500).json({
       status: "error",
       message: "Failed to delete your account",
+    });
+  }
+};
+
+// GET /users/me/favorites -> Get current user favorites
+export const getCurrentUserFavorites = async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?._id;
+
+    if (!userId) {
+      return res.status(401).json({
+        status: "failed",
+        message: "Authentication required",
+      });
+    }
+
+    const user = await User.findById(userId).select("favoriteProducts");
+    const favoriteIds = (user?.favoriteProducts ?? []).map((id) => String(id));
+
+    if (favoriteIds.length === 0) {
+      return res.status(200).json({
+        status: "success",
+        results: 0,
+        data: { favorites: [] },
+      });
+    }
+
+    const favorites = await Product.find({
+      _id: { $in: favoriteIds },
+      isActive: true,
+    })
+      .populate("categories", "name slug")
+      .populate("seller", "firstName lastName email profileImage")
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      status: "success",
+      results: favorites.length,
+      data: { favorites },
+    });
+  } catch (error) {
+    console.error("Get current user favorites error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to fetch favorites",
+    });
+  }
+};
+
+// PATCH /users/me/favorites/:productId -> Toggle current user favorite product
+export const toggleCurrentUserFavorite = async (
+  req: AuthRequest,
+  res: Response,
+) => {
+  try {
+    const userId = req.user?._id;
+    const { productId } = req.params as { productId: string };
+
+    if (!userId) {
+      return res.status(401).json({
+        status: "failed",
+        message: "Authentication required",
+      });
+    }
+
+    if (!productId || !mongoose.isValidObjectId(productId)) {
+      return res.status(400).json({
+        status: "failed",
+        message: "Invalid product id",
+      });
+    }
+
+    const product = await Product.findOne({ _id: productId, isActive: true });
+    if (!product) {
+      return res.status(404).json({
+        status: "failed",
+        message: "Product not found",
+      });
+    }
+
+    const user = await User.findById(userId).select("favoriteProducts").lean();
+    if (!user) {
+      return res.status(404).json({
+        status: "failed",
+        message: "User not found",
+      });
+    }
+
+    const productIdString = String(product._id);
+    const hasFavorite = (user.favoriteProducts ?? []).some(
+      (id) => String(id) === productIdString,
+    );
+
+    if (hasFavorite) {
+      await User.findByIdAndUpdate(userId, {
+        $pull: { favoriteProducts: product._id },
+      });
+    } else {
+      await User.findByIdAndUpdate(userId, {
+        $addToSet: { favoriteProducts: product._id },
+      });
+    }
+
+    const updatedUser = await User.findById(userId)
+      .select("favoriteProducts")
+      .lean();
+    const favoritesCount = updatedUser?.favoriteProducts?.length ?? 0;
+
+    res.status(200).json({
+      status: "success",
+      message: hasFavorite
+        ? "Product removed from favorites"
+        : "Product added to favorites",
+      data: {
+        productId: productIdString,
+        isFavorite: !hasFavorite,
+        favoritesCount,
+      },
+    });
+  } catch (error) {
+    console.error("Toggle current user favorite error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to update favorites",
     });
   }
 };

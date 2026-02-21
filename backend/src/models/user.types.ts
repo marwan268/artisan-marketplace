@@ -32,6 +32,7 @@ export interface UserDocument extends Document {
   passwordResetExpires?: Date;
 
   products: Types.ObjectId[] | ProductDocument[];
+  favoriteProducts: Types.ObjectId[] | ProductDocument[];
   orders: Types.ObjectId[] | OrderDocument[];
   reviews: Types.ObjectId[] | ReviewDocument[];
 
