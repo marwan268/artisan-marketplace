@@ -45,8 +45,6 @@ const adminDefaultNav: DashboardNavItem[] = [
     label: "Products",
     to: "/dashboard/products",
     icon: Package,
-    disabled: true,
-    badge: "Soon",
   },
   {
     label: "Orders",
@@ -77,11 +75,9 @@ const adminDefaultNav: DashboardNavItem[] = [
 const artisanDefaultNav: DashboardNavItem[] = [
   { label: "Overview", to: "/dashboard", icon: LayoutDashboard },
   {
-    label: "Products",
+    label: "My products",
     to: "/dashboard/products",
     icon: Package,
-    disabled: true,
-    badge: "Soon",
   },
   {
     label: "Orders",
