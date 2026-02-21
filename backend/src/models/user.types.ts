@@ -12,6 +12,10 @@ export interface UserDocument extends Document {
   bio?: string;
   specialty?: string;
   location?: string;
+  locationCoordinates?: {
+    lat: number;
+    lng: number;
+  };
   role: "user" | "artisan" | "admin";
   artisanVerificationStatus: "pending" | "approved" | "rejected";
   artisanVerificationDocumentUrl?: string;
@@ -32,6 +36,7 @@ export interface UserDocument extends Document {
   passwordResetExpires?: Date;
 
   products: Types.ObjectId[] | ProductDocument[];
+  favoriteProducts: Types.ObjectId[] | ProductDocument[];
   orders: Types.ObjectId[] | OrderDocument[];
   reviews: Types.ObjectId[] | ReviewDocument[];
 

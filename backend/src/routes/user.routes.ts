@@ -6,8 +6,11 @@ import {
   updateUser,
   deleteUser,
   getPublicArtisans,
+  getPublicArtisanById,
   getCurrentUser,
+  getCurrentUserFavorites,
   updateCurrentUser,
+  toggleCurrentUserFavorite,
   deleteCurrentUser,
   getArtisanVerificationRequests,
   reviewArtisanVerification,
@@ -19,6 +22,7 @@ const router = express.Router();
 
 // Public artisans directory
 router.get("/artisans", getPublicArtisans);
+router.get("/artisans/:id", getPublicArtisanById);
 
 // Artisan verification queue (admin)
 router.get(
@@ -40,6 +44,8 @@ router
   .get(protect, getCurrentUser) // GET  Get Current User
   .patch(protect, upload.single("profileImage"), updateCurrentUser) // PATCH Update Current User
   .delete(protect, deleteCurrentUser); // DEL  Delete Current User
+router.get("/me/favorites", protect, getCurrentUserFavorites);
+router.patch("/me/favorites/:productId", protect, toggleCurrentUserFavorite);
 
 router
   .route("/:id")

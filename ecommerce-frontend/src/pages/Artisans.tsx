@@ -352,6 +352,11 @@ function Artisans() {
                   </div>
 
                   <div className="flex gap-2">
+                    <Button asChild variant="secondary" className="flex-1">
+                      <Link to={`/artisans/profile/${artisan._id}`}>
+                        {t("artisansPage.viewProfile")}
+                      </Link>
+                    </Button>
                     <Button asChild className="flex-1">
                       <Link to={`/artisans/${artisan._id}`}>
                         <Package className="h-4 w-4" />

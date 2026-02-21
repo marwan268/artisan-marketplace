@@ -1,9 +1,30 @@
 import type { Request, Response } from "express";
 import bcrypt from "bcryptjs";
+import mongoose from "mongoose";
 import { User } from "../models/user.model.ts";
 import { Product } from "../models/product.model.ts";
 import imageUploadService from "../services/imageUpload.service.ts";
 import type { AuthRequest } from "../types/auth-request.types.ts";
+
+const inferCoordinatesFromLocation = (
+  location?: string,
+): { lat: number; lng: number } | undefined => {
+  if (!location) return undefined;
+  const normalized = location.toLowerCase();
+
+  if (normalized.includes("marrakech")) return { lat: 31.6295, lng: -7.9811 };
+  if (normalized.includes("fes")) return { lat: 34.0181, lng: -5.0078 };
+  if (normalized.includes("casablanca")) return { lat: 33.5731, lng: -7.5898 };
+  if (normalized.includes("tangier")) return { lat: 35.7595, lng: -5.834 };
+  if (normalized.includes("rabat")) return { lat: 34.0209, lng: -6.8416 };
+  if (normalized.includes("agadir")) return { lat: 30.4278, lng: -9.5981 };
+  if (normalized.includes("meknes")) return { lat: 33.8935, lng: -5.5473 };
+  if (normalized.includes("essaouira")) return { lat: 31.5085, lng: -9.7595 };
+  if (normalized.includes("oujda")) return { lat: 34.6814, lng: -1.9086 };
+  if (normalized.includes("kenitra")) return { lat: 34.261, lng: -6.5802 };
+
+  return undefined;
+};
 
 // Helper to hide sensitive fields
 const sanitizeUser = (user: any) => {
@@ -25,7 +46,7 @@ export const getPublicArtisans = async (_req: Request, res: Response) => {
       artisanVerificationStatus: "approved",
     })
       .select(
-        "firstName lastName email profileImage bio specialty location createdAt",
+        "firstName lastName email profileImage bio specialty location locationCoordinates createdAt",
       )
       .lean();
 
@@ -64,8 +85,12 @@ export const getPublicArtisans = async (_req: Request, res: Response) => {
     const data = artisans
       .map((artisan) => {
         const artisanStats = statsMap.get(String(artisan._id));
+        const locationCoordinates =
+          artisan.locationCoordinates ||
+          inferCoordinatesFromLocation(artisan.location);
         return {
           ...artisan,
+          locationCoordinates,
           productCount: artisanStats?.productCount ?? 0,
           averageRating: artisanStats?.averageRating ?? 0,
           totalReviews: artisanStats?.totalReviews ?? 0,
@@ -88,6 +113,87 @@ export const getPublicArtisans = async (_req: Request, res: Response) => {
 };
 
 type ArtisanVerificationStatus = "pending" | "approved" | "rejected";
+// GET /users/artisans/:id -> Get a single public artisan profile
+export const getPublicArtisanById = async (
+  req: Request<{ id: string }>,
+  res: Response,
+) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        status: "failed",
+        message: "Invalid artisan id",
+      });
+    }
+
+    const artisan = await User.findOne({
+      _id: id,
+      role: "artisan",
+      isVerified: true,
+      artisanVerificationStatus: "approved",
+    })
+      .select(
+        "firstName lastName email profileImage bio specialty location locationCoordinates createdAt",
+      )
+      .lean();
+
+    if (!artisan) {
+      return res.status(404).json({
+        status: "failed",
+        message: "Artisan not found",
+      });
+    }
+
+    const [stats] = await Product.aggregate([
+      {
+        $match: {
+          isActive: true,
+          seller: artisan._id,
+        },
+      },
+      {
+        $group: {
+          _id: "$seller",
+          productCount: { $sum: 1 },
+          averageRating: { $avg: "$ratingsAverage" },
+          totalReviews: { $sum: "$ratingsQuantity" },
+        },
+      },
+    ]);
+
+    const recentProducts = await Product.find({
+      seller: artisan._id,
+      isActive: true,
+    })
+      .select("name images price ratingsAverage ratingsQuantity")
+      .sort({ createdAt: -1 })
+      .limit(6)
+      .lean();
+
+    res.status(200).json({
+      status: "success",
+      data: {
+        artisan: {
+          ...artisan,
+          locationCoordinates:
+            artisan.locationCoordinates ||
+            inferCoordinatesFromLocation(artisan.location),
+          productCount: stats?.productCount ?? 0,
+          averageRating: Number((stats?.averageRating ?? 0).toFixed(1)),
+          totalReviews: stats?.totalReviews ?? 0,
+          recentProducts,
+        },
+      },
+    });
+  } catch (error) {
+    console.error("Get public artisan by id error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to fetch artisan profile",
+    });
+  }
+};
 
 // GET /users/artisan-verifications -> List artisan verification requests (admin)
 export const getArtisanVerificationRequests = async (
@@ -282,6 +388,10 @@ export const updateUser = async (
       lastName: string;
       email: string;
       profileImage: string;
+      bio: string;
+      specialty: string;
+      location: string;
+      locationCoordinates: { lat: number; lng: number };
       language: "en" | "fr" | "ar";
       role: "user" | "artisan" | "admin";
       isVerified: boolean;
@@ -469,7 +579,15 @@ export const updateCurrentUser = async (req: AuthRequest, res: Response) => {
     }
 
     // Fields allowed to update by self
-    const allowedFields = ["firstName", "lastName", "profileImage", "language"];
+    const allowedFields = [
+      "firstName",
+      "lastName",
+      "profileImage",
+      "language",
+      "bio",
+      "specialty",
+      "location",
+    ];
     const updates: Record<string, unknown> = {};
 
     allowedFields.forEach((field) => {
@@ -505,6 +623,23 @@ export const updateCurrentUser = async (req: AuthRequest, res: Response) => {
       const uploadedProfileImage =
         await imageUploadService.uploadSingleImage(imageFile);
       updates.profileImage = uploadedProfileImage.url;
+    }
+
+    const locationLatRaw = req.body.locationLat;
+    const locationLngRaw = req.body.locationLng;
+    if (locationLatRaw !== undefined || locationLngRaw !== undefined) {
+      const lat = Number(locationLatRaw);
+      const lng = Number(locationLngRaw);
+      if (
+        Number.isFinite(lat) &&
+        Number.isFinite(lng) &&
+        lat >= -90 &&
+        lat <= 90 &&
+        lng >= -180 &&
+        lng <= 180
+      ) {
+        updates.locationCoordinates = { lat, lng };
+      }
     }
 
     // If no updates, return early
@@ -557,6 +692,130 @@ export const deleteCurrentUser = async (req: AuthRequest, res: Response) => {
     res.status(500).json({
       status: "error",
       message: "Failed to delete your account",
+    });
+  }
+};
+
+// GET /users/me/favorites -> Get current user favorites
+export const getCurrentUserFavorites = async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?._id;
+
+    if (!userId) {
+      return res.status(401).json({
+        status: "failed",
+        message: "Authentication required",
+      });
+    }
+
+    const user = await User.findById(userId).select("favoriteProducts");
+    const favoriteIds = (user?.favoriteProducts ?? []).map((id) => String(id));
+
+    if (favoriteIds.length === 0) {
+      return res.status(200).json({
+        status: "success",
+        results: 0,
+        data: { favorites: [] },
+      });
+    }
+
+    const favorites = await Product.find({
+      _id: { $in: favoriteIds },
+      isActive: true,
+    })
+      .populate("categories", "name slug")
+      .populate("seller", "firstName lastName email profileImage")
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      status: "success",
+      results: favorites.length,
+      data: { favorites },
+    });
+  } catch (error) {
+    console.error("Get current user favorites error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to fetch favorites",
+    });
+  }
+};
+
+// PATCH /users/me/favorites/:productId -> Toggle current user favorite product
+export const toggleCurrentUserFavorite = async (
+  req: AuthRequest,
+  res: Response,
+) => {
+  try {
+    const userId = req.user?._id;
+    const { productId } = req.params as { productId: string };
+
+    if (!userId) {
+      return res.status(401).json({
+        status: "failed",
+        message: "Authentication required",
+      });
+    }
+
+    if (!productId || !mongoose.isValidObjectId(productId)) {
+      return res.status(400).json({
+        status: "failed",
+        message: "Invalid product id",
+      });
+    }
+
+    const product = await Product.findOne({ _id: productId, isActive: true });
+    if (!product) {
+      return res.status(404).json({
+        status: "failed",
+        message: "Product not found",
+      });
+    }
+
+    const user = await User.findById(userId).select("favoriteProducts").lean();
+    if (!user) {
+      return res.status(404).json({
+        status: "failed",
+        message: "User not found",
+      });
+    }
+
+    const productIdString = String(product._id);
+    const hasFavorite = (user.favoriteProducts ?? []).some(
+      (id) => String(id) === productIdString,
+    );
+
+    if (hasFavorite) {
+      await User.findByIdAndUpdate(userId, {
+        $pull: { favoriteProducts: product._id },
+      });
+    } else {
+      await User.findByIdAndUpdate(userId, {
+        $addToSet: { favoriteProducts: product._id },
+      });
+    }
+
+    const updatedUser = await User.findById(userId)
+      .select("favoriteProducts")
+      .lean();
+    const favoritesCount = updatedUser?.favoriteProducts?.length ?? 0;
+
+    res.status(200).json({
+      status: "success",
+      message: hasFavorite
+        ? "Product removed from favorites"
+        : "Product added to favorites",
+      data: {
+        productId: productIdString,
+        isFavorite: !hasFavorite,
+        favoritesCount,
+      },
+    });
+  } catch (error) {
+    console.error("Toggle current user favorite error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to update favorites",
     });
   }
 };

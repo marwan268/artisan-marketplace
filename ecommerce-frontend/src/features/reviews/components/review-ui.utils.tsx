@@ -4,17 +4,23 @@ import { cn } from "@/lib/utils";
 import type { Review } from "@/services/api/reviews";
 
 export const renderStars = (rating: number, size = "h-4 w-4") =>
-  Array.from({ length: 5 }, (_, index) => (
-    <Star
-      key={`${rating}-${index}`}
-      className={cn(
-        size,
-        index < Math.round(rating)
-          ? "fill-amber-400 text-amber-400"
-          : "fill-transparent text-muted-foreground/40",
-      )}
-    />
-  ));
+  Array.from({ length: 5 }, (_, index) => {
+    const full = rating >= index + 1;
+    const half = !full && rating >= index + 0.5;
+
+    return (
+      <span key={`${rating}-${index}`} className={cn("relative inline-flex", size)}>
+        <Star className={cn("absolute inset-0 fill-transparent text-muted-foreground/40", size)} />
+        {(full || half) && (
+          <span
+            className={cn("absolute inset-y-0 left-0 overflow-hidden", full ? "w-full" : "w-1/2")}
+          >
+            <Star className={cn("fill-amber-400 text-amber-400", size)} />
+          </span>
+        )}
+      </span>
+    );
+  });
 
 export const getReviewUser = (review: Review) =>
   typeof review.user === "string" ? null : review.user;

@@ -374,6 +374,7 @@ export const getProducts = async (
       "fields",
       "search",
       "sellerSearch",
+      "minRating",
     ];
     excludedFields.forEach((field) => delete queryObj[field]);
 
@@ -446,6 +447,13 @@ export const getProducts = async (
         }).select("_id");
 
         queryObj.seller = { $in: matchedSellers.map((seller) => seller._id) };
+      }
+    }
+
+    if (req.query.minRating !== undefined) {
+      const minRating = Number(req.query.minRating);
+      if (Number.isFinite(minRating) && minRating >= 0 && minRating <= 5) {
+        queryObj.ratingsAverage = { $gte: minRating };
       }
     }
 

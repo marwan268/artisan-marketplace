@@ -3,15 +3,17 @@ import { Types } from "mongoose";
 import type {
   CreateReviewInput,
   ReplyReviewInput,
-  UpdateReviewInput,
+  UpdateReviewPayloadInput,
 } from "../schemas/review.schema.ts";
 import { Product } from "../models/product.model.ts";
 import { Review } from "../models/review.model.ts";
 import { Order } from "../models/order.model.ts";
+import imageUploadService from "../services/imageUpload.service.ts";
+import type { AuthRequest } from "../types/auth-request.types.ts";
 
 // Create a review
 export const createReview = async (
-  req: Request<{}, {}, CreateReviewInput>,
+  req: AuthRequest & Request<{}, {}, CreateReviewInput>,
   res: Response,
 ) => {
   try {
@@ -24,7 +26,19 @@ export const createReview = async (
       });
     }
 
-    const { product, rating, comment, images, order: orderId } = req.body;
+    const { product, rating, comment } = req.body;
+    const uploadedFiles = Array.isArray(req.files)
+      ? (req.files as Express.Multer.File[])
+      : [];
+
+    let uploadedImageUrls: string[] = [];
+    if (uploadedFiles.length > 0) {
+      const uploadedImages = await imageUploadService.uploadImages(uploadedFiles);
+      uploadedImageUrls = uploadedImages.map((image) => image.url);
+    }
+
+    const bodyImageUrls = req.body.images ?? [];
+    const images = [...bodyImageUrls, ...uploadedImageUrls];
 
     // Check if product exists
     const productExists = await Product.findById(product);
@@ -48,19 +62,18 @@ export const createReview = async (
       });
     }
 
-    // Check if review is a verified purchase (optional)
-    let isVerifiedPurchase = false;
-    if (orderId) {
-      const order = await Order.findOne({
-        _id: orderId,
-        user: userId,
-        "orderItems.product": product,
-        isDelivered: true,
-      });
+    // Enforce delivered purchase before allowing review creation
+    const deliveredOrder = await Order.findOne({
+      user: userId,
+      "orderItems.product": product,
+      $or: [{ status: "delivered" }, { isDelivered: true }],
+    }).sort({ deliveredAt: -1, createdAt: -1 });
 
-      if (order) {
-        isVerifiedPurchase = true;
-      }
+    if (!deliveredOrder) {
+      return res.status(403).json({
+        status: "failed",
+        message: "You can review this product only after delivery",
+      });
     }
 
     // Create review
@@ -68,10 +81,10 @@ export const createReview = async (
       product,
       user: userId,
       rating,
-      comment,
-      images,
-      isVerifiedPurchase,
-      order: orderId,
+      comment: comment || undefined,
+      images: images.length > 0 ? images : undefined,
+      isVerifiedPurchase: true,
+      order: deliveredOrder._id,
     } as any);
 
     // Populate user and product details
@@ -82,9 +95,7 @@ export const createReview = async (
 
     res.status(201).json({
       status: "success",
-      message: isVerifiedPurchase
-        ? "Verified review added successfully"
-        : "Review added successfully",
+      message: "Verified review added successfully",
       data: { review },
     });
   } catch (error: any) {
@@ -104,9 +115,82 @@ export const createReview = async (
   }
 };
 
+// GET /reviews/product/:productId/eligibility -> Check if current user can review this product
+export const getReviewEligibility = async (
+  req: Request<{ productId: string }>,
+  res: Response,
+) => {
+  try {
+    const userId = (req as any).user?._id;
+    const { productId } = req.params;
+
+    if (!userId) {
+      return res.status(401).json({
+        status: "failed",
+        message: "Authentication required",
+      });
+    }
+
+    const productExists = await Product.findById(productId).select("_id");
+    if (!productExists) {
+      return res.status(404).json({
+        status: "failed",
+        message: "Product not found",
+      });
+    }
+
+    const existingReview = await Review.findOne({
+      user: userId,
+      product: productId,
+    }).select("_id");
+
+    const purchasedOrder = await Order.findOne({
+      user: userId,
+      "orderItems.product": productId,
+    }).select("_id status isDelivered deliveredAt");
+
+    const deliveredOrder = await Order.findOne({
+      user: userId,
+      "orderItems.product": productId,
+      $or: [{ status: "delivered" }, { isDelivered: true }],
+    })
+      .sort({ deliveredAt: -1, createdAt: -1 })
+      .select("_id deliveredAt status isDelivered");
+
+    const hasPurchased = Boolean(purchasedOrder);
+    const hasDeliveredPurchase = Boolean(deliveredOrder);
+    const hasReviewed = Boolean(existingReview);
+    const canReview = hasDeliveredPurchase && !hasReviewed;
+
+    let reason: string | null = null;
+    if (hasReviewed) reason = "already_reviewed";
+    else if (!hasPurchased) reason = "not_purchased";
+    else if (!hasDeliveredPurchase) reason = "not_delivered";
+
+    res.status(200).json({
+      status: "success",
+      data: {
+        canReview,
+        hasPurchased,
+        hasDeliveredPurchase,
+        hasReviewed,
+        reason,
+        orderId: deliveredOrder?._id ?? null,
+        reviewId: existingReview?._id ?? null,
+      },
+    });
+  } catch (error) {
+    console.error("Get review eligibility error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to check review eligibility",
+    });
+  }
+};
+
 // Update a review
 export const updateReview = async (
-  req: Request<{ id: string }, {}, UpdateReviewInput>,
+  req: AuthRequest & Request<{ id: string }, {}, UpdateReviewPayloadInput>,
   res: Response,
 ) => {
   try {
@@ -130,9 +214,45 @@ export const updateReview = async (
       });
     }
 
-    // Update review
-    Object.assign(review, req.body);
+    const uploadedFiles = Array.isArray(req.files)
+      ? (req.files as Express.Multer.File[])
+      : [];
+    let uploadedImageUrls: string[] = [];
+    if (uploadedFiles.length > 0) {
+      const uploadedImages = await imageUploadService.uploadImages(uploadedFiles);
+      uploadedImageUrls = uploadedImages.map((image) => image.url);
+    }
+
+    const existingImagesRaw = req.body.existingImages;
+    const existingImages = Array.isArray(existingImagesRaw)
+      ? existingImagesRaw
+      : typeof existingImagesRaw === "string" && existingImagesRaw.length > 0
+        ? [existingImagesRaw]
+        : [];
+
+    const nextImages = [...existingImages, ...uploadedImageUrls].slice(0, 5);
+    const previousImages = review.images ?? [];
+    const removedImages = previousImages.filter(
+      (url) => !existingImages.includes(url),
+    );
+
+    if (req.body.rating !== undefined) {
+      review.rating = req.body.rating;
+    }
+    if (req.body.comment !== undefined) {
+      review.comment = req.body.comment || undefined;
+    }
+    review.images = nextImages;
+
     await review.save();
+
+    // Best-effort cleanup for removed cloudinary images.
+    for (const imageUrl of removedImages) {
+      const publicId = imageUploadService.extractPublicIdFromUrl(imageUrl);
+      if (publicId) {
+        await imageUploadService.deleteImage(publicId);
+      }
+    }
 
     // Populate details
     await review.populate([

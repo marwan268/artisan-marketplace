@@ -10,10 +10,10 @@ import HomeStatsSection from "@/features/home/components/HomeStatsSection";
 import HomeTopArtisansSection from "@/features/home/components/HomeTopArtisansSection";
 import HomeWhyChooseSection from "@/features/home/components/HomeWhyChooseSection";
 import { useGetCategories } from "@/features/categories/api/use-get-categories";
+import { useFavoriteProducts } from "@/features/favorites/hooks/use-favorite-products";
 import { useGetProducts } from "@/features/products/api/use-get-products";
 import { useBatchTranslation } from "@/features/translations/api/use-batch-translation";
 import { useGetArtisans } from "@/features/users/api/use-get-artisans";
-import { FAVORITES_KEY } from "@/features/products/utils/products-filters";
 import { getAllProducts, type Product } from "@/services/api/products";
 import { useCartStore } from "@/stores/cart.store";
 
@@ -22,20 +22,11 @@ function Home() {
   const addProduct = useCartStore((state) => state.addProduct);
   const { data: categoriesResponse } = useGetCategories();
   const { data: artisansResponse, isPending: isArtisansPending } = useGetArtisans();
+  const { favoriteIds, toggleFavoriteById } = useFavoriteProducts();
   const { data: productsResponse, isPending } = useGetProducts({
     page: 1,
     limit: 8,
     sort: "-createdAt",
-  });
-
-  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
-    const raw = localStorage.getItem(FAVORITES_KEY);
-    if (!raw) return [];
-    try {
-      return JSON.parse(raw) as string[];
-    } catch {
-      return [];
-    }
   });
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [showAllProducts, setShowAllProducts] = useState(false);
@@ -136,20 +127,19 @@ function Home() {
   const activeArtisansCount = allArtisanCount ?? artisanCountFromVisibleProducts;
   const categoriesCount = categoriesResponse?.results ?? categories.length;
 
-  const handleToggleFavorite = (productId: string) => {
-    setFavoriteIds((prev) => {
-      const next = prev.includes(productId)
-        ? prev.filter((id) => id !== productId)
-        : [...prev, productId];
-
-      localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
-      toast.success(
-        prev.includes(productId)
-          ? t("productsPage.removeFromFavorites")
-          : t("productsPage.addToFavorites"),
-      );
-      return next;
-    });
+  const handleToggleFavorite = async (productId: string) => {
+    const result = await toggleFavoriteById(productId);
+    if (result.status === "unauthenticated") {
+      toast.info(t("errors.unauthorized"));
+      return;
+    }
+    if (result.status === "added") {
+      toast.success(t("productsPage.addToFavorites"));
+      return;
+    }
+    if (result.status === "removed") {
+      toast.success(t("productsPage.removeFromFavorites"));
+    }
   };
 
   const handleAddToCart = (product: Product) => {

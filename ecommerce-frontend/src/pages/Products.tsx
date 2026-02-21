@@ -14,10 +14,10 @@ import ProductsFilters from "@/features/products/components/ProductsFilters";
 import ProductsPagination from "@/features/products/components/ProductsPagination";
 import { useGetProducts } from "@/features/products/api/use-get-products";
 import { useBatchTranslation } from "@/features/translations/api/use-batch-translation";
+import { useFavoriteProducts } from "@/features/favorites/hooks/use-favorite-products";
 import type { Product } from "@/services/api/products";
 import { useCartStore } from "@/stores/cart.store";
 import {
-  FAVORITES_KEY,
   ITEMS_PER_PAGE,
   getPageWindow,
   parseCategoriesParam,
@@ -32,15 +32,7 @@ function Products() {
   );
   const [searchError, setSearchError] = useState<string | null>(null);
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
-  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
-    const raw = localStorage.getItem(FAVORITES_KEY);
-    if (!raw) return [];
-    try {
-      return JSON.parse(raw) as string[];
-    } catch {
-      return [];
-    }
-  });
+  const { favoriteIds, toggleFavoriteById } = useFavoriteProducts();
 
   const currentPage = Math.max(1, Number(searchParams.get("page") ?? "1"));
   const selectedCategories = parseCategoriesParam(searchParams);
@@ -153,19 +145,19 @@ function Products() {
     updateParams({ search: trimmed, page: 1 });
   };
 
-  const handleToggleFavorite = (productId: string) => {
-    setFavoriteIds((prev) => {
-      const next = prev.includes(productId)
-        ? prev.filter((id) => id !== productId)
-        : [...prev, productId];
-      localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
-      toast.success(
-        prev.includes(productId)
-          ? t("productsPage.removeFromFavorites")
-          : t("productsPage.addToFavorites"),
-      );
-      return next;
-    });
+  const handleToggleFavorite = async (productId: string) => {
+    const result = await toggleFavoriteById(productId);
+    if (result.status === "unauthenticated") {
+      toast.info(t("errors.unauthorized"));
+      return;
+    }
+    if (result.status === "added") {
+      toast.success(t("productsPage.addToFavorites"));
+      return;
+    }
+    if (result.status === "removed") {
+      toast.success(t("productsPage.removeFromFavorites"));
+    }
   };
 
   const handleAddToCart = (product: Product) => {
