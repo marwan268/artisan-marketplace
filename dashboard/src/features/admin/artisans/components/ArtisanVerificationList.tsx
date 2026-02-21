@@ -1,7 +1,9 @@
 import { LoaderCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import {
   formatDate,
   normalizeStatusLabel,
@@ -95,11 +97,14 @@ function ArtisanVerificationList({
 
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {artisan.artisanVerificationDocumentUrl ? (
-                    <Button type="button" variant="outline" size="sm" asChild>
-                      <a href={artisan.artisanVerificationDocumentUrl} target="_blank" rel="noreferrer">
-                        View document
-                      </a>
-                    </Button>
+                    <a
+                      href={artisan.artisanVerificationDocumentUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+                    >
+                      View document
+                    </a>
                   ) : (
                     <span className="text-xs text-muted-foreground">No document uploaded</span>
                   )}
