@@ -16,6 +16,7 @@ import Products from "./pages/Products";
 import ProductDetails from "./pages/ProductDetails";
 import ArtisanProducts from "./pages/ArtisanProducts";
 import Artisans from "./pages/Artisans";
+import ArtisanProfile from "./pages/ArtisanProfile";
 import Cart from "./pages/Cart";
 import Checkout from "./pages/Checkout";
 import CheckoutSuccess from "./pages/CheckoutSuccess";
@@ -57,6 +58,7 @@ function App() {
         <Route path="/products" element={<Products />} />
         <Route path="/products/:id" element={<ProductDetails />} />
         <Route path="/artisans" element={<Artisans />} />
+        <Route path="/artisans/profile/:artisanId" element={<ArtisanProfile />} />
         <Route path="/cart" element={<Cart />} />
         <Route path="/artisans/:artisanId" element={<ArtisanProducts />} />
         <Route path="/about" element={<About />} />

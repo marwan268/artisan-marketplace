@@ -10,6 +10,10 @@ export interface User {
   bio?: string;
   specialty?: string;
   location?: string;
+  locationCoordinates?: {
+    lat: number;
+    lng: number;
+  };
   role: "user" | "artisan" | "admin";
   isVerified: boolean;
   createdAt?: string;
@@ -25,10 +29,27 @@ export interface Artisan {
   bio?: string;
   specialty?: string;
   location?: string;
+  locationCoordinates?: {
+    lat: number;
+    lng: number;
+  };
   createdAt?: string;
   productCount: number;
   averageRating: number;
   totalReviews: number;
+}
+
+export interface ArtisanProductPreview {
+  _id: string;
+  name: string;
+  images?: string[];
+  price?: number;
+  ratingsAverage?: number;
+  ratingsQuantity?: number;
+}
+
+export interface ArtisanDetail extends Artisan {
+  recentProducts: ArtisanProductPreview[];
 }
 
 export interface UsersResponse {
@@ -55,6 +76,13 @@ export interface UserResponse {
   };
 }
 
+export interface ArtisanDetailResponse {
+  status: string;
+  data: {
+    artisan: ArtisanDetail;
+  };
+}
+
 export const getCurrentUser = async (): Promise<UserResponse> => {
   const response = await apiClient.get("/users/me");
   return response.data;
@@ -65,6 +93,10 @@ export const updateCurrentUser = async (payload: {
   lastName?: string;
   language?: "en" | "fr" | "ar";
   profileImage?: File;
+  bio?: string;
+  specialty?: string;
+  location?: string;
+  locationCoordinates?: { lat: number; lng: number };
 }): Promise<UserResponse> => {
   const formData = new FormData();
 
@@ -72,6 +104,13 @@ export const updateCurrentUser = async (payload: {
   if (payload.lastName) formData.append("lastName", payload.lastName);
   if (payload.language) formData.append("language", payload.language);
   if (payload.profileImage) formData.append("profileImage", payload.profileImage);
+  if (payload.bio !== undefined) formData.append("bio", payload.bio);
+  if (payload.specialty !== undefined) formData.append("specialty", payload.specialty);
+  if (payload.location !== undefined) formData.append("location", payload.location);
+  if (payload.locationCoordinates) {
+    formData.append("locationLat", String(payload.locationCoordinates.lat));
+    formData.append("locationLng", String(payload.locationCoordinates.lng));
+  }
 
   const response = await apiClient.patch("/users/me", formData, {
     headers: { "Content-Type": "multipart/form-data" },
@@ -99,6 +138,13 @@ export const getUserById = async (id: string): Promise<UserResponse> => {
 
 export const getArtisans = async (): Promise<ArtisansResponse> => {
   const response = await apiClient.get("/users/artisans");
+  return response.data;
+};
+
+export const getArtisanById = async (
+  id: string,
+): Promise<ArtisanDetailResponse> => {
+  const response = await apiClient.get(`/users/artisans/${id}`);
   return response.data;
 };
 
