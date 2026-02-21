@@ -70,19 +70,22 @@ function HomeFeaturedProductsSection({
 
       {!isPending && featuredProducts.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {visibleFeaturedProducts.map((product) => (
-            <ProductCard
-              key={product._id}
-              product={product}
-              translatedName={getProductText ? getProductText(product.name) : product.name}
-              translatedDescription={
-                getProductText ? getProductText(product.description) : product.description
-              }
-              isFavorite={favoriteIds.includes(product._id)}
-              onToggleFavorite={onToggleFavorite}
-              onAddToCart={onAddToCart}
-            />
-          ))}
+          {visibleFeaturedProducts.map((product, index) => {
+            const productId = product._id ?? product.id ?? `product-${index}`;
+            return (
+              <ProductCard
+                key={productId}
+                product={product}
+                translatedName={getProductText ? getProductText(product.name) : product.name}
+                translatedDescription={
+                  getProductText ? getProductText(product.description) : product.description
+                }
+                isFavorite={favoriteIds.includes(productId)}
+                onToggleFavorite={onToggleFavorite}
+                onAddToCart={onAddToCart}
+              />
+            );
+          })}
         </div>
       )}
 

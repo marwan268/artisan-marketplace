@@ -41,13 +41,18 @@ function ArtisanProducts() {
     "A";
 
   const handleToggleFavorite = async (productId: string) => {
-    const isFavorite = await toggleFavoriteById(productId);
-    if (isFavorite === null) return;
-    toast.success(
-      isFavorite
-        ? t("productsPage.addToFavorites")
-        : t("productsPage.removeFromFavorites"),
-    );
+    const result = await toggleFavoriteById(productId);
+    if (result.status === "unauthenticated") {
+      toast.info(t("errors.unauthorized"));
+      return;
+    }
+    if (result.status === "added") {
+      toast.success(t("productsPage.addToFavorites"));
+      return;
+    }
+    if (result.status === "removed") {
+      toast.success(t("productsPage.removeFromFavorites"));
+    }
   };
 
   const handleAddToCart = (product: Product) => {
@@ -94,17 +99,20 @@ function ArtisanProducts() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {products.map((product) => (
+        {products.map((product, index) => {
+          const productId = product._id ?? product.id ?? `product-${index}`;
+          return (
           <ProductCard
-            key={product._id}
+            key={productId}
             product={product}
             translatedName={translateDynamic(product.name)}
             translatedDescription={translateDynamic(product.description)}
-            isFavorite={favoriteIds.includes(product._id)}
+            isFavorite={favoriteIds.includes(productId)}
             onToggleFavorite={handleToggleFavorite}
             onAddToCart={handleAddToCart}
           />
-        ))}
+          );
+        })}
       </div>
     </main>
   );
