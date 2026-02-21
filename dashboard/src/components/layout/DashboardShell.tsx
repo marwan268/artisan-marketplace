@@ -64,8 +64,6 @@ const adminDefaultNav: DashboardNavItem[] = [
     label: "Categories",
     to: "/dashboard/categories",
     icon: Tags,
-    disabled: true,
-    badge: "Soon",
   },
   {
     label: "Settings",
