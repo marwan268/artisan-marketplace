@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
 import { Category } from "../models/category.model.ts";
+import { User } from "../models/user.model.ts";
 
 import { Product } from "../models/product.model.ts";
 import type {
@@ -19,6 +20,9 @@ interface AuthRequest extends Request {
     | Express.Multer.File[]
     | { [fieldname: string]: Express.Multer.File[] };
 }
+
+const escapeRegex = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // Create product
 export const createProduct = async (
@@ -369,6 +373,7 @@ export const getProducts = async (
       "sort",
       "fields",
       "search",
+      "sellerSearch",
       "minRating",
     ];
     excludedFields.forEach((field) => delete queryObj[field]);
@@ -396,9 +401,53 @@ export const getProducts = async (
       }
     }
 
-    // Text search
-    if (req.query.search) {
-      queryObj.$text = { $search: req.query.search };
+    // Partial search on product fields (supports prefix like "Kas")
+    const productSearchRaw = req.query.search as string | undefined;
+    if (
+      productSearchRaw &&
+      productSearchRaw !== "undefined" &&
+      productSearchRaw !== "null"
+    ) {
+      const normalizedProductSearch = productSearchRaw.trim();
+      if (normalizedProductSearch) {
+        const productRegex = new RegExp(escapeRegex(normalizedProductSearch), "i");
+        queryObj.$or = [
+          { name: productRegex },
+          { description: productRegex },
+          { tags: productRegex },
+        ];
+      }
+    }
+
+    // Partial search by seller name/email
+    const sellerSearchRaw = req.query.sellerSearch as string | undefined;
+    if (
+      sellerSearchRaw &&
+      sellerSearchRaw !== "undefined" &&
+      sellerSearchRaw !== "null"
+    ) {
+      const normalizedSellerSearch = sellerSearchRaw.trim();
+      if (normalizedSellerSearch) {
+        const sellerRegex = new RegExp(escapeRegex(normalizedSellerSearch), "i");
+        const matchedSellers = await User.find({
+          $or: [
+            { firstName: sellerRegex },
+            { lastName: sellerRegex },
+            { email: sellerRegex },
+            {
+              $expr: {
+                $regexMatch: {
+                  input: { $concat: ["$firstName", " ", "$lastName"] },
+                  regex: escapeRegex(normalizedSellerSearch),
+                  options: "i",
+                },
+              },
+            },
+          ],
+        }).select("_id");
+
+        queryObj.seller = { $in: matchedSellers.map((seller) => seller._id) };
+      }
     }
 
     if (req.query.minRating !== undefined) {
