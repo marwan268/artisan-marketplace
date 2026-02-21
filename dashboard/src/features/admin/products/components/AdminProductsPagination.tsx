@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ITEMS_PER_PAGE } from "@/features/admin/products/utils";
 
-interface ProductsPaginationProps {
+interface AdminProductsPaginationProps {
   page: number;
   pages: number;
   total: number;
@@ -13,7 +13,7 @@ interface ProductsPaginationProps {
   onNext: () => void;
 }
 
-function ProductsPagination({
+function AdminProductsPagination({
   page,
   pages,
   total,
@@ -21,7 +21,7 @@ function ProductsPagination({
   hasNext,
   onPrevious,
   onNext,
-}: ProductsPaginationProps) {
+}: AdminProductsPaginationProps) {
   if (pages <= 1) return null;
 
   return (
@@ -31,7 +31,7 @@ function ProductsPagination({
         {total > 0 && (
           <>
             {" "}
-            · {(page - 1) * ITEMS_PER_PAGE + 1}–{Math.min(page * ITEMS_PER_PAGE, total)} of {total}
+            · {(page - 1) * ITEMS_PER_PAGE + 1}-{Math.min(page * ITEMS_PER_PAGE, total)} of {total}
           </>
         )}
       </p>
@@ -49,4 +49,4 @@ function ProductsPagination({
   );
 }
 
-export default ProductsPagination;
+export default AdminProductsPagination;

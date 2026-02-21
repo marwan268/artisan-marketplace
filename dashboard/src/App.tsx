@@ -6,7 +6,7 @@ import AdminArtisansPage from "@/pages/AdminArtisansPage";
 import AdminCategoriesPage from "@/pages/AdminCategoriesPage";
 import AuthPage from "@/pages/AuthPage";
 import DashboardPage from "@/pages/DashboardPage";
-import ArtisanProductsPage from "@/pages/ArtisanProductsPage";
+import ProductsPage from "@/pages/ProductsPage";
 import ResetPasswordPage from "@/pages/ResetPasswordPage";
 import VerifyEmailPage from "@/pages/VerifyEmailPage";
 
@@ -18,7 +18,7 @@ function App() {
       <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
       <Route element={<RequireArtisanRoute />}>
         <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/dashboard/products" element={<ArtisanProductsPage />} />
+        <Route path="/dashboard/products" element={<ProductsPage />} />
       </Route>
       <Route element={<RequireAdminRoute />}>
         <Route path="/dashboard/artisans" element={<AdminArtisansPage />} />

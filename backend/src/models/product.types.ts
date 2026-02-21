@@ -40,10 +40,11 @@ export interface QueryParams {
   sort?: string;
   fields?: string;
   search?: string;
+  sellerSearch?: string;
   category?: string;
   minPrice?: number;
   maxPrice?: number;
   inStock?: boolean;
-  seller?: string;
+  seller?: string | { $in: any[] };
   [key: string]: any;
 }

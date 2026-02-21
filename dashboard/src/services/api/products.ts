@@ -1,4 +1,5 @@
 import apiClient from "@/services/api/client";
+import axios from "axios";
 
 export interface Category {
   _id: string;
@@ -44,6 +45,7 @@ export interface QueryParams {
   sort?: string;
   fields?: string;
   search?: string;
+  sellerSearch?: string;
   [key: string]: unknown;
 }
 
@@ -91,16 +93,50 @@ export interface UpdateProductInput extends Partial<CreateProductInput> {
   existingImages?: string[];
 }
 
+const normalizeProduct = (product: Product): Product => {
+  const normalizedId = product._id ?? product.id;
+
+  if (!normalizedId) {
+    return product;
+  }
+
+  return {
+    ...product,
+    _id: normalizedId,
+    id: normalizedId,
+  };
+};
+
+const normalizeProductsResponse = (response: ProductsResponse): ProductsResponse => {
+  return {
+    ...response,
+    data: {
+      ...response.data,
+      products: (response.data.products ?? []).map(normalizeProduct),
+    },
+  };
+};
+
+const normalizeProductResponse = (response: ProductResponse): ProductResponse => {
+  return {
+    ...response,
+    data: {
+      ...response.data,
+      product: normalizeProduct(response.data.product),
+    },
+  };
+};
+
 export const getAllProducts = async (
   params?: QueryParams,
 ): Promise<ProductsResponse> => {
   const response = await apiClient.get("/api/products", { params });
-  return response.data;
+  return normalizeProductsResponse(response.data as ProductsResponse);
 };
 
 export const getProductById = async (id: string): Promise<ProductResponse> => {
   const response = await apiClient.get(`/api/products/${id}`);
-  return response.data;
+  return normalizeProductResponse(response.data as ProductResponse);
 };
 
 export const getProductsByCategory = async (
@@ -110,7 +146,7 @@ export const getProductsByCategory = async (
   const response = await apiClient.get(`/api/products/category/${categoryId}`, {
     params,
   });
-  return response.data;
+  return normalizeProductsResponse(response.data as ProductsResponse);
 };
 
 export const getSellerProducts = async (
@@ -119,7 +155,7 @@ export const getSellerProducts = async (
   const response = await apiClient.get("/api/products/seller/my-products", {
     params,
   });
-  return response.data;
+  return normalizeProductsResponse(response.data as ProductsResponse);
 };
 
 export const createProduct = async (
@@ -153,7 +189,7 @@ export const createProduct = async (
   const response = await apiClient.post("/api/products", formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });
-  return response.data;
+  return normalizeProductResponse(response.data as ProductResponse);
 };
 
 export const updateProduct = async ({
@@ -194,7 +230,7 @@ export const updateProduct = async ({
     headers: { "Content-Type": "multipart/form-data" },
   });
 
-  return response.data;
+  return normalizeProductResponse(response.data as ProductResponse);
 };
 
 export const deleteProduct = async (id: string): Promise<MessageResponse> => {
@@ -205,6 +241,18 @@ export const deleteProduct = async (id: string): Promise<MessageResponse> => {
 export const adminDeleteProduct = async (
   id: string,
 ): Promise<MessageResponse> => {
-  const response = await apiClient.delete(`/api/products/admin/${id}`);
-  return response.data;
+  try {
+    const response = await apiClient.delete(`/api/products/admin/${id}`, {
+      timeout: 15_000,
+    });
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 404) {
+      const fallbackResponse = await apiClient.delete(`/api/products/${id}`, {
+        timeout: 15_000,
+      });
+      return fallbackResponse.data;
+    }
+    throw error;
+  }
 };
