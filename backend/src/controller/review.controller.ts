@@ -24,7 +24,7 @@ export const createReview = async (
       });
     }
 
-    const { product, rating, comment, images, order: orderId } = req.body;
+    const { product, rating, comment, images } = req.body;
 
     // Check if product exists
     const productExists = await Product.findById(product);
@@ -48,19 +48,18 @@ export const createReview = async (
       });
     }
 
-    // Check if review is a verified purchase (optional)
-    let isVerifiedPurchase = false;
-    if (orderId) {
-      const order = await Order.findOne({
-        _id: orderId,
-        user: userId,
-        "orderItems.product": product,
-        isDelivered: true,
-      });
+    // Enforce delivered purchase before allowing review creation
+    const deliveredOrder = await Order.findOne({
+      user: userId,
+      "orderItems.product": product,
+      $or: [{ status: "delivered" }, { isDelivered: true }],
+    }).sort({ deliveredAt: -1, createdAt: -1 });
 
-      if (order) {
-        isVerifiedPurchase = true;
-      }
+    if (!deliveredOrder) {
+      return res.status(403).json({
+        status: "failed",
+        message: "You can review this product only after delivery",
+      });
     }
 
     // Create review
@@ -70,8 +69,8 @@ export const createReview = async (
       rating,
       comment,
       images,
-      isVerifiedPurchase,
-      order: orderId,
+      isVerifiedPurchase: true,
+      order: deliveredOrder._id,
     } as any);
 
     // Populate user and product details
@@ -82,9 +81,7 @@ export const createReview = async (
 
     res.status(201).json({
       status: "success",
-      message: isVerifiedPurchase
-        ? "Verified review added successfully"
-        : "Review added successfully",
+      message: "Verified review added successfully",
       data: { review },
     });
   } catch (error: any) {
@@ -100,6 +97,79 @@ export const createReview = async (
     res.status(500).json({
       status: "error",
       message: "Failed to create review",
+    });
+  }
+};
+
+// GET /reviews/product/:productId/eligibility -> Check if current user can review this product
+export const getReviewEligibility = async (
+  req: Request<{ productId: string }>,
+  res: Response,
+) => {
+  try {
+    const userId = (req as any).user?._id;
+    const { productId } = req.params;
+
+    if (!userId) {
+      return res.status(401).json({
+        status: "failed",
+        message: "Authentication required",
+      });
+    }
+
+    const productExists = await Product.findById(productId).select("_id");
+    if (!productExists) {
+      return res.status(404).json({
+        status: "failed",
+        message: "Product not found",
+      });
+    }
+
+    const existingReview = await Review.findOne({
+      user: userId,
+      product: productId,
+    }).select("_id");
+
+    const purchasedOrder = await Order.findOne({
+      user: userId,
+      "orderItems.product": productId,
+    }).select("_id status isDelivered deliveredAt");
+
+    const deliveredOrder = await Order.findOne({
+      user: userId,
+      "orderItems.product": productId,
+      $or: [{ status: "delivered" }, { isDelivered: true }],
+    })
+      .sort({ deliveredAt: -1, createdAt: -1 })
+      .select("_id deliveredAt status isDelivered");
+
+    const hasPurchased = Boolean(purchasedOrder);
+    const hasDeliveredPurchase = Boolean(deliveredOrder);
+    const hasReviewed = Boolean(existingReview);
+    const canReview = hasDeliveredPurchase && !hasReviewed;
+
+    let reason: string | null = null;
+    if (hasReviewed) reason = "already_reviewed";
+    else if (!hasPurchased) reason = "not_purchased";
+    else if (!hasDeliveredPurchase) reason = "not_delivered";
+
+    res.status(200).json({
+      status: "success",
+      data: {
+        canReview,
+        hasPurchased,
+        hasDeliveredPurchase,
+        hasReviewed,
+        reason,
+        orderId: deliveredOrder?._id ?? null,
+        reviewId: existingReview?._id ?? null,
+      },
+    });
+  } catch (error) {
+    console.error("Get review eligibility error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to check review eligibility",
     });
   }
 };

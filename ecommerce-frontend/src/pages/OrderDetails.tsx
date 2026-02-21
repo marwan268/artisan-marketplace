@@ -129,6 +129,14 @@ function OrderDetails() {
     }
   };
 
+  const getOrderItemProductId = (
+    product: string | { _id?: string; id?: string } | undefined,
+  ): string | null => {
+    if (!product) return null;
+    if (typeof product === "string") return product;
+    return product._id ?? product.id ?? null;
+  };
+
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
       <div className="mb-6">
@@ -161,10 +169,27 @@ function OrderDetails() {
                       ) : null}
                     </div>
                     <div>
-                      <p className="font-medium text-foreground">
-                        {translateDynamic(item.name)}
-                      </p>
+                      {getOrderItemProductId(item.product) ? (
+                        <Link
+                          to={`/products/${getOrderItemProductId(item.product)}`}
+                          className="font-medium text-foreground transition hover:text-primary"
+                        >
+                          {translateDynamic(item.name)}
+                        </Link>
+                      ) : (
+                        <p className="font-medium text-foreground">
+                          {translateDynamic(item.name)}
+                        </p>
+                      )}
                       <p className="text-xs text-muted-foreground">Qty: {item.quantity}</p>
+                      {getOrderItemProductId(item.product) && (
+                        <Link
+                          to={`/products/${getOrderItemProductId(item.product)}`}
+                          className="inline-flex text-xs text-primary hover:underline"
+                        >
+                          {t("productsPage.viewDetails")}
+                        </Link>
+                      )}
                     </div>
                   </div>
                   <p className="text-sm font-medium text-foreground">

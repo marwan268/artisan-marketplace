@@ -5,6 +5,7 @@ import {
   createReview,
   deleteReview,
   getProductReviews,
+  getReviewEligibility,
   getReview,
   getUserReviews,
   toggleLikeReview,
@@ -23,6 +24,12 @@ const router = express.Router();
 // Public routes (no authentication required)
 router.get("/product/:productId", getProductReviews); // Get reviews for a product
 router.get("/:id", getReview); // Get single review
+router.get(
+  "/product/:productId/eligibility",
+  protect,
+  requireVerified,
+  getReviewEligibility,
+);
 
 // Protected routes (require authentication)
 router.post(
