@@ -363,7 +363,14 @@ export const getProducts = async (
   try {
     // Build query
     const queryObj = { ...req.query };
-    const excludedFields = ["page", "limit", "sort", "fields", "search"];
+    const excludedFields = [
+      "page",
+      "limit",
+      "sort",
+      "fields",
+      "search",
+      "minRating",
+    ];
     excludedFields.forEach((field) => delete queryObj[field]);
 
     // Normalize category filters and ignore invalid values such as "undefined"
@@ -392,6 +399,13 @@ export const getProducts = async (
     // Text search
     if (req.query.search) {
       queryObj.$text = { $search: req.query.search };
+    }
+
+    if (req.query.minRating !== undefined) {
+      const minRating = Number(req.query.minRating);
+      if (Number.isFinite(minRating) && minRating >= 0 && minRating <= 5) {
+        queryObj.ratingsAverage = { $gte: minRating };
+      }
     }
 
     // Only show active products

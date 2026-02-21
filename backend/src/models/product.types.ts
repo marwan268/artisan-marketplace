@@ -43,6 +43,7 @@ export interface QueryParams {
   category?: string;
   minPrice?: number;
   maxPrice?: number;
+  minRating?: number;
   inStock?: boolean;
   seller?: string;
   [key: string]: any;
