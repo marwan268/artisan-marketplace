@@ -15,9 +15,10 @@ import { protect, requireVerified } from "../middlewares/auth.middleware.ts";
 import {
   createReviewSchema,
   replyReviewSchema,
-  updateReviewSchema,
+  updateReviewPayloadSchema,
 } from "../schemas/review.schema.ts";
 import { validate } from "../middlewares/validate.ts";
+import { upload } from "../config/cloudinary.config.ts";
 
 const router = express.Router();
 
@@ -36,6 +37,7 @@ router.post(
   "/",
   protect,
   requireVerified,
+  upload.array("images", 5),
   validate(createReviewSchema),
   createReview,
 );
@@ -44,7 +46,8 @@ router.patch(
   "/:id",
   protect,
   requireVerified,
-  validate(updateReviewSchema),
+  upload.array("images", 5),
+  validate(updateReviewPayloadSchema),
   updateReview,
 );
 
