@@ -127,28 +127,45 @@ export const createProduct = async (
 ): Promise<ProductResponse> => {
   const formData = new FormData();
 
-  Object.entries(data).forEach(([key, value]) => {
-    if (key === "images" && Array.isArray(value)) {
-      value.forEach((file) => formData.append("images", file));
-      return;
-    }
+  // Images (required)
+  if (data.images?.length) {
+    data.images.forEach((file) => formData.append("images", file));
+  }
 
-    if ((key === "categories" || key === "tags") && Array.isArray(value)) {
-      value.forEach((item) => formData.append(key, String(item)));
-      return;
-    }
+  // Required fields – backend expects string values from multipart
+  formData.append("name", data.name);
+  formData.append("description", data.description);
+  formData.append("price", String(data.price));
+  formData.append("quantity", String(Math.max(0, Math.floor(Number(data.quantity)) ?? 0)));
+  formData.append("isActive", data.isActive === false ? "false" : "true");
 
-    if (key === "dimensions" && value && typeof value === "object") {
-      Object.entries(value).forEach(([dimKey, dimValue]) => {
-        formData.append(`dimensions.${dimKey}`, String(dimValue));
-      });
-      return;
-    }
+  // Categories – at least one; backend zod transforms single string to array
+  const categoryIds = (data.categories ?? []).filter((id) => id != null && String(id).trim() !== "");
+  categoryIds.forEach((id) => formData.append("categories", id));
 
-    if (value !== undefined && value !== null) {
-      formData.append(key, String(value));
+  // Optional: weight (only if valid number)
+  if (data.weight != null && !Number.isNaN(Number(data.weight)) && Number(data.weight) >= 0) {
+    formData.append("weight", String(data.weight));
+  }
+
+  // Optional: dimensions – backend reads flat keys dimensions.length etc.
+  if (data.dimensions && typeof data.dimensions === "object") {
+    const { length, width, height } = data.dimensions;
+    if (length != null && !Number.isNaN(Number(length))) {
+      formData.append("dimensions.length", String(length));
     }
-  });
+    if (width != null && !Number.isNaN(Number(width))) {
+      formData.append("dimensions.width", String(width));
+    }
+    if (height != null && !Number.isNaN(Number(height))) {
+      formData.append("dimensions.height", String(height));
+    }
+  }
+
+  // Optional: tags
+  if (data.tags?.length) {
+    data.tags.forEach((tag) => formData.append("tags", tag));
+  }
 
   const response = await apiClient.post("/api/products", formData, {
     headers: { "Content-Type": "multipart/form-data" },
@@ -160,6 +177,20 @@ export const updateProduct = async ({
   id,
   ...data
 }: { id: string } & UpdateProductInput & { newImages?: File[] }): Promise<ProductResponse> => {
+  const hasNewImages = Array.isArray(data.newImages) && data.newImages.length > 0;
+
+  if (!hasNewImages) {
+    const jsonPayload: Record<string, unknown> = {};
+    Object.entries(data).forEach(([key, value]) => {
+      if (key === "newImages") return;
+      if (value !== undefined && value !== null) {
+        jsonPayload[key] = value;
+      }
+    });
+    const response = await apiClient.patch(`/api/products/${id}`, jsonPayload);
+    return response.data;
+  }
+
   const formData = new FormData();
 
   Object.entries(data).forEach(([key, value]) => {

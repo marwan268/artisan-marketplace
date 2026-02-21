@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, LoaderCircle, Package } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ChevronLeft, ChevronRight, LoaderCircle, Package, Plus, Search } from "lucide-react";
 
 import DashboardShell from "@/components/layout/DashboardShell";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
+import { useDeleteProduct } from "@/features/products/api/use-delete-product";
 import { useGetArtisanProducts } from "@/features/products/api/use-get-artisan-products";
 import { getCurrentUser } from "@/services/api/auth";
 import type { Product } from "@/services/api/products";
@@ -90,17 +92,12 @@ function ArtisanProductsPage() {
 
   const page = Math.max(1, Number(searchParams.get("page") ?? "1"));
   const sort = searchParams.get("sort") ?? "-createdAt";
-  const search = searchParams.get("search") ?? "";
-  const [searchInput, setSearchInput] = useState(search);
-  useEffect(() => {
-    setSearchInput(search);
-  }, [search]);
+  const [searchInput, setSearchInput] = useState("");
 
   const { data, isLoading, isError, error } = useGetArtisanProducts({
     page,
     limit: ITEMS_PER_PAGE,
     sort,
-    ...(search ? { search } : {}),
   });
 
   const products = data?.data?.products ?? [];
@@ -108,6 +105,19 @@ function ArtisanProductsPage() {
   const pages = data?.pages ?? 1;
   const hasNext = page < pages;
   const hasPrev = page > 1;
+
+  // Client-side filter by search (name, description, tags) – no backend change
+  const filteredProducts = useMemo(() => {
+    const list = data?.data?.products ?? [];
+    const q = searchInput.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (p: Product) =>
+        (p.name && p.name.toLowerCase().includes(q)) ||
+        (p.description && p.description.toLowerCase().includes(q)) ||
+        (Array.isArray(p.tags) && p.tags.some((t: string) => String(t).toLowerCase().includes(q)))
+    );
+  }, [data?.data?.products, searchInput]);
 
   const setPage = (nextPage: number) => {
     const next = new URLSearchParams(searchParams);
@@ -129,33 +139,33 @@ function ArtisanProductsPage() {
             <div>
               <CardTitle>Your products</CardTitle>
               <CardDescription>
-                {total > 0
-                  ? `${total} product${total === 1 ? "" : "s"} in your catalog`
-                  : "No products yet. Add your first listing as an artisan to get started."}
+                {searchInput.trim()
+                  ? `${filteredProducts.length} of ${products.length} on this page match your search`
+                  : total > 0
+                    ? `${total} product${total === 1 ? "" : "s"} in your catalog`
+                    : "No products yet. Add your first listing as an artisan to get started."}
               </CardDescription>
             </div>
-            <Input
-              placeholder="Search your products…"
-              className="max-w-xs"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              onBlur={() => {
-                const value = searchInput.trim();
-                const next = new URLSearchParams(searchParams);
-                if (value) next.set("search", value);
-                else next.delete("search");
-                next.delete("page");
-                setSearchParams(next);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  (e.target as HTMLInputElement).blur();
-                }
-              }}
-            />
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative flex-1 min-w-[200px] sm:max-w-[280px]">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Search your products…"
+                  className="pl-9"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                />
+              </div>
+              <Button asChild className="gap-2 shrink-0">
+                <Link to="/dashboard/products/new">
+                  <Plus className="h-4 w-4" />
+                  Add product
+                </Link>
+              </Button>
+            </div>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-6">
           {isLoading ? (
             <div className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
               <LoaderCircle className="h-5 w-5 animate-spin" />
@@ -171,22 +181,14 @@ function ArtisanProductsPage() {
             <div className="flex flex-col items-center justify-center gap-3 py-12 text-muted-foreground">
               <Package className="h-12 w-12 opacity-50" />
               <p className="text-sm">No products found.</p>
-              {search && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setSearchParams((prev) => {
-                      const next = new URLSearchParams(prev);
-                      next.delete("search");
-                      next.delete("page");
-                      return next;
-                    });
-                  }}
-                >
-                  Clear search
-                </Button>
-              )}
+            </div>
+          ) : filteredProducts.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-3 py-12 text-muted-foreground">
+              <Package className="h-12 w-12 opacity-50" />
+              <p className="text-sm">No products on this page match your search.</p>
+              <Button variant="outline" size="sm" onClick={() => setSearchInput("")}>
+                Clear search
+              </Button>
             </div>
           ) : (
             <>
@@ -205,8 +207,12 @@ function ArtisanProductsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {products.map((product) => (
-                      <ArtisanProductTableRow key={product._id} product={product} />
+                    {filteredProducts.map((product) => (
+                      <ArtisanProductTableRow
+                        key={product._id ?? product.id}
+                        product={product}
+                        onDeleted={() => {}}
+                      />
                     ))}
                   </tbody>
                 </table>
@@ -250,60 +256,98 @@ function ArtisanProductsPage() {
   );
 }
 
-function ArtisanProductTableRow({ product }: { product: Product }) {
+function ArtisanProductTableRow({
+  product,
+  onDeleted,
+}: {
+  product: Product;
+  onDeleted?: () => void;
+}) {
+  const productId = product._id ?? product.id;
+  const deleteProduct = useDeleteProduct();
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const imageUrl = product.images?.[0];
   const categoriesLabel = product.categories?.length
-    ? product.categories.map((c) => c.name).join(", ")
+    ? product.categories.map((c: { name?: string }) => c.name).join(", ")
     : "—";
   const stockStatus = getStockStatus(product.quantity);
 
+  const handleConfirmDelete = () => {
+    if (!productId) return;
+    deleteProduct.mutate(productId, {
+      onSuccess: () => {
+        setShowDeleteDialog(false);
+        onDeleted?.();
+      },
+    });
+  };
+
   return (
-    <tr className={cn("border-b border-border/50 hover:bg-muted/20")}>
-      <td className="px-4 py-3">
-        {imageUrl ? (
-          <img
-            src={imageUrl}
-            alt=""
-            className="h-10 w-10 rounded object-cover"
-          />
-        ) : (
-          <div className="flex h-10 w-10 items-center justify-center rounded bg-muted text-muted-foreground">
-            <Package className="h-5 w-5" />
-          </div>
-        )}
-      </td>
-      <td className="px-4 py-3 font-medium text-foreground">{product.name}</td>
-      <td className="px-4 py-3 text-muted-foreground">{formatPrice(product.price)}</td>
-      <td className="px-4 py-3 text-muted-foreground">{product.quantity}</td>
-      <td className="px-4 py-3">
-        <span
-          className={cn(
-            "inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium",
-            stockStatus === "in_stock" && "border-emerald-300 bg-emerald-50 text-emerald-700",
-            stockStatus === "low_stock" && "border-amber-300 bg-amber-50 text-amber-700",
-            stockStatus === "out_of_stock" && "border-rose-300 bg-rose-50 text-rose-700",
+    <>
+      <tr className={cn("border-b border-border/50 hover:bg-muted/20")}>
+        <td className="px-4 py-3">
+          {imageUrl ? (
+            <img
+              src={imageUrl}
+              alt=""
+              className="h-10 w-10 rounded object-cover"
+            />
+          ) : (
+            <div className="flex h-10 w-10 items-center justify-center rounded bg-muted text-muted-foreground">
+              <Package className="h-5 w-5" />
+            </div>
           )}
-        >
-          {stockStatus === "in_stock" && "In stock"}
-          {stockStatus === "low_stock" && "Low stock"}
-          {stockStatus === "out_of_stock" && "Out of stock"}
-        </span>
-      </td>
-      <td className="max-w-[160px] truncate px-4 py-3 text-muted-foreground" title={categoriesLabel}>
-        {categoriesLabel}
-      </td>
-      <td className="px-4 py-3 text-muted-foreground">{formatDate(product.createdAt)}</td>
-      <td className="px-4 py-3">
-        <div className="flex gap-2">
-          <Button variant="ghost" size="sm" className="h-8 text-xs">
-            Edit
-          </Button>
-          <Button variant="ghost" size="sm" className="h-8 text-xs text-rose-600 hover:text-rose-700">
-            Delete
-          </Button>
-        </div>
-      </td>
-    </tr>
+        </td>
+        <td className="px-4 py-3 font-medium text-foreground">{product.name}</td>
+        <td className="px-4 py-3 text-muted-foreground">{formatPrice(product.price)}</td>
+        <td className="px-4 py-3 text-muted-foreground">{product.quantity}</td>
+        <td className="px-4 py-3">
+          <span
+            className={cn(
+              "inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium",
+              stockStatus === "in_stock" && "border-emerald-300 bg-emerald-50 text-emerald-700",
+              stockStatus === "low_stock" && "border-amber-300 bg-amber-50 text-amber-700",
+              stockStatus === "out_of_stock" && "border-rose-300 bg-rose-50 text-rose-700",
+            )}
+          >
+            {stockStatus === "in_stock" && "In stock"}
+            {stockStatus === "low_stock" && "Low stock"}
+            {stockStatus === "out_of_stock" && "Out of stock"}
+          </span>
+        </td>
+        <td className="max-w-[160px] truncate px-4 py-3 text-muted-foreground" title={categoriesLabel}>
+          {categoriesLabel}
+        </td>
+        <td className="px-4 py-3 text-muted-foreground">{formatDate(product.createdAt)}</td>
+        <td className="px-4 py-3">
+          <div className="flex gap-2">
+            <Button variant="ghost" size="sm" className="h-8 text-xs" asChild>
+              <Link to={`/dashboard/products/${productId}/edit`}>Edit</Link>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 text-xs text-rose-600 hover:text-rose-700"
+              onClick={() => setShowDeleteDialog(true)}
+            >
+              Delete
+            </Button>
+          </div>
+        </td>
+      </tr>
+
+      <ConfirmDialog
+        open={showDeleteDialog}
+        onOpenChange={setShowDeleteDialog}
+        title="Delete product"
+        description={`Are you sure you want to delete "${product.name}"? This action cannot be undone.`}
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        variant="danger"
+        loading={deleteProduct.isPending}
+        onConfirm={handleConfirmDelete}
+      />
+    </>
   );
 }
 
