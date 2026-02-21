@@ -1,4 +1,3 @@
-import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
@@ -14,12 +13,16 @@ interface ReviewsSummaryPanelProps {
   averageRating: string;
   totalReviews: number;
   distribution: RatingDistributionItem[];
+  onWriteReview: () => void;
+  isWriteReviewPending?: boolean;
 }
 
 function ReviewsSummaryPanel({
   averageRating,
   totalReviews,
   distribution,
+  onWriteReview,
+  isWriteReviewPending = false,
 }: ReviewsSummaryPanelProps) {
   const { t } = useTranslation();
   return (
@@ -63,9 +66,8 @@ function ReviewsSummaryPanel({
           type="button"
           variant="outline"
           className="mt-4 rounded-full"
-          onClick={() =>
-            toast.info("Review creation will be enabled after purchase flow.")
-          }
+          onClick={onWriteReview}
+          disabled={isWriteReviewPending}
         >
           {t("reviews.writeReview")}
         </Button>

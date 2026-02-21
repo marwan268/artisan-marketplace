@@ -56,6 +56,26 @@ export interface ReviewResponse {
   message?: string;
 }
 
+export interface CreateReviewInput {
+  product: string;
+  rating: number;
+  comment?: string;
+  images?: string[];
+}
+
+export interface ReviewEligibilityResponse {
+  status: string;
+  data: {
+    canReview: boolean;
+    hasPurchased: boolean;
+    hasDeliveredPurchase: boolean;
+    hasReviewed: boolean;
+    reason: "already_reviewed" | "not_purchased" | "not_delivered" | null;
+    orderId?: string | null;
+    reviewId?: string | null;
+  };
+}
+
 export interface ToggleLikeResponse {
   status: string;
   message?: string;
@@ -80,6 +100,13 @@ export const getReviewById = async (id: string): Promise<ReviewResponse> => {
 
 export const createReview = async (payload: unknown): Promise<ReviewResponse> => {
   const response = await apiClient.post("/reviews", payload);
+  return response.data;
+};
+
+export const getReviewEligibility = async (
+  productId: string,
+): Promise<ReviewEligibilityResponse> => {
+  const response = await apiClient.get(`/reviews/product/${productId}/eligibility`);
   return response.data;
 };
 
