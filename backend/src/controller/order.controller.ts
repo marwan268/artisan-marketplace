@@ -102,6 +102,11 @@ export const createOrder = async (
       status: "pending",
     } as any);
 
+    // Keep denormalized user.orders in sync with the order collection.
+    await User.findByIdAndUpdate(userId, {
+      $addToSet: { orders: order._id },
+    });
+
     // Update product quantities
     for (const orderItem of orderItems) {
       await Product.findByIdAndUpdate(orderItem.product, {
@@ -591,6 +596,9 @@ export const deleteOrder = async (
     }
 
     await order.deleteOne();
+    await User.findByIdAndUpdate(order.user, {
+      $pull: { orders: order._id },
+    });
 
     res.status(200).json({
       status: "success",
