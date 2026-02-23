@@ -6,9 +6,24 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { AuthUser } from "@/services/api/auth";
 import { useUpdateProfile } from "@/features/profile/api/use-update-profile";
+import { LocationMapPicker } from "./LocationMapPicker";
+
+interface Coordinates {
+  lat: number;
+  lng: number;
+}
 
 interface ArtisanProfileFormProps {
   user: AuthUser;
+}
+
+function coordsEqual(a: Coordinates | null, b: Coordinates | undefined | null): boolean {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  return (
+    Math.abs(a.lat - b.lat) < 0.00001 &&
+    Math.abs(a.lng - b.lng) < 0.00001
+  );
 }
 
 export function ArtisanProfileForm({ user }: ArtisanProfileFormProps) {
@@ -17,11 +32,15 @@ export function ArtisanProfileForm({ user }: ArtisanProfileFormProps) {
   const [bio, setBio] = useState(user.bio ?? "");
   const [specialty, setSpecialty] = useState(user.specialty ?? "");
   const [location, setLocation] = useState(user.location ?? "");
+  const [coordinates, setCoordinates] = useState<Coordinates | null>(
+    user.locationCoordinates ?? null,
+  );
 
   const hasChanges =
     bio.trim() !== (user.bio ?? "") ||
     specialty.trim() !== (user.specialty ?? "") ||
-    location.trim() !== (user.location ?? "");
+    location.trim() !== (user.location ?? "") ||
+    !coordsEqual(coordinates, user.locationCoordinates);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,6 +50,9 @@ export function ArtisanProfileForm({ user }: ArtisanProfileFormProps) {
         bio: bio.trim(),
         specialty: specialty.trim(),
         location: location.trim(),
+        ...(coordinates
+          ? { locationLat: coordinates.lat, locationLng: coordinates.lng }
+          : {}),
       },
       {
         onSuccess: () => toast.success("Artisan profile updated"),
@@ -93,6 +115,8 @@ export function ArtisanProfileForm({ user }: ArtisanProfileFormProps) {
               />
             </div>
           </div>
+
+          <LocationMapPicker value={coordinates} onChange={setCoordinates} />
 
           <div className="flex justify-end">
             <Button type="submit" disabled={!hasChanges || updateProfile.isPending}>

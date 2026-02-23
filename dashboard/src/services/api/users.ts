@@ -9,6 +9,8 @@ export interface UpdateProfilePayload {
   location?: string;
   language?: "en" | "fr" | "ar";
   profileImage?: File;
+  locationLat?: number;
+  locationLng?: number;
 }
 
 export interface UpdateProfileResponse {
