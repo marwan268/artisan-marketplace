@@ -9,6 +9,9 @@ export const useCreateReview = (productId: string) => {
     mutationFn: (payload: CreateReviewInput) => createReview(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({
+        queryKey: ["reviews", "my-reviews"],
+      });
+      queryClient.invalidateQueries({
         queryKey: ["reviews", "product", productId],
       });
       queryClient.invalidateQueries({

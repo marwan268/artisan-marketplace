@@ -165,11 +165,20 @@ function ProductReviewsSection({
 
   const handleReviewImagesChange = (files: FileList | null) => {
     if (!files) return;
-    const picked = Array.from(files).slice(0, 5);
-    setReviewImages(picked);
+    const remainingSlots = Math.max(0, 5 - reviewImages.length);
+    if (remainingSlots === 0) {
+      toast.info(t("reviews.imagesLimitReached"));
+      return;
+    }
+    const picked = Array.from(files).slice(0, remainingSlots);
+    setReviewImages((prev) => [...prev, ...picked].slice(0, 5));
   };
 
   const clearReviewImages = () => setReviewImages([]);
+
+  const removeReviewImage = (index: number) => {
+    setReviewImages((prev) => prev.filter((_, idx) => idx !== index));
+  };
 
   return (
     <section className="mt-14 rounded-2xl border border-border/70 bg-card/60 p-4 sm:p-6">
@@ -218,6 +227,7 @@ function ProductReviewsSection({
             isWriteReviewPending={
               isCheckingEligibility || createReviewMutation.isPending
             }
+            eligibilityReason={currentUser?._id ? eligibility?.reason ?? null : null}
           />
 
           <ReviewsListPanel
@@ -340,17 +350,30 @@ function ProductReviewsSection({
                 }
               />
               {reviewImages.length > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  {reviewImages.length} / 5
+                </p>
+              )}
+              {reviewImages.length > 0 && (
                 <div className="grid grid-cols-5 gap-2">
                   {reviewImagePreviews.map((preview, index) => (
                     <div
                       key={`review-preview-${index}`}
-                      className="aspect-square overflow-hidden rounded-md border border-border/70 bg-muted"
+                      className="group relative aspect-square overflow-hidden rounded-md border border-border/70 bg-muted"
                     >
                       <img
                         src={preview}
                         alt={`review-upload-${index + 1}`}
                         className="h-full w-full object-cover"
                       />
+                      <button
+                        type="button"
+                        onClick={() => removeReviewImage(index)}
+                        className="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition group-hover:opacity-100"
+                        aria-label={t("reviews.removeImage")}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   ))}
                 </div>

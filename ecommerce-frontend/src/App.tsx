@@ -11,6 +11,7 @@ import Orders from "./pages/Orders";
 import OrderDetails from "./pages/OrderDetails";
 import Favorites from "./pages/Favorites";
 import Reviews from "./pages/Reviews";
+import Notifications from "./pages/Notifications";
 import Settings from "./pages/Settings";
 import Products from "./pages/Products";
 import ProductDetails from "./pages/ProductDetails";
@@ -52,34 +53,39 @@ function App() {
 
   return (
     <BrowserRouter>
-      <Navbar />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/products" element={<Products />} />
-        <Route path="/products/:id" element={<ProductDetails />} />
-        <Route path="/artisans" element={<Artisans />} />
-        <Route path="/artisans/profile/:artisanId" element={<ArtisanProfile />} />
-        <Route path="/cart" element={<Cart />} />
-        <Route path="/artisans/:artisanId" element={<ArtisanProducts />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/contact" element={<Contact />} />
-        <Route path="/verify-email/:token" element={<VerifyEmail />} />
-        <Route path="/reset-password/:token" element={<ResetPasswordEntry />} />
-        <Route element={<ProtectedRoute />}>
-          <Route path="/accounts" element={<Account />} />
-          <Route path="/account" element={<Account />} />
-          <Route path="/checkout" element={<Checkout />} />
-          <Route path="/checkout/success" element={<CheckoutSuccess />} />
-          <Route path="/orders" element={<Orders />} />
-          <Route path="/orders/:id" element={<OrderDetails />} />
-          <Route path="/favorites" element={<Favorites />} />
-          <Route path="/reviews" element={<Reviews />} />
-          <Route path="/settings" element={<Settings />} />
-        </Route>
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-      <div className="mx-auto w-full max-w-7xl px-4 pb-8 sm:px-6 lg:px-10">
-        <HomeFooterSection />
+      <div className="flex min-h-screen flex-col">
+        <Navbar />
+        <div className="flex-1">
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/products" element={<Products />} />
+            <Route path="/products/:id" element={<ProductDetails />} />
+            <Route path="/artisans" element={<Artisans />} />
+            <Route path="/artisans/profile/:artisanId" element={<ArtisanProfile />} />
+            <Route path="/cart" element={<Cart />} />
+            <Route path="/artisans/:artisanId" element={<ArtisanProducts />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/verify-email/:token" element={<VerifyEmail />} />
+            <Route path="/reset-password/:token" element={<ResetPasswordEntry />} />
+            <Route element={<ProtectedRoute />}>
+              <Route path="/accounts" element={<Account />} />
+              <Route path="/account" element={<Account />} />
+              <Route path="/checkout" element={<Checkout />} />
+              <Route path="/checkout/success" element={<CheckoutSuccess />} />
+              <Route path="/orders" element={<Orders />} />
+              <Route path="/orders/:id" element={<OrderDetails />} />
+              <Route path="/favorites" element={<Favorites />} />
+              <Route path="/reviews" element={<Reviews />} />
+              <Route path="/notifications" element={<Notifications />} />
+              <Route path="/settings" element={<Settings />} />
+            </Route>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </div>
+        <div className="mx-auto mt-12 w-full max-w-7xl px-4 pb-8 sm:px-6 lg:px-10">
+          <HomeFooterSection />
+        </div>
       </div>
       <Toaster />
     </BrowserRouter>

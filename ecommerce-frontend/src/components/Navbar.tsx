@@ -9,9 +9,10 @@ import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import NavbarLinks from "@/components/navbar/NavbarLinks";
 import NavbarMobileMenu from "@/components/navbar/NavbarMobileMenu";
-import NavbarSearch from "@/components/navbar/NavbarSearch";
 import NavbarUserMenu from "@/components/navbar/NavbarUserMenu";
 import LanguageSwitcher from "@/components/navbar/LanguageSwitcher";
+import NotificationsBell from "@/components/navbar/NotificationsBell";
+import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { selectCartCount, useCartStore } from "@/stores/cart.store";
 import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/services/api/errors";
@@ -26,6 +27,10 @@ function Navbar() {
   const resendVerificationMutation = useResendVerification();
   const { data: currentUserResponse } = useGetCurrentUser();
   const currentUser = currentUserResponse?.data?.user ?? undefined;
+  const sellerDashboardUrl =
+    import.meta.env.VITE_SELLER_DASHBOARD_URL || "http://localhost:5174";
+  const shouldShowBecomeSeller =
+    !currentUser || currentUser.role === "user";
   const isRtl = (i18n.resolvedLanguage || i18n.language || "en") === "ar";
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
@@ -56,6 +61,11 @@ function Navbar() {
     } catch (error) {
       toast.error(getApiErrorMessage(error, "errors.verifyEmailLimitReached"));
     }
+  };
+
+  const handleBecomeSeller = () => {
+    closeMobileMenu();
+    window.location.href = sellerDashboardUrl;
   };
 
   useEffect(() => {
@@ -97,8 +107,18 @@ function Navbar() {
 
         <div className="flex items-center gap-4">
           <div className="hidden items-center gap-2 md:flex">
+            {shouldShowBecomeSeller && (
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-full"
+                onClick={handleBecomeSeller}
+              >
+                {t("nav.becomeSeller")}
+              </Button>
+            )}
             {!currentUser && (
-              <AuthDialog buttonClassName="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition hover:bg-zinc-700" />
+              <AuthDialog buttonClassName="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90" />
             )}
           </div>
 
@@ -106,11 +126,9 @@ function Navbar() {
             <div className="hidden md:block">
               <LanguageSwitcher />
             </div>
-
-              <NavbarSearch
-                isNavbarShrunk={isShrunk}
-                hasVerifyBanner={Boolean(currentUser && !currentUser.isVerified)}
-              />
+            <AnimatedThemeToggler
+              className="hidden h-10 w-10 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-sm transition hover:bg-accent md:inline-flex"
+            />
 
             <Link
               to="/cart"
@@ -125,6 +143,7 @@ function Navbar() {
                 </span>
               )}
             </Link>
+            {currentUser && <NotificationsBell />}
 
             {currentUser && (
               <NavbarUserMenu
@@ -136,7 +155,7 @@ function Navbar() {
             )}
 
             <button
-              className="rounded-md p-2 text-muted-foreground transition hover:bg-accent hover:text-foreground md:hidden"
+              className="rounded-md p-2 text-muted-foreground transition hover:bg-accent hover:text-foreground lg:hidden"
               aria-label="Toggle navigation menu"
               onClick={() => setIsMobileMenuOpen((prev) => !prev)}
             >
@@ -178,7 +197,9 @@ function Navbar() {
         currentUser={currentUser}
         fullName={fullName}
         fallbackInitials={fallbackInitials}
+        showBecomeSeller={shouldShowBecomeSeller}
         onClose={closeMobileMenu}
+        onBecomeSeller={handleBecomeSeller}
         onSignOut={handleSignOut}
       />
     </header>

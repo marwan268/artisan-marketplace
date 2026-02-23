@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import {
+  Bell,
   Heart,
   LogOut,
   Package,
@@ -84,6 +85,15 @@ function NavbarUserMenu({
           >
             <Package className="h-4 w-4" />
             {t("nav.orders")}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link
+            to="/notifications"
+            className={`flex items-center gap-2 ${isRtl ? "flex-row-reverse justify-start" : ""}`}
+          >
+            <Bell className="h-4 w-4" />
+            {t("nav.notifications")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

@@ -13,6 +13,7 @@ import {
   sendVerificationEmail,
 } from "../utils/email.utils.ts";
 import { generateToken } from "../utils/jwt.utils.ts";
+import { createNotification } from "../services/notification.service.ts";
 
 export const signup = async (
   req: Request<{}, {}, SignUpInput>,
@@ -88,6 +89,15 @@ export const signup = async (
       artisanVerificationDocumentUrl: user.artisanVerificationDocumentUrl,
       createdAt: user.createdAt,
     };
+
+    await createNotification({
+      user: user._id.toString(),
+      type: "system",
+      title: "Welcome to Artisan Marketplace",
+      message: "Please verify your email address to unlock all features.",
+      entityType: "user",
+      entityId: user._id.toString(),
+    });
 
     res.status(201).json({
       status: "success",
@@ -240,6 +250,15 @@ export const resendVerificationEmail = async (
     user.verificationEmailRequestCount += 1;
     user.verificationEmailRequestWindowStart ??= now;
     await user.save({ validateBeforeSave: false });
+
+    await createNotification({
+      user: user._id.toString(),
+      type: "system",
+      title: "Verification email sent",
+      message: "We sent a verification email to your inbox.",
+      entityType: "user",
+      entityId: user._id.toString(),
+    });
 
     res.status(200).json({
       status: "success",
@@ -522,6 +541,15 @@ export const updatePassword = async (
     user.password = await bcrypt.hash(newPassword, 12);
     user.passwordChangedAt = new Date(Date.now() - 1000);
     await user.save();
+
+    await createNotification({
+      user: user._id.toString(),
+      type: "system",
+      title: "Password updated",
+      message: "Your password was changed successfully. If this wasn't you, secure your account immediately.",
+      entityType: "user",
+      entityId: user._id.toString(),
+    });
 
     // 5) Generate new token
     const token = generateToken(user._id.toString());

@@ -1,17 +1,15 @@
-/* eslint-disable react-hooks/set-state-in-effect */
-import { type FormEvent, useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { PackageSearch } from "lucide-react";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { useGetCategories } from "@/features/categories/api/use-get-categories";
-import ProductCard from "@/features/products/components/ProductCard";
 import ProductCardSkeleton from "@/features/products/components/ProductCardSkeleton";
+import ProductsEmptyState from "@/features/products/components/ProductsEmptyState";
 import ProductsFilters from "@/features/products/components/ProductsFilters";
+import ProductsGrid from "@/features/products/components/ProductsGrid";
+import ProductsPageHeader from "@/features/products/components/ProductsPageHeader";
 import ProductsPagination from "@/features/products/components/ProductsPagination";
+import useProductsFilters from "@/features/products/hooks/use-products-filters";
 import { useGetProducts } from "@/features/products/api/use-get-products";
 import { useBatchTranslation } from "@/features/translations/api/use-batch-translation";
 import { useFavoriteProducts } from "@/features/favorites/hooks/use-favorite-products";
@@ -20,24 +18,32 @@ import { useCartStore } from "@/stores/cart.store";
 import {
   ITEMS_PER_PAGE,
   getPageWindow,
-  parseCategoriesParam,
 } from "@/features/products/utils/products-filters";
 
 function Products() {
   const { i18n, t } = useTranslation();
   const addProduct = useCartStore((state) => state.addProduct);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [searchInput, setSearchInput] = useState(
-    searchParams.get("search") ?? "",
-  );
-  const [searchError, setSearchError] = useState<string | null>(null);
-  const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
   const { favoriteIds, toggleFavoriteById } = useFavoriteProducts();
-
-  const currentPage = Math.max(1, Number(searchParams.get("page") ?? "1"));
-  const selectedCategories = parseCategoriesParam(searchParams);
-  const selectedSort = searchParams.get("sort") ?? "-createdAt";
-  const appliedSearch = searchParams.get("search") ?? "";
+  const {
+    searchParams,
+    setSearchParams,
+    currentPage,
+    selectedCategories,
+    selectedSort,
+    selectedMinRating,
+    appliedSearch,
+    searchInput,
+    searchError,
+    isCategoriesOpen,
+    onSearchInputChange,
+    onSearchSubmit,
+    onCategoryChange,
+    onSortChange,
+    onMinRatingChange,
+    onPageChange,
+    onToggleCategoriesOpen,
+    resetFilters,
+  } = useProductsFilters();
 
   const { data: categoriesResponse } = useGetCategories();
   const categories = categoriesResponse?.data?.categories ?? [];
@@ -47,6 +53,9 @@ function Products() {
     limit: ITEMS_PER_PAGE,
     sort: selectedSort,
     ...(appliedSearch ? { search: appliedSearch } : {}),
+    ...(selectedMinRating !== "all"
+      ? { minRating: Number(selectedMinRating) }
+      : {}),
     ...(selectedCategories.length > 0
       ? { categories: selectedCategories.join(",") }
       : {}),
@@ -77,17 +86,6 @@ function Products() {
   );
 
   useEffect(() => {
-    setSearchInput(appliedSearch);
-    setSearchError(null);
-  }, [appliedSearch]);
-
-  useEffect(() => {
-    if (selectedCategories.length > 0) {
-      setIsCategoriesOpen(true);
-    }
-  }, [selectedCategories.length]);
-
-  useEffect(() => {
     if (!isPending && productsResponse?.pages && currentPage > totalPages) {
       const next = new URLSearchParams(searchParams);
       next.set("page", String(totalPages));
@@ -101,49 +99,6 @@ function Products() {
     setSearchParams,
     totalPages,
   ]);
-
-  const updateParams = (updates: Record<string, string | number | null>) => {
-    const next = new URLSearchParams(searchParams);
-    Object.entries(updates).forEach(([key, value]) => {
-      if (value === null || value === "" || value === "all") {
-        next.delete(key);
-      } else {
-        next.set(key, String(value));
-      }
-    });
-    setSearchParams(next);
-  };
-
-  const handleCategoryChange = (categoryId: string, isChecked: boolean) => {
-    const nextCategories = isChecked
-      ? [...selectedCategories.filter((id) => id !== categoryId), categoryId]
-      : selectedCategories.filter((id) => id !== categoryId);
-
-    updateParams({
-      categories: nextCategories.length > 0 ? nextCategories.join(",") : null,
-      category: null,
-      page: 1,
-    });
-  };
-
-  const handleSearchSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    const trimmed = searchInput.trim();
-
-    if (!trimmed) {
-      setSearchError(null);
-      updateParams({ search: null, page: 1 });
-      return;
-    }
-
-    if (trimmed.length < 3) {
-      setSearchError(t("productsPage.searchMinChars"));
-      return;
-    }
-
-    setSearchError(null);
-    updateParams({ search: trimmed, page: 1 });
-  };
 
   const handleToggleFavorite = async (productId: string) => {
     const result = await toggleFavoriteById(productId);
@@ -171,36 +126,25 @@ function Products() {
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
-      <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-foreground sm:text-3xl">
-          {t("productsPage.title")}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t("productsPage.subtitle")}
-        </p>
-      </div>
+      <ProductsPageHeader />
 
       <ProductsFilters
+        productsCount={productsResponse?.total ?? products.length}
         searchInput={searchInput}
         searchError={searchError}
         selectedSort={selectedSort}
+        selectedMinRating={selectedMinRating}
         selectedCategories={selectedCategories}
         categories={categories}
         getCategoryLabel={translateDynamic}
         isCategoriesOpen={isCategoriesOpen}
-        onSearchInputChange={(value) => {
-          setSearchInput(value);
-          if (searchError) setSearchError(null);
-        }}
-        onSearchSubmit={handleSearchSubmit}
-        onSortChange={(value) => updateParams({ sort: value, page: 1 })}
-        onReset={() => {
-          setSearchInput("");
-          setSearchError(null);
-          setSearchParams(new URLSearchParams());
-        }}
-        onToggleCategoriesOpen={() => setIsCategoriesOpen((prev) => !prev)}
-        onCategoryChange={handleCategoryChange}
+        onSearchInputChange={onSearchInputChange}
+        onSearchSubmit={onSearchSubmit}
+        onSortChange={onSortChange}
+        onMinRatingChange={onMinRatingChange}
+        onReset={resetFilters}
+        onToggleCategoriesOpen={onToggleCategoriesOpen}
+        onCategoryChange={onCategoryChange}
       />
 
       {isPending && (
@@ -212,62 +156,23 @@ function Products() {
       )}
 
       {!isPending && products.length === 0 && (
-        <Card className="mx-auto max-w-xl rounded-2xl border-border/70">
-          <CardContent className="flex flex-col items-center gap-4 py-10 text-center">
-            <div className="rounded-full bg-muted p-3">
-              <PackageSearch className="h-7 w-7 text-muted-foreground" />
-            </div>
-            <div className="space-y-1">
-              <h2 className="text-lg font-semibold text-foreground">
-                {t("productsPage.noProductsTitle")}
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                {t("productsPage.noProductsDescription")}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setSearchInput("");
-                  setSearchError(null);
-                  setSearchParams(new URLSearchParams());
-                }}
-              >
-                {t("productsPage.clearFilters")}
-              </Button>
-              <Button asChild>
-                <Link to="/">{t("productsPage.backHome")}</Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        <ProductsEmptyState onClearFilters={resetFilters} />
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {products.map((product, index) => {
-          const productId = product._id ?? product.id ?? `product-${index}`;
-          return (
-            <ProductCard
-              key={productId}
-              product={product}
-              translatedName={translateDynamic(product.name)}
-              translatedDescription={translateDynamic(product.description)}
-              isFavorite={favoriteIds.includes(productId)}
-              onToggleFavorite={handleToggleFavorite}
-              onAddToCart={handleAddToCart}
-            />
-          );
-        })}
-      </div>
+      <ProductsGrid
+        products={products}
+        favoriteIds={favoriteIds}
+        translateDynamic={translateDynamic}
+        onToggleFavorite={handleToggleFavorite}
+        onAddToCart={handleAddToCart}
+      />
 
       {!isPending && totalPages > 1 && (
         <ProductsPagination
           currentPage={currentPage}
           visiblePages={visiblePages}
           totalPages={totalPages}
-          onPageChange={(page) => updateParams({ page })}
+          onPageChange={onPageChange}
         />
       )}
     </main>

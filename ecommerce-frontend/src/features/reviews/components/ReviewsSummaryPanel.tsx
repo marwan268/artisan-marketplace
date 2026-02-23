@@ -15,6 +15,7 @@ interface ReviewsSummaryPanelProps {
   distribution: RatingDistributionItem[];
   onWriteReview: () => void;
   isWriteReviewPending?: boolean;
+  eligibilityReason?: "already_reviewed" | "not_purchased" | "not_delivered" | null;
 }
 
 function ReviewsSummaryPanel({
@@ -23,8 +24,18 @@ function ReviewsSummaryPanel({
   distribution,
   onWriteReview,
   isWriteReviewPending = false,
+  eligibilityReason = null,
 }: ReviewsSummaryPanelProps) {
   const { t } = useTranslation();
+
+  const helperText =
+    eligibilityReason === "already_reviewed"
+      ? t("reviews.alreadyReviewed")
+      : eligibilityReason === "not_delivered"
+        ? t("reviews.reviewAfterDelivery")
+        : eligibilityReason === "not_purchased"
+          ? t("reviews.reviewAfterPurchase")
+          : null;
   return (
     <div className="grid gap-8 border-b border-border py-6 lg:grid-cols-[240px_1fr_280px]">
       <div>
@@ -71,6 +82,9 @@ function ReviewsSummaryPanel({
         >
           {t("reviews.writeReview")}
         </Button>
+        {helperText && (
+          <p className="mt-2 text-xs text-muted-foreground">{helperText}</p>
+        )}
       </div>
     </div>
   );
