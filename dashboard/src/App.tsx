@@ -26,12 +26,9 @@ function App() {
         <Route path="/dashboard/products" element={<ProductsPage />} />
         <Route path="/dashboard/products/new" element={<AddProductPage />} />
         <Route path="/dashboard/products/:id/edit" element={<EditProductPage />} />
-<<<<<<< Updated upstream
         <Route path="/dashboard/orders" element={<OrdersPage />} />
         <Route path="/dashboard/orders/:id" element={<OrderDetailPage />} />
-=======
         <Route path="/dashboard/settings" element={<SettingsPage />} />
->>>>>>> Stashed changes
       </Route>
       <Route element={<RequireAdminRoute />}>
         <Route path="/dashboard/artisans" element={<AdminArtisansPage />} />
