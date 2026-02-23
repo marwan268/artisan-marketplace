@@ -46,6 +46,7 @@ void i18n.use(initReactI18next).init({
           verifyEmailButton: "Verify email",
           verifyEmailSending: "Sending...",
           verifyEmailSent: "Verification email sent.",
+          becomeSeller: "Become Seller",
         },
         home: {
           heroImageAlt: "Artisan shaping clay in a studio",
@@ -71,6 +72,11 @@ void i18n.use(initReactI18next).init({
           howStepReceiveDesc:
             "Track your order and enjoy handcrafted products at your door.",
           howItWorksCta: "Start shopping",
+          becomeSellerBadge: "For makers and artisans",
+          becomeSellerTitle: "Ready to sell your craft?",
+          becomeSellerDesc:
+            "Open your seller dashboard, publish your products, and start receiving orders from shoppers looking for handmade quality.",
+          becomeSellerCta: "Become a seller",
           faqTitle: "Common questions",
           faqSubtitle: "Quick answers before you place your next order.",
           faqQ1: "How do I know an artisan is trusted?",
@@ -711,6 +717,7 @@ void i18n.use(initReactI18next).init({
           verifyEmailButton: "Vérifier l'e-mail",
           verifyEmailSending: "Envoi...",
           verifyEmailSent: "E-mail de vérification envoyé.",
+          becomeSeller: "Devenir vendeur",
         },
         home: {
           heroImageAlt: "Artisan façonnant l'argile en atelier",
@@ -736,6 +743,11 @@ void i18n.use(initReactI18next).init({
           howStepReceiveDesc:
             "Suivez votre commande et recevez vos pieces chez vous.",
           howItWorksCta: "Commencer les achats",
+          becomeSellerBadge: "Pour createurs et artisans",
+          becomeSellerTitle: "Pret a vendre vos creations ?",
+          becomeSellerDesc:
+            "Ouvrez votre tableau vendeur, publiez vos produits et commencez a recevoir des commandes de clients.",
+          becomeSellerCta: "Devenir vendeur",
           faqTitle: "Questions frequentes",
           faqSubtitle:
             "Des reponses rapides avant de passer votre prochaine commande.",
@@ -1402,6 +1414,7 @@ void i18n.use(initReactI18next).init({
           verifyEmailButton: "توثيق البريد",
           verifyEmailSending: "جارٍ الإرسال...",
           verifyEmailSent: "تم إرسال بريد التوثيق.",
+          becomeSeller: "كن بائعاً",
         },
         home: {
           heroImageAlt: "حرفي يشكل الطين داخل ورشة",
@@ -1426,6 +1439,11 @@ void i18n.use(initReactI18next).init({
           howStepReceiveDesc:
             "تتبّع طلبك واستمتع بمنتجات يدوية تصل إلى باب منزلك.",
           howItWorksCta: "ابدأ التسوق",
+          becomeSellerBadge: "للحرفيين وصنّاع المنتجات",
+          becomeSellerTitle: "جاهز لبيع منتجاتك اليدوية؟",
+          becomeSellerDesc:
+            "افتح لوحة البائع، أضف منتجاتك، وابدأ باستقبال الطلبات من عملاء يبحثون عن جودة المنتجات اليدوية.",
+          becomeSellerCta: "كن بائعاً",
           faqTitle: "الأسئلة الشائعة",
           faqSubtitle: "إجابات سريعة قبل إتمام طلبك القادم.",
           faqQ1: "كيف أعرف أن الحرفي موثوق؟",

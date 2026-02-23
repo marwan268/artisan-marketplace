@@ -27,6 +27,10 @@ function Navbar() {
   const resendVerificationMutation = useResendVerification();
   const { data: currentUserResponse } = useGetCurrentUser();
   const currentUser = currentUserResponse?.data?.user ?? undefined;
+  const sellerDashboardUrl =
+    import.meta.env.VITE_SELLER_DASHBOARD_URL || "http://localhost:5174";
+  const shouldShowBecomeSeller =
+    !currentUser || currentUser.role === "user";
   const isRtl = (i18n.resolvedLanguage || i18n.language || "en") === "ar";
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
@@ -57,6 +61,11 @@ function Navbar() {
     } catch (error) {
       toast.error(getApiErrorMessage(error, "errors.verifyEmailLimitReached"));
     }
+  };
+
+  const handleBecomeSeller = () => {
+    closeMobileMenu();
+    window.location.href = sellerDashboardUrl;
   };
 
   useEffect(() => {
@@ -98,6 +107,16 @@ function Navbar() {
 
         <div className="flex items-center gap-4">
           <div className="hidden items-center gap-2 md:flex">
+            {shouldShowBecomeSeller && (
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-full"
+                onClick={handleBecomeSeller}
+              >
+                {t("nav.becomeSeller")}
+              </Button>
+            )}
             {!currentUser && (
               <AuthDialog buttonClassName="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90" />
             )}
@@ -178,7 +197,9 @@ function Navbar() {
         currentUser={currentUser}
         fullName={fullName}
         fallbackInitials={fallbackInitials}
+        showBecomeSeller={shouldShowBecomeSeller}
         onClose={closeMobileMenu}
+        onBecomeSeller={handleBecomeSeller}
         onSignOut={handleSignOut}
       />
     </header>

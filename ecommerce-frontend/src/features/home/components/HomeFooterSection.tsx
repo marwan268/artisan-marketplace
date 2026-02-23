@@ -10,6 +10,8 @@ function HomeFooterSection() {
   const { t } = useTranslation();
   const { theme, resolvedTheme, setTheme } = useTheme();
   const currentTheme = theme || "system";
+  const sellerDashboardUrl =
+    import.meta.env.VITE_SELLER_DASHBOARD_URL || "http://localhost:5174";
 
   return (
     <footer className="overflow-hidden rounded-3xl border border-border/70 bg-card/70 text-foreground backdrop-blur">
@@ -30,6 +32,9 @@ function HomeFooterSection() {
             <Instagram className="h-4 w-4" />
             {t("home.followUs")}
           </a>
+          <Button asChild variant="outline" className="rounded-full">
+            <a href={sellerDashboardUrl}>{t("home.becomeSellerCta")}</a>
+          </Button>
         </div>
 
         <div>

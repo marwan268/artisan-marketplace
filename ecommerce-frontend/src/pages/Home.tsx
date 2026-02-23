@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import NavbarSearch from "@/components/navbar/NavbarSearch";
+import HomeBecomeSellerSection from "@/features/home/components/HomeBecomeSellerSection";
 import HomeCategoriesSection from "@/features/home/components/HomeCategoriesSection";
 import HomeFaqSection from "@/features/home/components/HomeFaqSection";
 import HomeFeaturedProductsSection from "@/features/home/components/HomeFeaturedProductsSection";
@@ -132,6 +133,8 @@ function Home() {
         products={products}
         getProductText={translateDynamic}
       />
+
+      <HomeBecomeSellerSection />
 
       <HomeFaqSection />
     </main>

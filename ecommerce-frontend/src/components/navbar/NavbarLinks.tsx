@@ -1,5 +1,14 @@
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import {
+  ChevronDown,
+  Compass,
+  Globe,
+  House,
+  Package,
+  ShoppingCart,
+  Star,
+  Store,
+} from "lucide-react";
 import { Link, NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
@@ -32,6 +41,17 @@ function NavbarLinks({ mobile = false, className, onNavigate }: NavbarLinksProps
   );
   const getCategoryId = (category: { id?: string; _id?: string }) =>
     category.id ?? category._id ?? "";
+  const categoryIcons = [
+    Store,
+    ShoppingCart,
+    Package,
+    Star,
+    Compass,
+    Globe,
+    House,
+  ];
+  const getCategoryIcon = (index: number) =>
+    categoryIcons[index % categoryIcons.length];
 
   const mobileLinkClassName = "text-foreground";
   const desktopBaseLinkClassName = "font-medium transition";
@@ -133,23 +153,50 @@ function NavbarLinks({ mobile = false, className, onNavigate }: NavbarLinksProps
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
-          align={isRtl ? "start" : "end"}
-          className="max-h-80 w-56 overflow-y-auto text-start"
+          side="bottom"
+          align={isRtl ? "end" : "start"}
+          sideOffset={18}
+          alignOffset={isRtl ? -10 : 10}
+          className={cn(
+            "w-[min(92vw,760px)] p-2",
+            isRtl ? "text-right" : "text-left",
+          )}
         >
-          <DropdownMenuItem asChild>
-            <Link to="/products" onClick={onNavigate}>
-              {t("nav.allCategories")}
-            </Link>
-          </DropdownMenuItem>
-          {categories.map((category) => (
-            getCategoryId(category) ? (
-              <DropdownMenuItem key={getCategoryId(category)} asChild>
-                <Link to={`/products?category=${getCategoryId(category)}`} onClick={onNavigate}>
-                  {translateDynamic(category.name)}
-                </Link>
-              </DropdownMenuItem>
-            ) : null
-          ))}
+          <div className="grid grid-cols-3 gap-1">
+            <DropdownMenuItem asChild className="rounded-md">
+              <Link
+                to="/products"
+                onClick={onNavigate}
+                className={cn(
+                  "inline-flex items-center gap-2",
+                  isRtl ? "flex-row-reverse" : "flex-row",
+                )}
+              >
+                <Store className="h-4 w-4 text-primary" />
+                <span>{t("nav.allCategories")}</span>
+              </Link>
+            </DropdownMenuItem>
+            {categories.map((category, index) =>
+              getCategoryId(category) ? (
+                <DropdownMenuItem key={getCategoryId(category)} asChild className="rounded-md">
+                  <Link
+                    to={`/products?category=${getCategoryId(category)}`}
+                    onClick={onNavigate}
+                    className={cn(
+                      "inline-flex min-w-0 items-center gap-2",
+                      isRtl ? "flex-row-reverse" : "flex-row",
+                    )}
+                  >
+                    {(() => {
+                      const Icon = getCategoryIcon(index);
+                      return <Icon className="h-4 w-4 shrink-0 text-primary" />;
+                    })()}
+                    <span className="truncate">{translateDynamic(category.name)}</span>
+                  </Link>
+                </DropdownMenuItem>
+              ) : null,
+            )}
+          </div>
         </DropdownMenuContent>
       </DropdownMenu>
       <NavLink className={getDesktopNavLinkClassName} to="/about" onClick={onNavigate}>
