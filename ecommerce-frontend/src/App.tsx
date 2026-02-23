@@ -11,6 +11,7 @@ import Orders from "./pages/Orders";
 import OrderDetails from "./pages/OrderDetails";
 import Favorites from "./pages/Favorites";
 import Reviews from "./pages/Reviews";
+import Notifications from "./pages/Notifications";
 import Settings from "./pages/Settings";
 import Products from "./pages/Products";
 import ProductDetails from "./pages/ProductDetails";
@@ -74,6 +75,7 @@ function App() {
           <Route path="/orders/:id" element={<OrderDetails />} />
           <Route path="/favorites" element={<Favorites />} />
           <Route path="/reviews" element={<Reviews />} />
+          <Route path="/notifications" element={<Notifications />} />
           <Route path="/settings" element={<Settings />} />
         </Route>
         <Route path="*" element={<NotFound />} />

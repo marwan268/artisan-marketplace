@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import NavbarSearch from "@/components/navbar/NavbarSearch";
 import HomeCategoriesSection from "@/features/home/components/HomeCategoriesSection";
 import HomeFeaturedProductsSection from "@/features/home/components/HomeFeaturedProductsSection";
 import HomeHeroSection from "@/features/home/components/HomeHeroSection";
@@ -21,7 +22,8 @@ function Home() {
   const { i18n, t } = useTranslation();
   const addProduct = useCartStore((state) => state.addProduct);
   const { data: categoriesResponse } = useGetCategories();
-  const { data: artisansResponse, isPending: isArtisansPending } = useGetArtisans();
+  const { data: artisansResponse, isPending: isArtisansPending } =
+    useGetArtisans();
   const { favoriteIds, toggleFavoriteById } = useFavoriteProducts();
   const { data: productsResponse, isPending } = useGetProducts({
     page: 1,
@@ -124,7 +126,8 @@ function Home() {
   });
 
   const productsCount = productsResponse?.total ?? products.length;
-  const activeArtisansCount = allArtisanCount ?? artisanCountFromVisibleProducts;
+  const activeArtisansCount =
+    allArtisanCount ?? artisanCountFromVisibleProducts;
   const categoriesCount = categoriesResponse?.results ?? categories.length;
 
   const handleToggleFavorite = async (productId: string) => {
@@ -154,6 +157,9 @@ function Home() {
   return (
     <main className="mx-auto w-full max-w-7xl space-y-12 px-4 py-8 sm:px-6 lg:px-10 lg:pt-10 lg:pb-4">
       <HomeHeroSection />
+      <section className="-mt-4 rounded-3xl border border-border/70 bg-card/90 p-4 shadow-md backdrop-blur sm:p-5">
+        <NavbarSearch variant="hero" className="w-full" />
+      </section>
 
       <HomeCategoriesSection
         categories={categories}

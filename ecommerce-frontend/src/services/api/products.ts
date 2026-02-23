@@ -47,6 +47,43 @@ export interface QueryParams {
   [key: string]: unknown;
 }
 
+export type SearchSuggestionType = "products" | "artisans" | "all";
+
+export interface ProductSearchSuggestion {
+  id: string;
+  name: string;
+  image?: string;
+  price: number;
+  ratingsAverage: number;
+  ratingsQuantity: number;
+  seller?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    profileImage?: string;
+  } | null;
+}
+
+export interface ArtisanSearchSuggestion {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email?: string;
+  profileImage?: string;
+  specialty?: string;
+  location?: string;
+  productCount: number;
+}
+
+export interface SearchSuggestionsResponse {
+  status: "success" | "failed" | "error";
+  data: {
+    query: string;
+    products: ProductSearchSuggestion[];
+    artisans: ArtisanSearchSuggestion[];
+  };
+}
+
 export interface ProductsResponse {
   status: "success" | "failed" | "error";
   results?: number;
@@ -95,6 +132,15 @@ export const getAllProducts = async (
   params?: QueryParams,
 ): Promise<ProductsResponse> => {
   const response = await apiClient.get("/products", { params });
+  return response.data;
+};
+
+export const getProductSearchSuggestions = async (params: {
+  q: string;
+  type?: SearchSuggestionType;
+  limit?: number;
+}): Promise<SearchSuggestionsResponse> => {
+  const response = await apiClient.get("/products/search/suggestions", { params });
   return response.data;
 };
 

@@ -9,6 +9,8 @@ export const useDeleteReview = () => {
     mutationFn: ({ id }: { id: string }) => deleteReview(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["reviews", "my-reviews"] });
+      queryClient.invalidateQueries({ queryKey: ["reviews", "product"] });
+      queryClient.invalidateQueries({ queryKey: ["reviews", "eligibility"] });
     },
   });
 };

@@ -1,10 +1,20 @@
-import { Heart, LogOut, Package, Settings, ShoppingCart, Star, UserCircle2 } from "lucide-react";
+import {
+  Bell,
+  Heart,
+  LogOut,
+  Package,
+  Settings,
+  ShoppingCart,
+  Star,
+  UserCircle2,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import AuthDialog from "@/components/auth/AuthDialog";
 import NavbarLinks from "@/components/navbar/NavbarLinks";
 import LanguageSwitcher from "@/components/navbar/LanguageSwitcher";
+import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Drawer,
@@ -37,7 +47,7 @@ function NavbarMobileMenu({
 
   return (
     <Drawer open={isOpen} onOpenChange={(open) => (!open ? onClose() : null)}>
-      <DrawerContent className="md:hidden">
+      <DrawerContent className="lg:hidden">
         <DrawerHeader className="pb-0">
           <DrawerTitle className={isRtl ? "text-right" : "text-left"}>
             {t("nav.menu")}
@@ -53,7 +63,10 @@ function NavbarMobileMenu({
           }`}
         >
           <div className="rounded-2xl border border-border/70 bg-card/70 p-4">
-            <LanguageSwitcher />
+            <div className={`flex items-center justify-between gap-3 ${isRtl ? "flex-row-reverse" : ""}`}>
+              <LanguageSwitcher />
+              <AnimatedThemeToggler className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-sm transition hover:bg-accent" />
+            </div>
           </div>
 
           <div className="rounded-2xl border border-border/70 bg-card/70 p-4">
@@ -105,6 +118,14 @@ function NavbarMobileMenu({
               >
                 <ShoppingCart className="h-4 w-4" />
                 {t("nav.cart")}
+              </Link>
+              <Link
+                to="/notifications"
+                className={`inline-flex items-center gap-2 rounded-md px-2 py-1.5 font-medium text-foreground transition hover:bg-accent ${isRtl ? "flex-row-reverse justify-end" : ""}`}
+                onClick={onClose}
+              >
+                <Bell className="h-4 w-4" />
+                {t("nav.notifications")}
               </Link>
               <Link
                 to="/favorites"
