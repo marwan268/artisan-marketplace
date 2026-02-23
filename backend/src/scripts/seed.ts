@@ -527,7 +527,7 @@ const seed = async () => {
           user: secondReviewer._id,
           rating: randomInt(3, 5),
           comment: `Great artisan product. Design and materials are very good for this price.`,
-          isVerifiedPurchase: false,
+          isVerifiedPurchase: true,
           images: [],
         },
         { upsert: true, new: true, setDefaultsOnInsert: true },
@@ -570,7 +570,7 @@ const seed = async () => {
         comment:
           reviewComments[(index + reviewerIndex) % reviewComments.length] ??
           "Great product.",
-        isVerifiedPurchase: false,
+        isVerifiedPurchase: true,
         images:
           (index + reviewerIndex) % 3 === 0
             ? makeReviewImages(`${index}-${reviewerIndex}`, 2)

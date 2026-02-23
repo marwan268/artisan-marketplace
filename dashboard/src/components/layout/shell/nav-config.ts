@@ -1,10 +1,12 @@
 import {
   LayoutDashboard,
+  MessageSquareText,
   Package,
   Settings,
   ShoppingCart,
   Store,
   Tags,
+  UserRoundCog,
   Users,
 } from "lucide-react";
 
@@ -20,6 +22,8 @@ export const adminDefaultNav: DashboardNavItem[] = [
     disabled: true,
     badge: "Soon",
   },
+  { label: "Reviews", to: "/dashboard/reviews", icon: MessageSquareText },
+  { label: "Users", to: "/dashboard/users", icon: UserRoundCog },
   { label: "Artisans", to: "/dashboard/artisans", icon: Users },
   { label: "Categories", to: "/dashboard/categories", icon: Tags },
   {

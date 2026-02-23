@@ -4,12 +4,13 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { LoaderCircle } from "lucide-react";
 
 import DashboardShell from "@/components/layout/DashboardShell";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { EditProductForm } from "@/features/products/components/EditProductForm";
 import { useGetProduct } from "@/features/products/api/use-get-product";
 import type { OverviewRole } from "@/features/overview/api/use-overview-data";
 import { getCurrentUser } from "@/services/api/auth";
 import { useAuthStore } from "@/stores/auth.store";
+import { cn } from "@/lib/utils";
 
 function EditProductPage() {
   const { id } = useParams<{ id: string }>();
@@ -67,9 +68,9 @@ function EditProductPage() {
         title="Edit product"
         subtitle="Invalid product."
       >
-        <Button variant="outline" asChild>
-          <Link to="/dashboard/products">Back to products</Link>
-        </Button>
+        <Link to="/dashboard/products" className={buttonVariants({ variant: "outline" })}>
+          Back to products
+        </Link>
       </DashboardShell>
     );
   }
@@ -105,9 +106,12 @@ function EditProductPage() {
             ? String((error as { message: string }).message)
             : "Product not found or you don’t have permission to edit it."}
         </p>
-        <Button variant="outline" asChild className="mt-4">
-          <Link to="/dashboard/products">Back to products</Link>
-        </Button>
+        <Link
+          to="/dashboard/products"
+          className={cn(buttonVariants({ variant: "outline" }), "mt-4 inline-flex")}
+        >
+          Back to products
+        </Link>
       </DashboardShell>
     );
   }

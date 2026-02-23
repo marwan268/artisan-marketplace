@@ -3,7 +3,9 @@ import express from "express";
 import {
   addReplyToReview,
   createReview,
+  deleteReviewAdmin,
   deleteReview,
+  getAdminReviews,
   getProductReviews,
   getReviewEligibility,
   getReview,
@@ -11,7 +13,11 @@ import {
   toggleLikeReview,
   updateReview,
 } from "../controller/review.controller.ts";
-import { protect, requireVerified } from "../middlewares/auth.middleware.ts";
+import {
+  protect,
+  requireAdmin,
+  requireVerified,
+} from "../middlewares/auth.middleware.ts";
 import {
   createReviewSchema,
   replyReviewSchema,
@@ -24,13 +30,23 @@ const router = express.Router();
 
 // Public routes (no authentication required)
 router.get("/product/:productId", getProductReviews); // Get reviews for a product
-router.get("/:id", getReview); // Get single review
 router.get(
   "/product/:productId/eligibility",
   protect,
   requireVerified,
   getReviewEligibility,
 );
+
+// Admin moderation routes
+router.get("/admin", protect, requireVerified, requireAdmin, getAdminReviews);
+router.delete(
+  "/admin/:id",
+  protect,
+  requireVerified,
+  requireAdmin,
+  deleteReviewAdmin,
+);
+router.get("/:id", getReview); // Get single review
 
 // Protected routes (require authentication)
 router.post(
