@@ -576,6 +576,8 @@ export const deleteOrder = async (
 ) => {
   try {
     const { id } = req.params;
+    const userId = (req as any).user?._id;
+    const userRole = (req as any).user?.role;
 
     const order = await Order.findById(id);
 
@@ -592,6 +594,15 @@ export const deleteOrder = async (
         status: "error",
         message:
           "Cannot delete orders that are confirmed, shipped, or delivered",
+      });
+    }
+
+    const isAdmin = userRole === "admin";
+    const isOrderSeller = order.seller.toString() === userId?.toString();
+    if (!isAdmin && !isOrderSeller) {
+      return res.status(403).json({
+        status: "failed",
+        message: "You can only delete your own orders",
       });
     }
 
@@ -989,6 +1000,127 @@ export const markOrderAsPaid = async (
     });
   } catch (error) {
     console.error("Mark order as paid error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to mark order as paid",
+    });
+  }
+};
+
+// Admin: update any order status
+export const adminUpdateOrderStatus = async (
+  req: Request<{ id: string }, {}, UpdateOrderStatusInput>,
+  res: Response,
+) => {
+  try {
+    const { id } = req.params;
+    const order = await Order.findById(id);
+
+    if (!order) {
+      return res.status(404).json({
+        status: "failed",
+        message: "Order not found",
+      });
+    }
+
+    const previousStatus = order.status;
+    const nextStatus = req.body.status;
+
+    if (nextStatus === "cancelled" && previousStatus !== "cancelled") {
+      // Restore stock only when transitioning into cancelled.
+      for (const orderItem of order.orderItems) {
+        await Product.findByIdAndUpdate(orderItem.product, {
+          $inc: { quantity: orderItem.quantity },
+        });
+      }
+    }
+
+    order.status = nextStatus;
+
+    if (nextStatus === "delivered") {
+      order.isDelivered = true;
+      if (!order.deliveredAt) {
+        order.deliveredAt = new Date();
+      }
+    }
+
+    if (req.body.notes) {
+      order.notes = req.body.notes;
+    }
+
+    await order.save();
+
+    if (order.user) {
+      await createNotification({
+        user: order.user.toString(),
+        type: "order_status",
+        title: "Order status updated",
+        message: getOrderStatusMessage(previousStatus, order.status),
+        entityType: "order",
+        entityId: order._id.toString(),
+      });
+    }
+
+    res.status(200).json({
+      status: "success",
+      message: `Order status updated to ${req.body.status}`,
+      data: { order },
+    });
+  } catch (error) {
+    console.error("Admin update order status error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to update order status",
+    });
+  }
+};
+
+// Admin: mark any order as paid
+export const adminMarkOrderAsPaid = async (
+  req: Request<{ id: string }, {}, MarkAsPaidInput>,
+  res: Response,
+) => {
+  try {
+    const { id } = req.params;
+    const order = await Order.findById(id);
+
+    if (!order) {
+      return res.status(404).json({
+        status: "failed",
+        message: "Order not found",
+      });
+    }
+
+    if (!order.isDelivered) {
+      return res.status(400).json({
+        status: "failed",
+        message: "Order must be delivered before marking as paid",
+      });
+    }
+
+    order.isPaid = true;
+    order.paidAt = req.body.paidAt ? new Date(req.body.paidAt) : new Date();
+
+    await order.save();
+
+    if (order.user) {
+      await createNotification({
+        user: order.user.toString(),
+        type: "order_status",
+        title: "Order payment confirmed",
+        message: "Your order was marked as paid.",
+        entityType: "order",
+        entityId: order._id.toString(),
+      });
+    }
+
+    res.status(200).json({
+      status: "success",
+      message: "Order marked as paid successfully",
+      data: { order },
+    });
+  } catch (error) {
+    console.error("Admin mark order as paid error:", error);
     res.status(500).json({
       status: "error",
       message: "Failed to mark order as paid",

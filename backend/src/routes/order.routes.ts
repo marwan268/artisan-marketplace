@@ -12,6 +12,8 @@ import {
   updateOrderStatusSchema,
 } from "../schemas/order.schema.ts";
 import {
+  adminMarkOrderAsPaid,
+  adminUpdateOrderStatus,
   createOrder,
   deleteOrder,
   getOrder,
@@ -42,6 +44,23 @@ router.get("/my-orders", protect, requireVerified, getUserOrders);
 
 // Only admin can access to these endpoint
 router.get("/", protect, requireVerified, requireAdmin, getOrders);
+router.patch(
+  "/admin/:id/status",
+  protect,
+  requireVerified,
+  requireAdmin,
+  validate(updateOrderStatusSchema),
+  adminUpdateOrderStatus,
+);
+router.patch(
+  "/admin/:id/mark-paid",
+  protect,
+  requireVerified,
+  requireAdmin,
+  validate(markAsPaidSchema),
+  adminMarkOrderAsPaid,
+);
+router.delete("/admin/:id", protect, requireVerified, requireAdmin, deleteOrder);
 router.get("/:id", protect, requireVerified, getOrder);
 router.patch(
   "/:id/shipping-address",

@@ -78,10 +78,14 @@ export interface OrderQueryParams {
   sort?: string;
   status?: string;
   search?: string;
+  user?: string;
+  seller?: string;
   startDate?: string;
   endDate?: string;
   isPaid?: string;
   isDelivered?: string;
+  minTotal?: string;
+  maxTotal?: string;
 }
 
 export interface PaginatedOrdersResponse {
@@ -134,6 +138,15 @@ export const getSellerOrdersFiltered = async (
   return normalizePaginatedResponse(response.data);
 };
 
+export const getAdminOrders = async (
+  params?: OrderQueryParams,
+): Promise<PaginatedOrdersResponse> => {
+  const response = await apiClient.get("/api/orders", {
+    params,
+  });
+  return normalizePaginatedResponse(response.data);
+};
+
 export const getOrderById = async (id: string): Promise<SingleOrderResponse> => {
   const response = await apiClient.get(`/api/orders/${id}`);
   const data = response.data as SingleOrderResponse;
@@ -159,7 +172,37 @@ export const updateOrderStatus = async ({
   return response.data;
 };
 
+export const updateAdminOrderStatus = async ({
+  id,
+  status,
+  notes,
+}: {
+  id: string;
+  status: OrderStatus;
+  notes?: string;
+}): Promise<OrderActionResponse> => {
+  const response = await apiClient.patch(`/api/orders/admin/${id}/status`, {
+    status,
+    ...(notes ? { notes } : {}),
+  });
+  return response.data;
+};
+
 export const markOrderAsPaid = async (id: string): Promise<OrderActionResponse> => {
   const response = await apiClient.patch(`/api/orders/${id}/mark-paid`, {});
+  return response.data;
+};
+
+export const markAdminOrderAsPaid = async (
+  id: string,
+): Promise<OrderActionResponse> => {
+  const response = await apiClient.patch(`/api/orders/admin/${id}/mark-paid`, {});
+  return response.data;
+};
+
+export const deleteAdminOrder = async (
+  id: string,
+): Promise<{ status: string; message: string }> => {
+  const response = await apiClient.delete(`/api/orders/admin/${id}`);
   return response.data;
 };
