@@ -30,7 +30,7 @@ export const handCraftProducts: HandCraftProductSeed[] = [
   {
     "categoryName": "Handcrafted Furniture",
     "name": "Pouf fassi",
-    "description": "Il n’ y a rien de plus traditionnel et de plus beldi que de magnifiques poufs fassi en cuir. Le design de ces poufs est originaire de l’ancienne médina de Fès.",
+    "description": "There is nothing more traditional and more beldi than beautiful leather Fassi poufs. The design of these poufs originates from the old medina of Fez.",
     "images": [
       "https://decorationmarocaine.com/wp-content/uploads/2015/12/4319-Pouf-fassi-en-cuir-Cuir-cobalt-pouffe-marocain-en-cuir-veritable-fait-main.jpg",
       "https://decorationmarocaine.com/wp-content/uploads/2015/12/3845-Pouf-fassi-en-cuir-Cuir-cobalt-pouffe-marocain-en-cuir-veritable-fait-main.jpg",
@@ -144,7 +144,7 @@ export const handCraftProducts: HandCraftProductSeed[] = [
     "images": [
       "https://giftsmorocco.com/wp-content/uploads/2024/04/71UGPphfkGL._AC_SY575_-2.jpg",
       "https://giftsmorocco.com/wp-content/uploads/2024/04/61UTBx1LML._AC_SY575_.jpg",
-      "https://giftsmorocco.com/product/moroccan-silver-berber-cuff-bracelet-red-cabochon-enamel/?srsltid=AfmBOoqdmdKVpc9lATz6fjLtTVkAI19fLVL9Zw2n6bkIVuPtr0cQAAsT",
+    
       "https://giftsmorocco.com/wp-content/uploads/2024/04/61dFkM71iHL._AC_SY575_.jpg"
     ]
   },
@@ -430,7 +430,7 @@ export const handCraftProducts: HandCraftProductSeed[] = [
     "images": [
       "https://cdn.salla.sa/onEabr/19a86d4f-6163-4bad-a984-32b856e24a8d-1000x971.10754414125-4NnsGaBZmX7k3LjS09cKs2s77d6tsJuqkaLrez2m.jpg",
       "https://cdn.salla.sa/onEabr/b550a32c-6ad8-4cd6-8273-f239aeafe6a3-1000x976.07655502392-NyxO6rrWUbhz40Nch5FNj5Qc0f4cxokVZV2mxkuC.jpg",
-      "https://yalalla.com/wp-content/uploads/sites/2/2014/05/NT-6.jpg"
+      
     ]
   },
   {
