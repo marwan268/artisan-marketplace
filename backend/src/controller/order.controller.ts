@@ -964,7 +964,105 @@ export const getUserOrders = async (req: Request, res: Response) => {
   }
 };
 
-// Get seller's orders
+// Get seller's orders with filtering, sorting, pagination
+export const getSellerOrdersFiltered = async (
+  req: Request<{}, {}, {}, OrderQueryParams>,
+  res: Response,
+) => {
+  try {
+    const sellerId = (req as any).user?._id;
+
+    if (!sellerId) {
+      return res.status(401).json({
+        status: "failed",
+        message: "Authentication required",
+      });
+    }
+
+    let query: any = Order.find({ seller: sellerId });
+
+    if (req.query.status) {
+      query = query.where("status").equals(req.query.status);
+    }
+
+    if (req.query.isPaid) {
+      query = query.where("isPaid").equals(req.query.isPaid === "true");
+    }
+
+    if (req.query.isDelivered) {
+      query = query.where("isDelivered").equals(req.query.isDelivered === "true");
+    }
+
+    if (req.query.startDate || req.query.endDate) {
+      const dateFilter: any = {};
+      if (req.query.startDate) dateFilter.$gte = new Date(req.query.startDate);
+      if (req.query.endDate) dateFilter.$lte = new Date(req.query.endDate);
+      query = query.where("createdAt", dateFilter);
+    }
+
+    if (req.query.minTotal || req.query.maxTotal) {
+      const priceFilter: any = {};
+      if (req.query.minTotal) priceFilter.$gte = parseFloat(req.query.minTotal);
+      if (req.query.maxTotal) priceFilter.$lte = parseFloat(req.query.maxTotal);
+      query = query.where("totalPrice", priceFilter);
+    }
+
+    if (req.query.search) {
+      const searchRegex = new RegExp(req.query.search, "i");
+      query = query.where({
+        $or: [
+          { "shippingAddress.firstName": { $regex: searchRegex } },
+          { "shippingAddress.lastName": { $regex: searchRegex } },
+          { "shippingAddress.email": { $regex: searchRegex } },
+          { "orderItems.name": { $regex: searchRegex } },
+        ],
+      });
+    }
+
+    if (req.query.sort) {
+      const sortBy = req.query.sort.split(",").join(" ");
+      query = query.sort(sortBy);
+    } else {
+      query = query.sort("-createdAt");
+    }
+
+    if (req.query.fields) {
+      const fields = req.query.fields.split(",").join(" ");
+      query = query.select(fields);
+    }
+
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 20;
+    const skip = (page - 1) * limit;
+
+    query = query.skip(skip).limit(limit);
+
+    query = query.populate([
+      { path: "user", select: "firstName lastName email phone" },
+      { path: "orderItems.product", select: "name images" },
+    ]);
+
+    const orders = await query;
+    const total = await Order.countDocuments(query.getFilter());
+
+    res.status(200).json({
+      status: "success",
+      results: orders.length,
+      total,
+      page,
+      pages: Math.ceil(total / limit),
+      data: { orders },
+    });
+  } catch (error) {
+    console.error("Get seller orders filtered error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to fetch orders",
+    });
+  }
+};
+
+// Get seller's orders (legacy, no filters)
 export const getSellerOrders = async (req: Request, res: Response) => {
   try {
     const sellerId = (req as any).user?._id;

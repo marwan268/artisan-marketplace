@@ -17,6 +17,7 @@ import {
   getOrder,
   getOrders,
   getSellerOrders,
+  getSellerOrdersFiltered,
   getUserOrders,
   markOrderAsPaid,
   updateOrderShippingAddress,
@@ -69,6 +70,7 @@ router.delete(
 
 // Seller routes
 router.get("/seller/orders", protect, requireVerified, getSellerOrders);
+router.get("/seller/orders/filtered", protect, requireVerified, getSellerOrdersFiltered);
 
 // Update Status Order
 router.patch(
