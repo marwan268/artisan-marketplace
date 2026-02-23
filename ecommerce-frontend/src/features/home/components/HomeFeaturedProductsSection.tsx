@@ -31,7 +31,9 @@ function HomeFeaturedProductsSection({
 }: HomeFeaturedProductsSectionProps) {
   const { t } = useTranslation();
   const featuredProducts = products.slice(0, 8);
-  const visibleFeaturedProducts = showAll ? featuredProducts : featuredProducts.slice(0, 4);
+  const visibleFeaturedProducts = showAll
+    ? featuredProducts
+    : featuredProducts.slice(0, 4);
 
   return (
     <section className="space-y-5">
@@ -76,9 +78,13 @@ function HomeFeaturedProductsSection({
               <ProductCard
                 key={productId}
                 product={product}
-                translatedName={getProductText ? getProductText(product.name) : product.name}
+                translatedName={
+                  getProductText ? getProductText(product.name) : product.name
+                }
                 translatedDescription={
-                  getProductText ? getProductText(product.description) : product.description
+                  getProductText
+                    ? getProductText(product.description)
+                    : product.description
                 }
                 isFavorite={favoriteIds.includes(productId)}
                 onToggleFavorite={onToggleFavorite}
@@ -91,7 +97,12 @@ function HomeFeaturedProductsSection({
 
       {!isPending && featuredProducts.length > 4 && (
         <div className="flex justify-end">
-          <Button type="button" variant="outline" className="rounded-full" onClick={onToggleShowAll}>
+          <Button
+            type="button"
+            variant="outline"
+            className="rounded-full"
+            onClick={onToggleShowAll}
+          >
             {showAll ? t("home.showLess") : t("home.showMore")}
           </Button>
         </div>

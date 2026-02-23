@@ -8,6 +8,7 @@ import {
   createProduct,
   deleteProduct,
   deleteProductAdmin,
+  getProductSearchSuggestions,
   getProduct,
   getProducts,
   getProductsByCategory,
@@ -27,6 +28,7 @@ const router = express.Router();
 
 // Public routes (no authentication required)
 router.get("/", getProducts); // List all products with filters
+router.get("/search/suggestions", getProductSearchSuggestions);
 router.get("/:id", getProduct); // Get single product by ID
 router.get("/category/:categoryId", getProductsByCategory); // Get products by category
 

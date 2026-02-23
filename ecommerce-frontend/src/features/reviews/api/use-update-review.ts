@@ -19,6 +19,9 @@ export const useUpdateReview = () => {
         queryClient.invalidateQueries({
           queryKey: ["reviews", "product", productId],
         });
+        queryClient.invalidateQueries({
+          queryKey: ["reviews", "eligibility", productId],
+        });
       }
     },
   });

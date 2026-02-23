@@ -9,6 +9,7 @@ import { Product } from "../models/product.model.ts";
 import { Review } from "../models/review.model.ts";
 import { Order } from "../models/order.model.ts";
 import imageUploadService from "../services/imageUpload.service.ts";
+import { createNotification } from "../services/notification.service.ts";
 import type { AuthRequest } from "../types/auth-request.types.ts";
 
 // Create a review
@@ -27,19 +28,6 @@ export const createReview = async (
     }
 
     const { product, rating, comment } = req.body;
-    const uploadedFiles = Array.isArray(req.files)
-      ? (req.files as Express.Multer.File[])
-      : [];
-
-    let uploadedImageUrls: string[] = [];
-    if (uploadedFiles.length > 0) {
-      const uploadedImages = await imageUploadService.uploadImages(uploadedFiles);
-      uploadedImageUrls = uploadedImages.map((image) => image.url);
-    }
-
-    const bodyImageUrls = req.body.images ?? [];
-    const images = [...bodyImageUrls, ...uploadedImageUrls];
-
     // Check if product exists
     const productExists = await Product.findById(product);
     if (!productExists) {
@@ -75,6 +63,27 @@ export const createReview = async (
         message: "You can review this product only after delivery",
       });
     }
+
+    const uploadedFiles = Array.isArray(req.files)
+      ? (req.files as Express.Multer.File[])
+      : [];
+    const bodyImageUrls = req.body.images ?? [];
+
+    if (bodyImageUrls.length + uploadedFiles.length > 5) {
+      return res.status(400).json({
+        status: "failed",
+        message: "You can upload up to 5 review images",
+      });
+    }
+
+    let uploadedImageUrls: string[] = [];
+    if (uploadedFiles.length > 0) {
+      const uploadedImages =
+        await imageUploadService.uploadImages(uploadedFiles);
+      uploadedImageUrls = uploadedImages.map((image) => image.url);
+    }
+
+    const images = [...bodyImageUrls, ...uploadedImageUrls];
 
     // Create review
     const review = await Review.create({
@@ -219,7 +228,8 @@ export const updateReview = async (
       : [];
     let uploadedImageUrls: string[] = [];
     if (uploadedFiles.length > 0) {
-      const uploadedImages = await imageUploadService.uploadImages(uploadedFiles);
+      const uploadedImages =
+        await imageUploadService.uploadImages(uploadedFiles);
       uploadedImageUrls = uploadedImages.map((image) => image.url);
     }
 
@@ -231,6 +241,20 @@ export const updateReview = async (
         : [];
 
     const nextImages = [...existingImages, ...uploadedImageUrls].slice(0, 5);
+
+    if (existingImages.length + uploadedImageUrls.length > 5) {
+      for (const imageUrl of uploadedImageUrls) {
+        const publicId = imageUploadService.extractPublicIdFromUrl(imageUrl);
+        if (publicId) {
+          await imageUploadService.deleteImage(publicId);
+        }
+      }
+      return res.status(400).json({
+        status: "failed",
+        message: "You can upload up to 5 review images",
+      });
+    }
+
     const previousImages = review.images ?? [];
     const removedImages = previousImages.filter(
       (url) => !existingImages.includes(url),
@@ -303,7 +327,16 @@ export const deleteReview = async (
       });
     }
 
-    await review.deleteOne();
+    const reviewImages = review.images ?? [];
+    await Review.findOneAndDelete({ _id: id });
+
+    // Best-effort cleanup for cloudinary images linked to this review.
+    for (const imageUrl of reviewImages) {
+      const publicId = imageUploadService.extractPublicIdFromUrl(imageUrl);
+      if (publicId) {
+        await imageUploadService.deleteImage(publicId);
+      }
+    }
 
     res.status(200).json({
       status: "success",
@@ -524,6 +557,17 @@ export const addReplyToReview = async (
     });
 
     await review.save();
+
+    if (review.user && review.user.toString() !== userId?.toString()) {
+      await createNotification({
+        user: review.user.toString(),
+        type: "review_reply",
+        title: "Seller replied to your review",
+        message: "You received a reply on one of your product reviews.",
+        entityType: "review",
+        entityId: review._id.toString(),
+      });
+    }
 
     // Populate reply user details
     await review.populate({
