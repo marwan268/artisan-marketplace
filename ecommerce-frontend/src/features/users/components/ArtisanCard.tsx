@@ -13,9 +13,14 @@ const getDisplayName = (artisan: Artisan): string =>
 interface ArtisanCardProps {
   artisan: Artisan;
   translateDynamic: (value: string) => string;
+  showContact?: boolean;
 }
 
-function ArtisanCard({ artisan, translateDynamic }: ArtisanCardProps) {
+function ArtisanCard({
+  artisan,
+  translateDynamic,
+  showContact = true,
+}: ArtisanCardProps) {
   const { t } = useTranslation();
   const initials =
     `${artisan.firstName[0] ?? ""}${artisan.lastName[0] ?? ""}`.toUpperCase() ||
@@ -90,12 +95,14 @@ function ArtisanCard({ artisan, translateDynamic }: ArtisanCardProps) {
               {t("artisansPage.viewProducts")}
             </Link>
           </Button>
-          <Button asChild variant="outline" className="flex-1">
-            <a href={`mailto:${artisan.email}`}>
-              <Mail className="h-4 w-4" />
-              {t("artisansPage.contact")}
-            </a>
-          </Button>
+          {showContact && (
+            <Button asChild variant="outline" className="flex-1">
+              <a href={`mailto:${artisan.email}`}>
+                <Mail className="h-4 w-4" />
+                {t("artisansPage.contact")}
+              </a>
+            </Button>
+          )}
         </div>
       </CardContent>
     </Card>

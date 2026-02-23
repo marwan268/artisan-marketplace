@@ -24,6 +24,7 @@ export const adminDefaultNav: DashboardNavItem[] = [
   },
   { label: "Reviews", to: "/dashboard/reviews", icon: MessageSquareText },
   { label: "Users", to: "/dashboard/users", icon: UserRoundCog },
+  { label: "Orders", to: "/dashboard/orders", icon: ShoppingCart },
   { label: "Artisans", to: "/dashboard/artisans", icon: Users },
   { label: "Categories", to: "/dashboard/categories", icon: Tags },
   {
@@ -38,13 +39,7 @@ export const adminDefaultNav: DashboardNavItem[] = [
 export const artisanDefaultNav: DashboardNavItem[] = [
   { label: "Overview", to: "/dashboard", icon: LayoutDashboard },
   { label: "My products", to: "/dashboard/products", icon: Package },
-  {
-    label: "Orders",
-    to: "/dashboard/orders",
-    icon: ShoppingCart,
-    disabled: true,
-    badge: "Soon",
-  },
+  { label: "Orders", to: "/dashboard/orders", icon: ShoppingCart },
   {
     label: "Storefront",
     to: "/dashboard/storefront",

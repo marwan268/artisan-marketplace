@@ -1,21 +1,22 @@
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import NavbarSearch from "@/components/navbar/NavbarSearch";
 import HomeCategoriesSection from "@/features/home/components/HomeCategoriesSection";
+import HomeFaqSection from "@/features/home/components/HomeFaqSection";
 import HomeFeaturedProductsSection from "@/features/home/components/HomeFeaturedProductsSection";
 import HomeHeroSection from "@/features/home/components/HomeHeroSection";
-import HomeStatsSection from "@/features/home/components/HomeStatsSection";
+import HomeHowItWorksSection from "@/features/home/components/HomeHowItWorksSection";
+import HomeReviewsMarqueeSection from "@/features/home/components/HomeReviewsMarqueeSection";
 import HomeTopArtisansSection from "@/features/home/components/HomeTopArtisansSection";
-import HomeWhyChooseSection from "@/features/home/components/HomeWhyChooseSection";
+import HomeTrustStrip from "@/features/home/components/HomeTrustStrip";
 import { useGetCategories } from "@/features/categories/api/use-get-categories";
 import { useFavoriteProducts } from "@/features/favorites/hooks/use-favorite-products";
 import { useGetProducts } from "@/features/products/api/use-get-products";
 import { useBatchTranslation } from "@/features/translations/api/use-batch-translation";
 import { useGetArtisans } from "@/features/users/api/use-get-artisans";
-import { getAllProducts, type Product } from "@/services/api/products";
+import { type Product } from "@/services/api/products";
 import { useCartStore } from "@/stores/cart.store";
 
 function Home() {
@@ -31,7 +32,6 @@ function Home() {
     sort: "-createdAt",
   });
   const [showAllCategories, setShowAllCategories] = useState(false);
-  const [showAllProducts, setShowAllProducts] = useState(false);
 
   const categories = categoriesResponse?.data?.categories ?? [];
   const products = productsResponse?.data?.products ?? [];
@@ -50,12 +50,6 @@ function Home() {
       })
       .slice(0, 3);
   }, [artisans]);
-
-  const artisanCountFromVisibleProducts = useMemo(() => {
-    return new Set(
-      products.map((product) => product.seller?._id).filter(Boolean),
-    ).size;
-  }, [products]);
 
   const homeTexts = useMemo(() => {
     const texts: string[] = [];
@@ -78,57 +72,6 @@ function Home() {
     homeTexts,
     i18n.resolvedLanguage || i18n.language || "en",
   );
-
-  const { data: allArtisanCount } = useQuery({
-    queryKey: ["home", "all-artisans-count"],
-    queryFn: async () => {
-      const limit = 100;
-      const firstPage = await getAllProducts({
-        page: 1,
-        limit,
-        sort: "-createdAt",
-      });
-
-      const totalPages = firstPage.pages ?? 1;
-      const allProducts = [...(firstPage.data?.products ?? [])];
-
-      if (totalPages > 1) {
-        const remainingRequests = Array.from(
-          { length: totalPages - 1 },
-          (_, index) =>
-            getAllProducts({
-              page: index + 2,
-              limit,
-              sort: "-createdAt",
-            }),
-        );
-
-        const remainingPages = await Promise.all(remainingRequests);
-        remainingPages.forEach((pageResponse) => {
-          allProducts.push(...(pageResponse.data?.products ?? []));
-        });
-      }
-
-      const sellerIds = new Set(
-        allProducts
-          .map((product) => {
-            const seller = product.seller as unknown;
-            if (!seller) return null;
-            if (typeof seller === "string") return seller;
-            return (seller as { _id?: string })._id ?? null;
-          })
-          .filter(Boolean),
-      );
-
-      return sellerIds.size;
-    },
-    staleTime: 5 * 60 * 1000,
-  });
-
-  const productsCount = productsResponse?.total ?? products.length;
-  const activeArtisansCount =
-    allArtisanCount ?? artisanCountFromVisibleProducts;
-  const categoriesCount = categoriesResponse?.results ?? categories.length;
 
   const handleToggleFavorite = async (productId: string) => {
     const result = await toggleFavoriteById(productId);
@@ -160,6 +103,8 @@ function Home() {
       <section className="-mt-4 rounded-3xl border border-border/70 bg-card/90 p-4 shadow-md backdrop-blur sm:p-5">
         <NavbarSearch variant="hero" className="w-full" />
       </section>
+      <HomeTrustStrip />
+      <HomeHowItWorksSection />
 
       <HomeCategoriesSection
         categories={categories}
@@ -171,8 +116,6 @@ function Home() {
       <HomeFeaturedProductsSection
         products={products}
         isPending={isPending}
-        showAll={showAllProducts}
-        onToggleShowAll={() => setShowAllProducts((prev) => !prev)}
         favoriteIds={favoriteIds}
         onToggleFavorite={handleToggleFavorite}
         onAddToCart={handleAddToCart}
@@ -185,13 +128,12 @@ function Home() {
         getText={translateDynamic}
       />
 
-      <HomeStatsSection
-        productsCount={productsCount}
-        artisansCount={activeArtisansCount}
-        categoriesCount={categoriesCount}
+      <HomeReviewsMarqueeSection
+        products={products}
+        getProductText={translateDynamic}
       />
 
-      <HomeWhyChooseSection />
+      <HomeFaqSection />
     </main>
   );
 }

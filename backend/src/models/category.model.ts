@@ -42,8 +42,9 @@ const categorySchema = new Schema<CategoryDocument>(
     timestamps: true,
     toJSON: {
       virtuals: true,
-      versionKey: false, // This removes __v instead of deleting it
+      versionKey: false,
       transform: function (doc, ret: any) {
+        if (!ret || !ret._id) return ret;
         delete ret.__v;
         ret.id = ret._id.toString();
         delete ret._id;
@@ -54,6 +55,7 @@ const categorySchema = new Schema<CategoryDocument>(
       virtuals: true,
       versionKey: false,
       transform: function (doc, ret: any) {
+        if (!ret || !ret._id) return ret;
         delete ret.__v;
         ret.id = ret._id.toString();
         delete ret._id;

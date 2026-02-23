@@ -173,9 +173,6 @@ function ProductDetails() {
             <p className="text-3xl font-bold text-foreground">
               ${product.price}
             </p>
-            <p className="text-sm text-muted-foreground line-through">
-              ${Math.round(product.price * 1.12)}
-            </p>
           </div>
 
           <p className="text-sm leading-7 text-muted-foreground">

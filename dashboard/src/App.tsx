@@ -8,6 +8,8 @@ import AdminReviewsPage from "@/pages/AdminReviewsPage";
 import AdminUsersPage from "@/pages/AdminUsersPage";
 import AuthPage from "@/pages/AuthPage";
 import DashboardPage from "@/pages/DashboardPage";
+import OrdersPage from "@/pages/OrdersPage";
+import OrderDetailPage from "@/pages/OrderDetailPage";
 import ProductsPage from "@/pages/ProductsPage";
 import AddProductPage from "@/pages/AddProductPage";
 import EditProductPage from "@/pages/EditProductPage";
@@ -25,6 +27,8 @@ function App() {
         <Route path="/dashboard/products" element={<ProductsPage />} />
         <Route path="/dashboard/products/new" element={<AddProductPage />} />
         <Route path="/dashboard/products/:id/edit" element={<EditProductPage />} />
+        <Route path="/dashboard/orders" element={<OrdersPage />} />
+        <Route path="/dashboard/orders/:id" element={<OrderDetailPage />} />
       </Route>
       <Route element={<RequireAdminRoute />}>
         <Route path="/dashboard/artisans" element={<AdminArtisansPage />} />
