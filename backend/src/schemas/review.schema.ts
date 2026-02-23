@@ -24,7 +24,7 @@ export const createReviewSchema = z.object({
       if (Array.isArray(value)) return value;
       if (typeof value === "string") return [value];
       return value;
-    }, z.array(z.string().url("Invalid image URL")).optional())
+    }, z.array(z.string().url("Invalid image URL")).max(5).optional())
     .optional(),
   order: z.string().optional(), // Optional order ID for verified purchase
 });

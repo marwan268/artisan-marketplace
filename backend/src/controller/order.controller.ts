@@ -10,6 +10,17 @@ import { Product } from "../models/product.model.ts";
 import { Order } from "../models/order.model.ts";
 import { User } from "../models/user.model.ts";
 import type { OrderQueryParams } from "../models/order.types.ts";
+import { createNotification } from "../services/notification.service.ts";
+
+const getOrderStatusMessage = (previousStatus: string, nextStatus: string) => {
+  if (nextStatus === "cancelled") {
+    return `Your order was cancelled.`;
+  }
+  if (nextStatus === "delivered") {
+    return "Your order was delivered successfully.";
+  }
+  return `Your order status changed from ${previousStatus} to ${nextStatus}.`;
+};
 
 // Create order (Cash on Delivery only)
 export const createOrder = async (
@@ -479,6 +490,8 @@ export const updateOrder = async (
       });
     }
 
+    const previousStatus = order.status;
+
     // Update fields
     Object.keys(updateData).forEach((key) => {
       if (key === "shippingAddress") {
@@ -508,6 +521,17 @@ export const updateOrder = async (
 
     // Save updated order
     const updatedOrder = await order.save();
+
+    if (order.user && previousStatus !== updatedOrder.status) {
+      await createNotification({
+        user: order.user.toString(),
+        type: "order_status",
+        title: "Order status updated",
+        message: getOrderStatusMessage(previousStatus, updatedOrder.status),
+        entityType: "order",
+        entityId: order._id.toString(),
+      });
+    }
 
     // Populate for response
     const populatedOrder = await Order.findById(updatedOrder._id).populate([
@@ -847,6 +871,8 @@ export const updateOrderStatus = async (
       });
     }
 
+    const previousStatus = order.status;
+
     // Update status
     order.status = req.body.status;
 
@@ -871,6 +897,17 @@ export const updateOrderStatus = async (
     }
 
     await order.save();
+
+    if (order.user) {
+      await createNotification({
+        user: order.user.toString(),
+        type: "order_status",
+        title: "Order status updated",
+        message: getOrderStatusMessage(previousStatus, order.status),
+        entityType: "order",
+        entityId: order._id.toString(),
+      });
+    }
 
     res.status(200).json({
       status: "success",
@@ -925,6 +962,17 @@ export const markOrderAsPaid = async (
     order.paidAt = req.body.paidAt ? new Date(req.body.paidAt) : new Date();
 
     await order.save();
+
+    if (order.user) {
+      await createNotification({
+        user: order.user.toString(),
+        type: "order_status",
+        title: "Order payment confirmed",
+        message: "Your order was marked as paid.",
+        entityType: "order",
+        entityId: order._id.toString(),
+      });
+    }
 
     res.status(200).json({
       status: "success",

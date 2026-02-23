@@ -24,6 +24,149 @@ interface AuthRequest extends Request {
 const escapeRegex = (value: string) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+type SearchSuggestionsQuery = {
+  q?: string;
+  type?: "products" | "artisans" | "all";
+  limit?: string;
+};
+
+export const getProductSearchSuggestions = async (
+  req: Request<{}, {}, {}, SearchSuggestionsQuery>,
+  res: Response,
+) => {
+  try {
+    const rawQuery = (req.query.q ?? "").trim();
+    const query = rawQuery.slice(0, 80);
+    const type = req.query.type ?? "all";
+    const parsedLimit = Number(req.query.limit ?? 6);
+    const limit = Number.isFinite(parsedLimit)
+      ? Math.min(15, Math.max(3, parsedLimit))
+      : 6;
+
+    if (!query || query.length < 2) {
+      return res.status(200).json({
+        status: "success",
+        data: {
+          query,
+          products: [],
+          artisans: [],
+        },
+      });
+    }
+
+    const safeRegex = new RegExp(escapeRegex(query), "i");
+    const includeProducts = type === "all" || type === "products";
+    const includeArtisans = type === "all" || type === "artisans";
+
+    let products: any[] = [];
+    if (includeProducts) {
+      const matchedProducts = await Product.find({
+        isActive: true,
+        $or: [
+          { name: safeRegex },
+          { description: safeRegex },
+          { tags: safeRegex },
+        ],
+      })
+        .select("_id name images price ratingsAverage ratingsQuantity seller")
+        .sort("-createdAt")
+        .limit(limit)
+        .populate({ path: "seller", select: "firstName lastName profileImage" })
+        .lean();
+
+      products = matchedProducts.map((product) => ({
+        id: String(product._id),
+        name: product.name,
+        image: Array.isArray(product.images) ? product.images[0] : undefined,
+        price: product.price,
+        ratingsAverage: product.ratingsAverage ?? 0,
+        ratingsQuantity: product.ratingsQuantity ?? 0,
+        seller: product.seller
+          ? {
+              id: String((product.seller as any)._id),
+              firstName: (product.seller as any).firstName,
+              lastName: (product.seller as any).lastName,
+              profileImage: (product.seller as any).profileImage,
+            }
+          : null,
+      }));
+    }
+
+    let artisans: any[] = [];
+    if (includeArtisans) {
+      const matchedArtisans = await User.find({
+        role: "artisan",
+        $or: [
+          { firstName: safeRegex },
+          { lastName: safeRegex },
+          { email: safeRegex },
+          { specialty: safeRegex },
+          { location: safeRegex },
+          {
+            $expr: {
+              $regexMatch: {
+                input: { $concat: ["$firstName", " ", "$lastName"] },
+                regex: escapeRegex(query),
+                options: "i",
+              },
+            },
+          },
+        ],
+      })
+        .select("_id firstName lastName email profileImage specialty location")
+        .sort("-createdAt")
+        .limit(limit)
+        .lean();
+
+      const artisanIds = matchedArtisans.map((artisan) => artisan._id);
+      const productCounts = await Product.aggregate([
+        {
+          $match: {
+            isActive: true,
+            seller: { $in: artisanIds },
+          },
+        },
+        {
+          $group: {
+            _id: "$seller",
+            count: { $sum: 1 },
+          },
+        },
+      ]);
+
+      const productCountByArtisanId = new Map(
+        productCounts.map((item) => [String(item._id), Number(item.count) || 0]),
+      );
+
+      artisans = matchedArtisans.map((artisan) => ({
+        id: String(artisan._id),
+        firstName: artisan.firstName,
+        lastName: artisan.lastName,
+        email: artisan.email,
+        profileImage: artisan.profileImage,
+        specialty: artisan.specialty,
+        location: artisan.location,
+        productCount: productCountByArtisanId.get(String(artisan._id)) ?? 0,
+      }));
+    }
+
+    return res.status(200).json({
+      status: "success",
+      data: {
+        query,
+        products,
+        artisans,
+      },
+    });
+  } catch (error) {
+    console.error("Get search suggestions error:", error);
+    return res.status(500).json({
+      status: "error",
+      message: "Failed to fetch search suggestions",
+    });
+  }
+};
+
 // Create product
 export const createProduct = async (
   req: Request<{}, {}, CreateProductInput>,
