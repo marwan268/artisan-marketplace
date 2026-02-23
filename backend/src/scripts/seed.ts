@@ -7,6 +7,7 @@ import { Category } from "../models/category.model.ts";
 import { Product } from "../models/product.model.ts";
 import { Order, type OrderDocument } from "../models/order.model.ts";
 import { Review } from "../models/review.model.ts";
+import { handCraftProducts } from "./handcraft-products.data.ts";
 
 dotenv.config({ path: ".env" });
 
@@ -162,23 +163,14 @@ const adminSeed = {
   email: "admin@artisanma.com",
 };
 
-const productNameBank = [
-  "Atlas",
-  "Medina",
-  "Sahara",
-  "Kasbah",
-  "Argan",
-  "Mosaic",
-  "Zellige",
-  "Marrakech",
-  "Andalus",
-  "Nomad",
-  "Riad",
-  "Souk",
-  "Amber",
-  "Cedar",
-  "Copper",
-];
+interface ProductPhysicalSpec {
+  weight: number; // kg
+  dimensions: {
+    length: number; // cm
+    width: number; // cm
+    height: number; // cm
+  };
+}
 
 const shippingCities = ["Casablanca", "Rabat", "Marrakech", "Tangier", "Fes"];
 
@@ -202,14 +194,6 @@ const slugify = (value: string): string =>
 const makeAvatar = (seed: string) =>
   `https://i.pravatar.cc/300?u=${encodeURIComponent(seed)}`;
 
-const makeProductImages = (keywords: string[], seedBase: string): string[] =>
-  Array.from({ length: 5 }, (_, index) => {
-    const topic = keywords.join("-").toLowerCase().replace(/\s+/g, "-");
-    return `https://picsum.photos/seed/${encodeURIComponent(
-      `${topic}-${seedBase}-${index + 1}`,
-    )}/1200/1200`;
-  });
-
 const makeReviewImages = (seedBase: string, count: number): string[] =>
   Array.from(
     { length: count },
@@ -223,15 +207,84 @@ const randomInt = (min: number, max: number): number =>
   Math.floor(Math.random() * (max - min + 1)) + min;
 
 const randomPrice = (): number => randomInt(25, 350) * 1;
+const randomFloat = (min: number, max: number): number =>
+  Number((min + Math.random() * (max - min)).toFixed(1));
 
-const buildProductDescription = (
-  artisanName: string,
+const buildPhysicalSpec = (
+  lengthRange: [number, number],
+  widthRange: [number, number],
+  heightRange: [number, number],
+  weightRange: [number, number],
+): ProductPhysicalSpec => ({
+  dimensions: {
+    length: randomFloat(lengthRange[0], lengthRange[1]),
+    width: randomFloat(widthRange[0], widthRange[1]),
+    height: randomFloat(heightRange[0], heightRange[1]),
+  },
+  weight: randomFloat(weightRange[0], weightRange[1]),
+});
+
+const inferProductPhysicalSpec = (
   categoryName: string,
-  productIndex: number,
-): string =>
-  `${artisanName} handcrafted this ${categoryName.toLowerCase()} piece using traditional techniques. Edition ${
-    productIndex + 1
-  } with premium finishing for modern interiors.`;
+  productName: string,
+): ProductPhysicalSpec => {
+  const needle = `${categoryName} ${productName}`.toLowerCase();
+
+  // Keyword-first overrides for better realism across categories
+  if (/(earring|brooch|necklace|bracelet|ring)/.test(needle)) {
+    return buildPhysicalSpec([2, 10], [1, 8], [0.3, 3], [0.02, 0.25]);
+  }
+
+  if (/(bowl|bowls|plate|dish|tagine|teapot|vase|pot\b)/.test(needle)) {
+    return buildPhysicalSpec([12, 36], [12, 36], [6, 28], [0.4, 4.5]);
+  }
+
+  if (/(rug|runner|blanket|carpet|scarf|scarves|textile)/.test(needle)) {
+    return buildPhysicalSpec([100, 300], [40, 220], [0.3, 2.5], [0.5, 12]);
+  }
+
+  if (/(table|wardrobe|sideboard|cabinet|shelf)/.test(needle)) {
+    return buildPhysicalSpec([70, 200], [35, 90], [45, 180], [12, 70]);
+  }
+
+  if (/(lantern|lamp|chandelier|sconce|pendant|light)/.test(needle)) {
+    return buildPhysicalSpec([20, 90], [20, 90], [20, 120], [1, 18]);
+  }
+
+  if (/(mirror|wall art|painting|panel|sculpture|calligraphy)/.test(needle)) {
+    return buildPhysicalSpec([30, 180], [25, 120], [2, 12], [1, 20]);
+  }
+
+  if (/(slipper|babouche|pouch|bag|belt|tray|wallet)/.test(needle)) {
+    return buildPhysicalSpec([15, 55], [10, 35], [3, 25], [0.2, 5]);
+  }
+
+  // Category fallbacks
+  switch (categoryName) {
+    case "Handcrafted Furniture":
+      return buildPhysicalSpec([70, 200], [35, 95], [45, 180], [10, 75]);
+    case "Home Decor":
+      return buildPhysicalSpec([12, 70], [12, 70], [6, 55], [0.3, 8]);
+    case "Pottery & Ceramics":
+      return buildPhysicalSpec([12, 36], [12, 36], [6, 30], [0.4, 5]);
+    case "Textiles & Weaving":
+      return buildPhysicalSpec([100, 300], [40, 220], [0.3, 3], [0.5, 12]);
+    case "Jewelry":
+      return buildPhysicalSpec([2, 14], [1, 10], [0.3, 3], [0.02, 0.35]);
+    case "Leather Goods":
+      return buildPhysicalSpec([15, 60], [10, 40], [3, 30], [0.2, 6]);
+    case "Wood Art":
+      return buildPhysicalSpec([20, 110], [12, 70], [3, 40], [0.4, 14]);
+    case "Metal Craft":
+      return buildPhysicalSpec([10, 70], [10, 70], [5, 45], [0.4, 12]);
+    case "Lighting":
+      return buildPhysicalSpec([20, 90], [20, 90], [20, 120], [1, 18]);
+    case "Wall Art":
+      return buildPhysicalSpec([30, 180], [25, 120], [2, 12], [1, 20]);
+    default:
+      return buildPhysicalSpec([15, 70], [15, 70], [5, 45], [0.5, 10]);
+  }
+};
 
 const seed = async () => {
   const dbUri = process.env.DATABASE_LOCAL;
@@ -299,69 +352,81 @@ const seed = async () => {
     images: string[];
   }> = [];
 
-  for (
-    let artisanIndex = 0;
-    artisanIndex < artisans.length;
-    artisanIndex += 1
-  ) {
-    const artisan = artisans[artisanIndex]!;
-    const artisanProductIds: Types.ObjectId[] = [];
-    const artisanName = `${artisan.firstName} ${artisan.lastName}`;
+  const categoryByName = new Map(categories.map((category) => [category.name, category]));
+  const artisanBySpecialty = new Map(
+    artisans
+      .filter((artisan) => Boolean(artisan.specialty))
+      .map((artisan) => [artisan.specialty as string, artisan]),
+  );
 
-    for (let productIndex = 0; productIndex < 10; productIndex += 1) {
-      const primaryCategory =
-        categories[(artisanIndex + productIndex) % categories.length]!;
-      const secondaryCategory =
-        categories[(artisanIndex + productIndex + 3) % categories.length]!;
-      const categoryIds = [primaryCategory._id, secondaryCategory._id];
-      if (productIndex % 3 === 0) {
-        const thirdCategory =
-          categories[(artisanIndex + productIndex + 6) % categories.length]!;
-        categoryIds.push(thirdCategory._id);
-      }
-      const prefix =
-        productNameBank[
-          (artisanIndex + productIndex) % productNameBank.length
-        ]!;
-      const productName = `${prefix} ${primaryCategory.name.replace(/&/g, "").trim()} #${
-        productIndex + 1
-      }`;
+  for (const artisan of artisans) {
+    productsByArtisan.set(String(artisan._id), []);
+  }
 
-      const product = await Product.create({
-        name: productName,
-        description: buildProductDescription(
-          artisanName,
-          primaryCategory.name,
-          productIndex,
-        ),
-        price: randomPrice(),
-        quantity: randomInt(5, 55),
-        images: makeProductImages(
-          [primaryCategory.name, "moroccan craft"],
-          `${artisanIndex}-${productIndex}`,
-        ),
-        categories: categoryIds,
-        seller: artisan._id,
-        tags: [
-          primaryCategory.slug,
-          "handmade",
-          "artisan",
-          artisan.firstName.toLowerCase(),
-        ],
-        isActive: true,
-      });
+  console.log(`HandCraft products discovered: ${handCraftProducts.length}`);
 
-      artisanProductIds.push(product._id as Types.ObjectId);
-      productDocs.push({
-        _id: product._id as Types.ObjectId,
-        seller: artisan._id as Types.ObjectId,
-        name: product.name,
-        price: product.price,
-        images: product.images,
-      });
+  for (const sourceProduct of handCraftProducts) {
+    const category = categoryByName.get(sourceProduct.categoryName);
+    const artisan = artisanBySpecialty.get(sourceProduct.categoryName);
+
+    if (!category) {
+      console.warn(
+        `Skipping product "${sourceProduct.name}" - unknown category "${sourceProduct.categoryName}".`,
+      );
+      continue;
     }
 
-    productsByArtisan.set(String(artisan._id), artisanProductIds);
+    if (!artisan) {
+      console.warn(
+        `Skipping product "${sourceProduct.name}" - no artisan with specialty "${sourceProduct.categoryName}".`,
+      );
+      continue;
+    }
+
+    const nameTokens = sourceProduct.name
+      .toLowerCase()
+      .replace(/[^\w\s-]/g, " ")
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 3);
+
+    const tags = Array.from(
+      new Set([category.slug, "handmade", "artisan", artisan.firstName.toLowerCase(), ...nameTokens]),
+    );
+    const physicalSpec = inferProductPhysicalSpec(
+      sourceProduct.categoryName,
+      sourceProduct.name,
+    );
+
+    const product = await Product.create({
+      name: sourceProduct.name,
+      description: sourceProduct.description,
+      price: randomPrice(),
+      quantity: randomInt(5, 55),
+      images: sourceProduct.images,
+      categories: [category._id],
+      seller: artisan._id,
+      tags,
+      weight: physicalSpec.weight,
+      dimensions: physicalSpec.dimensions,
+      isActive: true,
+    });
+
+    const artisanProducts = productsByArtisan.get(String(artisan._id)) ?? [];
+    artisanProducts.push(product._id as Types.ObjectId);
+    productsByArtisan.set(String(artisan._id), artisanProducts);
+
+    productDocs.push({
+      _id: product._id as Types.ObjectId,
+      seller: artisan._id as Types.ObjectId,
+      name: product.name,
+      price: product.price,
+      images: product.images,
+    });
+  }
+
+  for (const artisan of artisans) {
+    const artisanProductIds = productsByArtisan.get(String(artisan._id)) ?? [];
     await User.findByIdAndUpdate(artisan._id, { products: artisanProductIds });
   }
 
