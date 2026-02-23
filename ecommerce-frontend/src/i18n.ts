@@ -58,6 +58,36 @@ void i18n.use(initReactI18next).init({
           verifiedSellers: "Verified sellers",
           secureDelivery: "Secure delivery",
           sustainableCraft: "Sustainable craft",
+          howItWorksTitle: "How it works",
+          howItWorksDesc:
+            "Find unique handmade pieces in three simple steps.",
+          howStepDiscoverTitle: "Discover",
+          howStepDiscoverDesc:
+            "Browse products and artisans by style, category, and ratings.",
+          howStepOrderTitle: "Order",
+          howStepOrderDesc:
+            "Add your favorites to cart and checkout securely in minutes.",
+          howStepReceiveTitle: "Receive",
+          howStepReceiveDesc:
+            "Track your order and enjoy handcrafted products at your door.",
+          howItWorksCta: "Start shopping",
+          faqTitle: "Common questions",
+          faqSubtitle: "Quick answers before you place your next order.",
+          faqQ1: "How do I know an artisan is trusted?",
+          faqA1:
+            "Artisans have public profiles with ratings, review history, and product activity so you can shop with confidence.",
+          faqQ2: "When can I write a review?",
+          faqA2:
+            "You can write a review after your order is delivered. This keeps reviews based on real purchase experience.",
+          faqQ3: "Can I order products from different artisans together?",
+          faqA3:
+            "Yes. At checkout, the cart can be split into separate orders by artisan so fulfillment stays accurate.",
+          faqQ4: "How do favorites work?",
+          faqA4:
+            "Tap the heart icon on any product card to save it. You can manage saved items from your favorites page.",
+          faqQ5: "Can I update my shipping address after checkout?",
+          faqA5:
+            "You can update the shipping address while your order is still pending from the order details page.",
           shopByCategory: "Shop by category",
           shopByCategoryDesc:
             "Browse curated collections tailored to every style and occasion.",
@@ -647,6 +677,37 @@ void i18n.use(initReactI18next).init({
           verifiedSellers: "Vendeurs vérifiés",
           secureDelivery: "Livraison sécurisée",
           sustainableCraft: "Artisanat durable",
+          howItWorksTitle: "Comment ca marche",
+          howItWorksDesc:
+            "Trouvez des creations artisanales en trois etapes simples.",
+          howStepDiscoverTitle: "Decouvrir",
+          howStepDiscoverDesc:
+            "Parcourez produits et artisans par style, categorie et note.",
+          howStepOrderTitle: "Commander",
+          howStepOrderDesc:
+            "Ajoutez vos favoris au panier et validez en toute securite.",
+          howStepReceiveTitle: "Recevoir",
+          howStepReceiveDesc:
+            "Suivez votre commande et recevez vos pieces chez vous.",
+          howItWorksCta: "Commencer les achats",
+          faqTitle: "Questions frequentes",
+          faqSubtitle:
+            "Des reponses rapides avant de passer votre prochaine commande.",
+          faqQ1: "Comment savoir si un artisan est fiable ?",
+          faqA1:
+            "Les artisans ont des profils publics avec notes, avis et activite produits pour acheter en confiance.",
+          faqQ2: "Quand puis-je ecrire un avis ?",
+          faqA2:
+            "Vous pouvez laisser un avis apres la livraison de votre commande, pour garantir une experience reelle.",
+          faqQ3: "Puis-je commander chez plusieurs artisans en meme temps ?",
+          faqA3:
+            "Oui. Au paiement, le panier peut etre divise en commandes separees par artisan pour une livraison precise.",
+          faqQ4: "Comment fonctionnent les favoris ?",
+          faqA4:
+            "Cliquez sur l'icone coeur sur une carte produit pour sauvegarder. Vous gerez tout depuis la page favoris.",
+          faqQ5: "Puis-je modifier l'adresse apres le paiement ?",
+          faqA5:
+            "Oui, tant que la commande est encore en statut en attente depuis la page de details de commande.",
           shopByCategory: "Acheter par catégorie",
           shopByCategoryDesc:
             "Parcourez des collections adaptées à chaque style et occasion.",
@@ -1261,6 +1322,35 @@ void i18n.use(initReactI18next).init({
           verifiedSellers: "بائعون موثقون",
           secureDelivery: "توصيل آمن",
           sustainableCraft: "حِرف مستدامة",
+          howItWorksTitle: "كيف يعمل الموقع",
+          howItWorksDesc: "اعثر على منتجات يدوية مميزة عبر ثلاث خطوات بسيطة.",
+          howStepDiscoverTitle: "اكتشف",
+          howStepDiscoverDesc:
+            "تصفح المنتجات والحرفيين حسب النمط والفئة والتقييم.",
+          howStepOrderTitle: "اطلب",
+          howStepOrderDesc:
+            "أضف مفضلاتك إلى السلة وأكمل الشراء بأمان خلال دقائق.",
+          howStepReceiveTitle: "استلم",
+          howStepReceiveDesc:
+            "تتبّع طلبك واستمتع بمنتجات يدوية تصل إلى باب منزلك.",
+          howItWorksCta: "ابدأ التسوق",
+          faqTitle: "الأسئلة الشائعة",
+          faqSubtitle: "إجابات سريعة قبل إتمام طلبك القادم.",
+          faqQ1: "كيف أعرف أن الحرفي موثوق؟",
+          faqA1:
+            "لكل حرفي ملف عام يحتوي على التقييمات والمراجعات ونشاط المنتجات لتتسوق بثقة.",
+          faqQ2: "متى يمكنني كتابة مراجعة؟",
+          faqA2:
+            "يمكنك كتابة مراجعة بعد تسليم الطلب، حتى تكون المراجعة مبنية على تجربة شراء حقيقية.",
+          faqQ3: "هل يمكنني الطلب من عدة حرفيين في نفس السلة؟",
+          faqA3:
+            "نعم. عند إتمام الشراء يمكن تقسيم السلة إلى طلبات منفصلة حسب كل حرفي لضمان تنفيذ أدق.",
+          faqQ4: "كيف تعمل المفضلة؟",
+          faqA4:
+            "اضغط على أيقونة القلب في بطاقة المنتج لحفظه، ويمكنك إدارة العناصر المحفوظة من صفحة المفضلة.",
+          faqQ5: "هل يمكن تعديل عنوان الشحن بعد الدفع؟",
+          faqA5:
+            "يمكن تعديل عنوان الشحن طالما الطلب ما زال في حالة قيد الانتظار من صفحة تفاصيل الطلب.",
           shopByCategory: "تسوق حسب الفئة",
           shopByCategoryDesc: "تصفح مجموعات مختارة تناسب كل ذوق ومناسبة.",
           viewAllProducts: "عرض كل المنتجات",

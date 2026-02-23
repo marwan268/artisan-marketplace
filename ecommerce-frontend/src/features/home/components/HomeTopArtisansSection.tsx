@@ -59,6 +59,7 @@ function HomeTopArtisansSection({
               key={artisan._id}
               artisan={artisan}
               translateDynamic={getText ?? ((value) => value)}
+              showContact={false}
             />
           ))}
         </div>
