@@ -7,6 +7,7 @@ import NavbarSearch from "@/components/navbar/NavbarSearch";
 import HomeCategoriesSection from "@/features/home/components/HomeCategoriesSection";
 import HomeFeaturedProductsSection from "@/features/home/components/HomeFeaturedProductsSection";
 import HomeHeroSection from "@/features/home/components/HomeHeroSection";
+import HomeReviewsMarqueeSection from "@/features/home/components/HomeReviewsMarqueeSection";
 import HomeStatsSection from "@/features/home/components/HomeStatsSection";
 import HomeTopArtisansSection from "@/features/home/components/HomeTopArtisansSection";
 import HomeWhyChooseSection from "@/features/home/components/HomeWhyChooseSection";
@@ -31,7 +32,6 @@ function Home() {
     sort: "-createdAt",
   });
   const [showAllCategories, setShowAllCategories] = useState(false);
-  const [showAllProducts, setShowAllProducts] = useState(false);
 
   const categories = categoriesResponse?.data?.categories ?? [];
   const products = productsResponse?.data?.products ?? [];
@@ -171,8 +171,6 @@ function Home() {
       <HomeFeaturedProductsSection
         products={products}
         isPending={isPending}
-        showAll={showAllProducts}
-        onToggleShowAll={() => setShowAllProducts((prev) => !prev)}
         favoriteIds={favoriteIds}
         onToggleFavorite={handleToggleFavorite}
         onAddToCart={handleAddToCart}
@@ -183,6 +181,11 @@ function Home() {
         artisans={topArtisans}
         isPending={isArtisansPending}
         getText={translateDynamic}
+      />
+
+      <HomeReviewsMarqueeSection
+        products={products}
+        getProductText={translateDynamic}
       />
 
       <HomeStatsSection
