@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { LoaderCircle } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
@@ -34,12 +35,17 @@ export function OrderStatusActions({ order, onSuccess }: OrderStatusActionsProps
     if (!confirmAction) return;
 
     if (confirmAction.type === "status") {
+      const targetStatus = confirmAction.status;
       updateStatus.mutate(
-        { id: orderId, status: confirmAction.status },
+        { id: orderId, status: targetStatus },
         {
           onSuccess: () => {
             setConfirmAction(null);
+            toast.success(`Order updated to ${STATUS_LABELS[targetStatus]}`);
             onSuccess?.();
+          },
+          onError: () => {
+            toast.error("Failed to update order status. Please try again.");
           },
         },
       );
@@ -49,7 +55,11 @@ export function OrderStatusActions({ order, onSuccess }: OrderStatusActionsProps
         {
           onSuccess: () => {
             setConfirmAction(null);
+            toast.success("Order has been cancelled");
             onSuccess?.();
+          },
+          onError: () => {
+            toast.error("Failed to cancel order. Please try again.");
           },
         },
       );
@@ -57,7 +67,11 @@ export function OrderStatusActions({ order, onSuccess }: OrderStatusActionsProps
       markPaid.mutate(orderId, {
         onSuccess: () => {
           setConfirmAction(null);
+          toast.success("Order marked as paid");
           onSuccess?.();
+        },
+        onError: () => {
+          toast.error("Failed to mark order as paid. Please try again.");
         },
       });
     }
