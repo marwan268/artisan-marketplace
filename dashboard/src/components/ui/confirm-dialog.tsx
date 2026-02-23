@@ -98,7 +98,7 @@ export function ConfirmDialog({
             onClick={onConfirm}
             disabled={loading}
           >
-            {loading ? "Deleting…" : confirmLabel}
+            {loading ? `${confirmLabel}...` : confirmLabel}
           </Button>
         </div>
       </div>

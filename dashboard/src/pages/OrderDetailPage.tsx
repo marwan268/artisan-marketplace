@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, LoaderCircle, Package } from "lucide-react";
 
 import DashboardShell from "@/components/layout/DashboardShell";
@@ -82,11 +82,14 @@ function OrderDetailPage() {
       subtitle={order ? `#${formatOrderNumber(order)}` : "Loading…"}
     >
       <div className="mb-4">
-        <Button variant="ghost" size="sm" className="gap-1.5" asChild>
-          <Link to="/dashboard/orders">
-            <ArrowLeft className="h-4 w-4" />
-            Back to orders
-          </Link>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="gap-1.5"
+          onClick={() => navigate("/dashboard/orders")}
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to orders
         </Button>
       </div>
 
@@ -125,7 +128,11 @@ function OrderDetailPage() {
                 </div>
               </CardHeader>
               <CardContent>
-                <OrderStatusActions order={order} onSuccess={() => refetch()} />
+                <OrderStatusActions
+                  order={order}
+                  mode={role === "admin" ? "admin" : "artisan"}
+                  onSuccess={() => refetch()}
+                />
               </CardContent>
             </Card>
 

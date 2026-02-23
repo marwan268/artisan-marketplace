@@ -5,19 +5,31 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
 import type { Order, OrderStatus } from "@/services/api/orders";
+import { useAdminMarkOrderPaid } from "@/features/orders/api/use-admin-mark-order-paid";
+import { useAdminUpdateOrderStatus } from "@/features/orders/api/use-admin-update-order-status";
 import { useUpdateOrderStatus } from "@/features/orders/api/use-update-order-status";
 import { useMarkOrderPaid } from "@/features/orders/api/use-mark-order-paid";
 import { NEXT_STATUS_LABELS, NEXT_STATUS_MAP, STATUS_LABELS } from "@/features/orders/utils";
 
 interface OrderStatusActionsProps {
   order: Order;
+  mode?: "artisan" | "admin";
   onSuccess?: () => void;
 }
 
-export function OrderStatusActions({ order, onSuccess }: OrderStatusActionsProps) {
+export function OrderStatusActions({
+  order,
+  mode = "artisan",
+  onSuccess,
+}: OrderStatusActionsProps) {
   const orderId = order._id ?? order.id!;
-  const updateStatus = useUpdateOrderStatus();
-  const markPaid = useMarkOrderPaid();
+  const artisanUpdateStatus = useUpdateOrderStatus();
+  const artisanMarkPaid = useMarkOrderPaid();
+  const adminUpdateStatus = useAdminUpdateOrderStatus();
+  const adminMarkPaid = useAdminMarkOrderPaid();
+
+  const updateStatus = mode === "admin" ? adminUpdateStatus : artisanUpdateStatus;
+  const markPaid = mode === "admin" ? adminMarkPaid : artisanMarkPaid;
 
   const [confirmAction, setConfirmAction] = useState<
     | { type: "status"; status: OrderStatus }

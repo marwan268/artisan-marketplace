@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,8 @@ interface OrdersTableProps {
 }
 
 export function OrdersTable({ orders }: OrdersTableProps) {
+  const navigate = useNavigate();
+
   return (
     <div className="overflow-x-auto rounded-lg border border-border/70">
       <table className="w-full min-w-[700px] text-left text-sm">
@@ -70,11 +72,14 @@ export function OrdersTable({ orders }: OrdersTableProps) {
                   {formatDate(order.createdAt)}
                 </td>
                 <td className="px-4 py-3">
-                  <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-xs" asChild>
-                    <Link to={`/dashboard/orders/${orderId}`}>
-                      <Eye className="h-3.5 w-3.5" />
-                      View
-                    </Link>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 gap-1.5 text-xs"
+                    onClick={() => navigate(`/dashboard/orders/${orderId}`)}
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    View
                   </Button>
                 </td>
               </tr>
