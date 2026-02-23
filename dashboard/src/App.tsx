@@ -4,6 +4,8 @@ import RequireAdminRoute from "@/components/auth/RequireAdminRoute";
 import RequireArtisanRoute from "@/components/auth/RequireArtisanRoute";
 import AdminArtisansPage from "@/pages/AdminArtisansPage";
 import AdminCategoriesPage from "@/pages/AdminCategoriesPage";
+import AdminReviewsPage from "@/pages/AdminReviewsPage";
+import AdminUsersPage from "@/pages/AdminUsersPage";
 import AuthPage from "@/pages/AuthPage";
 import DashboardPage from "@/pages/DashboardPage";
 import OrdersPage from "@/pages/OrdersPage";
@@ -31,6 +33,8 @@ function App() {
       <Route element={<RequireAdminRoute />}>
         <Route path="/dashboard/artisans" element={<AdminArtisansPage />} />
         <Route path="/dashboard/categories" element={<AdminCategoriesPage />} />
+        <Route path="/dashboard/reviews" element={<AdminReviewsPage />} />
+        <Route path="/dashboard/users" element={<AdminUsersPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

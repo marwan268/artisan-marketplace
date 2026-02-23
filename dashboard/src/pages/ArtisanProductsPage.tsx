@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, LoaderCircle, Package, Plus, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, LoaderCircle, Package, Search } from "lucide-react";
 
 import DashboardShell from "@/components/layout/DashboardShell";
 import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import {
   Card,
   CardContent,
@@ -156,12 +157,12 @@ function ArtisanProductsPage() {
                   onChange={(e) => setSearchInput(e.target.value)}
                 />
               </div>
-              <Button asChild className="gap-2 shrink-0">
-                <Link to="/dashboard/products/new">
-{/*                   <Plus className="h-4 w-4" />
- */}                  Add product
-                </Link>
-              </Button>
+              <Link
+                to="/dashboard/products/new"
+                className={cn(buttonVariants({}), "shrink-0")}
+              >
+                Add product
+              </Link>
             </div>
           </div>
         </CardHeader>
@@ -321,9 +322,12 @@ function ArtisanProductTableRow({
         <td className="px-4 py-3 text-muted-foreground">{formatDate(product.createdAt)}</td>
         <td className="px-4 py-3">
           <div className="flex gap-2">
-            <Button variant="ghost" size="sm" className="h-8 text-xs" asChild>
-              <Link to={`/dashboard/products/${productId}/edit`}>Edit</Link>
-            </Button>
+            <Link
+              to={`/dashboard/products/${productId}/edit`}
+              className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-8 text-xs")}
+            >
+              Edit
+            </Link>
             <Button
               variant="ghost"
               size="sm"

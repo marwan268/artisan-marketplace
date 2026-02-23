@@ -12,6 +12,9 @@ import imageUploadService from "../services/imageUpload.service.ts";
 import { createNotification } from "../services/notification.service.ts";
 import type { AuthRequest } from "../types/auth-request.types.ts";
 
+const escapeRegex = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 // Create a review
 export const createReview = async (
   req: AuthRequest & Request<{}, {}, CreateReviewInput>,
@@ -700,6 +703,295 @@ export const getReview = async (
     res.status(500).json({
       status: "error",
       message: "Failed to fetch review",
+    });
+  }
+};
+
+// GET /reviews/admin -> Get all reviews for admin moderation
+export const getAdminReviews = async (
+  req: Request<
+    {},
+    {},
+    {},
+    {
+      page?: string;
+      limit?: string;
+      search?: string;
+      artisanSearch?: string;
+      rating?: string;
+      verified?: string;
+      sort?: "newest" | "oldest" | "rating_high" | "rating_low";
+    }
+  >,
+  res: Response,
+) => {
+  try {
+    const page = Math.max(parseInt(req.query.page || "1", 10) || 1, 1);
+    const limit = Math.min(
+      Math.max(parseInt(req.query.limit || "10", 10) || 10, 1),
+      50,
+    );
+    const skip = (page - 1) * limit;
+    const rawSearch = (req.query.search || "").trim();
+    const search = rawSearch.length > 0 ? rawSearch : null;
+    const rawArtisanSearch = (req.query.artisanSearch || "").trim();
+    const artisanSearch = rawArtisanSearch.length > 0 ? rawArtisanSearch : null;
+
+    const match: Record<string, unknown> = {};
+
+    const rating = Number(req.query.rating);
+    if (Number.isInteger(rating) && rating >= 1 && rating <= 5) {
+      match.rating = rating;
+    }
+
+    if (req.query.verified === "true") {
+      match.isVerifiedPurchase = true;
+    } else if (req.query.verified === "false") {
+      match.isVerifiedPurchase = false;
+    }
+
+    const sortMap: Record<string, Record<string, 1 | -1>> = {
+      newest: { createdAt: -1 },
+      oldest: { createdAt: 1 },
+      rating_high: { rating: -1, createdAt: -1 },
+      rating_low: { rating: 1, createdAt: -1 },
+    };
+    const sortQuery = sortMap[req.query.sort || "newest"] ?? sortMap.newest!;
+
+    const pipeline: any[] = [
+      { $match: match },
+      {
+        $lookup: {
+          from: "products",
+          localField: "product",
+          foreignField: "_id",
+          as: "productDoc",
+        },
+      },
+      {
+        $unwind: {
+          path: "$productDoc",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "user",
+          foreignField: "_id",
+          as: "userDoc",
+        },
+      },
+      {
+        $unwind: {
+          path: "$userDoc",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "productDoc.seller",
+          foreignField: "_id",
+          as: "artisanDoc",
+        },
+      },
+      {
+        $unwind: {
+          path: "$artisanDoc",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+    ];
+
+    if (search) {
+      const regex = new RegExp(escapeRegex(search), "i");
+      pipeline.push({
+        $match: {
+          $or: [
+            { comment: regex },
+            { "productDoc.name": regex },
+            { "userDoc.firstName": regex },
+            { "userDoc.lastName": regex },
+            { "userDoc.email": regex },
+            { "artisanDoc.firstName": regex },
+            { "artisanDoc.lastName": regex },
+            { "artisanDoc.email": regex },
+            {
+              $expr: {
+                $regexMatch: {
+                  input: {
+                    $concat: [
+                      { $ifNull: ["$userDoc.firstName", ""] },
+                      " ",
+                      { $ifNull: ["$userDoc.lastName", ""] },
+                    ],
+                  },
+                  regex: escapeRegex(search),
+                  options: "i",
+                },
+              },
+            },
+            {
+              $expr: {
+                $regexMatch: {
+                  input: {
+                    $concat: [
+                      { $ifNull: ["$artisanDoc.firstName", ""] },
+                      " ",
+                      { $ifNull: ["$artisanDoc.lastName", ""] },
+                    ],
+                  },
+                  regex: escapeRegex(search),
+                  options: "i",
+                },
+              },
+            },
+          ],
+        },
+      });
+    }
+
+    if (artisanSearch) {
+      const artisanRegex = new RegExp(escapeRegex(artisanSearch), "i");
+      pipeline.push({
+        $match: {
+          $or: [
+            { "artisanDoc.firstName": artisanRegex },
+            { "artisanDoc.lastName": artisanRegex },
+            { "artisanDoc.email": artisanRegex },
+            {
+              $expr: {
+                $regexMatch: {
+                  input: {
+                    $concat: [
+                      { $ifNull: ["$artisanDoc.firstName", ""] },
+                      " ",
+                      { $ifNull: ["$artisanDoc.lastName", ""] },
+                    ],
+                  },
+                  regex: escapeRegex(artisanSearch),
+                  options: "i",
+                },
+              },
+            },
+          ],
+        },
+      });
+    }
+
+    pipeline.push(
+      {
+        $facet: {
+          reviews: [
+            { $sort: sortQuery },
+            { $skip: skip },
+            { $limit: limit },
+            {
+              $project: {
+                _id: 1,
+                id: "$_id",
+                rating: 1,
+                comment: 1,
+                images: { $ifNull: ["$images", []] },
+                isVerifiedPurchase: 1,
+                likesCount: { $size: { $ifNull: ["$likes", []] } },
+                repliesCount: { $size: { $ifNull: ["$replies", []] } },
+                createdAt: 1,
+                updatedAt: 1,
+                product: {
+                  _id: "$productDoc._id",
+                  id: "$productDoc._id",
+                  name: "$productDoc.name",
+                  images: { $ifNull: ["$productDoc.images", []] },
+                },
+                artisan: {
+                  _id: "$artisanDoc._id",
+                  id: "$artisanDoc._id",
+                  firstName: "$artisanDoc.firstName",
+                  lastName: "$artisanDoc.lastName",
+                  email: "$artisanDoc.email",
+                },
+                user: {
+                  _id: "$userDoc._id",
+                  id: "$userDoc._id",
+                  firstName: "$userDoc.firstName",
+                  lastName: "$userDoc.lastName",
+                  email: "$userDoc.email",
+                },
+              },
+            },
+          ],
+          totalCount: [{ $count: "total" }],
+        },
+      },
+      {
+        $project: {
+          reviews: 1,
+          total: {
+            $ifNull: [{ $arrayElemAt: ["$totalCount.total", 0] }, 0],
+          },
+        },
+      },
+    );
+
+    const [result] = await Review.aggregate(pipeline);
+    const reviews = result?.reviews ?? [];
+    const total = result?.total ?? 0;
+    const pages = Math.max(1, Math.ceil(total / limit));
+
+    res.status(200).json({
+      status: "success",
+      results: reviews.length,
+      total,
+      page,
+      pages,
+      data: { reviews },
+    });
+  } catch (error) {
+    console.error("Get admin reviews error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to fetch reviews for moderation",
+    });
+  }
+};
+
+// DELETE /reviews/admin/:id -> Delete review (admin)
+export const deleteReviewAdmin = async (
+  req: Request<{ id: string }>,
+  res: Response,
+) => {
+  try {
+    const { id } = req.params;
+
+    const review = await Review.findById(id);
+    if (!review) {
+      return res.status(404).json({
+        status: "failed",
+        message: "Review not found",
+      });
+    }
+
+    const reviewImages = review.images ?? [];
+    await Review.findOneAndDelete({ _id: id });
+
+    for (const imageUrl of reviewImages) {
+      const publicId = imageUploadService.extractPublicIdFromUrl(imageUrl);
+      if (publicId) {
+        await imageUploadService.deleteImage(publicId);
+      }
+    }
+
+    res.status(200).json({
+      status: "success",
+      message: "Review deleted successfully",
+    });
+  } catch (error) {
+    console.error("Admin delete review error:", error);
+    res.status(500).json({
+      status: "error",
+      message: "Failed to delete review",
     });
   }
 };
