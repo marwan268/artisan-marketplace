@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import Home from "./pages/Home";
 import About from "./pages/About";
@@ -32,6 +32,7 @@ function App() {
   const { i18n } = useTranslation();
   const { data: currentUserResponse } = useGetCurrentUser();
   const userLanguage = currentUserResponse?.data?.user?.language;
+  const hasSyncedInitialLanguage = useRef(false);
 
   useEffect(() => {
     const lang = i18n.resolvedLanguage || i18n.language || "en";
@@ -41,14 +42,27 @@ function App() {
   }, [i18n.language, i18n.resolvedLanguage]);
 
   useEffect(() => {
-    if (!userLanguage) return;
-    if (!["en", "fr", "ar"].includes(userLanguage)) return;
+    if (hasSyncedInitialLanguage.current) return;
+
+    const supported = new Set(["en", "fr", "ar"]);
+    const storedLanguage = localStorage.getItem("app.language");
+    const hasToken = Boolean(localStorage.getItem("token"));
+
+    if (hasToken && userLanguage === undefined) return;
+
+    const preferredLanguage =
+      storedLanguage && supported.has(storedLanguage)
+        ? storedLanguage
+        : userLanguage && supported.has(userLanguage)
+          ? userLanguage
+          : "en";
 
     const current = i18n.resolvedLanguage || i18n.language || "en";
-    if (current === userLanguage) return;
-
-    void i18n.changeLanguage(userLanguage);
-    localStorage.setItem("app.language", userLanguage);
+    if (current !== preferredLanguage) {
+      void i18n.changeLanguage(preferredLanguage);
+    }
+    localStorage.setItem("app.language", preferredLanguage);
+    hasSyncedInitialLanguage.current = true;
   }, [i18n, userLanguage]);
 
   return (
