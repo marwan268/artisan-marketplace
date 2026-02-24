@@ -21,7 +21,7 @@ import type { OverviewRole } from "@/features/overview/api/use-overview-data";
 
 const ITEMS_PER_PAGE = 20;
 
-function OrdersPage() {
+function ArtisanOrdersPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const user = useAuthStore((state) => state.user);
@@ -177,4 +177,4 @@ function OrdersPage() {
   );
 }
 
-export default OrdersPage;
+export default ArtisanOrdersPage;

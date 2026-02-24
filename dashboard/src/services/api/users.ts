@@ -54,6 +54,8 @@ export const changePassword = async (
   payload: ChangePasswordPayload,
 ): Promise<ChangePasswordResponse> => {
   const response = await apiClient.patch("/api/auth/update-password", payload);
+  return response.data;
+};
 
 export type UserRole = "user" | "artisan" | "admin";
 export type ArtisanVerificationStatus = "pending" | "approved" | "rejected";
