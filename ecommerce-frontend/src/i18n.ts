@@ -633,6 +633,52 @@ void i18n.use(initReactI18next).init({
           outOfStockToast: "This product is out of stock",
           addedToCartToast: "Product added to cart",
         },
+        about: {
+          peopleAlt: "People collaborating",
+          hero: {
+            teamAlt: "Team collaborating in studio",
+            badge: "About Artisan Marketplace",
+            title:
+              "We combine craft, culture, and commerce for modern handmade living.",
+            description:
+              "Built for shoppers who want more than mass-produced items and for artisans who deserve direct access to customers who value quality.",
+            supportText:
+              "From discovery to delivery, we focus on trust, transparency, and story-driven shopping.",
+            exploreProducts: "Explore Products",
+            meetArtisans: "Meet Artisans",
+          },
+          whyChoose: {
+            title: "Why Choose Us",
+            heading: "Built on trust, driven by results",
+            tailoredTitle: "Tailored solutions",
+            tailoredDesc:
+              "Every seller workflow is adapted to product type, volume, and growth stage.",
+            clientTitle: "Client-centric operations",
+            clientDesc:
+              "We optimize discovery, checkout, and support around real customer behavior.",
+            securityTitle: "Security & compliance first",
+            securityDesc:
+              "From auth to order integrity, trust and safety are built into the platform.",
+          },
+          team: {
+            title: "Our Team",
+            heading: "Meet the People Behind the Innovation",
+            description:
+              "Our diverse team of strategists, developers, and technologists is united by a passion for solving real-world problems with smart, scalable solutions.",
+            viewAll: "View All",
+            role1: "Platform Product Lead",
+            role2: "Artisan Operations",
+            role3: "Seller Success Manager",
+            role4: "Customer Experience",
+          },
+          cta: {
+            kicker: "Work Showcase",
+            title: "Ready to take your artisan business to the next level?",
+            description:
+              "Join our seller ecosystem, publish your products, and start growing with a platform designed for creators.",
+            button: "Get a free consultation",
+          },
+        },
         contact: {
           title: "Contact Us",
           subtitle: "Have a question or need help? Reach out to our team and we'll get back to you as soon as possible.",
@@ -1330,6 +1376,53 @@ void i18n.use(initReactI18next).init({
           outOfStockToast: "Ce produit est en rupture de stock",
           addedToCartToast: "Produit ajouté au panier",
         },
+        about: {
+          peopleAlt: "Personnes en collaboration",
+          hero: {
+            teamAlt: "Équipe en collaboration dans un studio",
+            badge: "À propos d'Artisan Marketplace",
+            title:
+              "Nous réunissons artisanat, culture et commerce pour un mode de vie fait main moderne.",
+            description:
+              "Conçu pour les acheteurs qui veulent plus que des produits de masse et pour les artisans qui méritent un accès direct à des clients qui valorisent la qualité.",
+            supportText:
+              "De la découverte à la livraison, nous misons sur la confiance, la transparence et une expérience d'achat centrée sur les histoires.",
+            exploreProducts: "Explorer les produits",
+            meetArtisans: "Découvrir les artisans",
+          },
+          whyChoose: {
+            title: "Pourquoi nous choisir",
+            heading: "Bâti sur la confiance, guidé par les résultats",
+            tailoredTitle: "Solutions adaptées",
+            tailoredDesc:
+              "Chaque flux vendeur est adapté au type de produit, au volume et au stade de croissance.",
+            clientTitle: "Opérations centrées client",
+            clientDesc:
+              "Nous optimisons la découverte, le paiement et le support selon les comportements réels des clients.",
+            securityTitle: "Sécurité et conformité d'abord",
+            securityDesc:
+              "De l'authentification à l'intégrité des commandes, la confiance est intégrée à la plateforme.",
+          },
+          team: {
+            title: "Notre équipe",
+            heading: "Les personnes derrière l'innovation",
+            description:
+              "Notre équipe de stratèges, développeurs et experts technologiques partage la même ambition: résoudre des problèmes réels avec des solutions intelligentes et évolutives.",
+            viewAll: "Voir tout",
+            role1: "Responsable produit plateforme",
+            role2: "Opérations artisans",
+            role3: "Responsable succès vendeurs",
+            role4: "Expérience client",
+          },
+          cta: {
+            kicker: "Mise en avant",
+            title:
+              "Prêt à faire passer votre activité artisanale au niveau supérieur?",
+            description:
+              "Rejoignez notre écosystème vendeur, publiez vos produits et développez votre activité sur une plateforme pensée pour les créateurs.",
+            button: "Demander une consultation",
+          },
+        },
         contact: {
           title: "Contactez-nous",
           subtitle: "Vous avez une question ou besoin d'aide ? Contactez notre équipe et nous vous répondrons dès que possible.",
@@ -1991,6 +2084,51 @@ void i18n.use(initReactI18next).init({
             "للدعم، تواصل مع الحرفي مباشرة عبر بيانات الملف الشخصي.",
           outOfStockToast: "هذا المنتج غير متوفر",
           addedToCartToast: "تمت إضافة المنتج إلى السلة",
+        },
+        about: {
+          peopleAlt: "أشخاص يعملون معًا",
+          hero: {
+            teamAlt: "فريق يعمل معًا داخل الاستوديو",
+            badge: "حول Artisan Marketplace",
+            title: "نجمع بين الحِرفة والثقافة والتجارة لتجربة منتجات يدوية عصرية.",
+            description:
+              "منصة مخصصة للمتسوقين الذين يريدون أكثر من المنتجات الصناعية، وللحرفيين الذين يستحقون الوصول المباشر لعملاء يقدرون الجودة.",
+            supportText:
+              "من الاكتشاف إلى التوصيل، نركز على الثقة والشفافية وتجربة تسوق مبنية على قصة كل منتج.",
+            exploreProducts: "استكشاف المنتجات",
+            meetArtisans: "التعرف على الحرفيين",
+          },
+          whyChoose: {
+            title: "لماذا نحن",
+            heading: "مبني على الثقة ومدفوع بالنتائج",
+            tailoredTitle: "حلول مخصصة",
+            tailoredDesc:
+              "نُكيّف سير عمل كل بائع حسب نوع المنتج وحجم المبيعات ومرحلة النمو.",
+            clientTitle: "عمليات تتمحور حول العميل",
+            clientDesc:
+              "نحسّن الاكتشاف والدفع والدعم بناءً على سلوك العملاء الحقيقي.",
+            securityTitle: "الأمان والامتثال أولاً",
+            securityDesc:
+              "من تسجيل الدخول إلى سلامة الطلبات، الثقة عنصر أساسي في المنصة.",
+          },
+          team: {
+            title: "فريقنا",
+            heading: "الأشخاص وراء هذا الابتكار",
+            description:
+              "فريقنا المتنوع من الاستراتيجيين والمطورين وخبراء التقنية يجتمع على هدف واحد: حل المشكلات الواقعية بحلول ذكية وقابلة للتوسع.",
+            viewAll: "عرض الكل",
+            role1: "قائد منتج المنصة",
+            role2: "عمليات الحرفيين",
+            role3: "مدير نجاح البائعين",
+            role4: "تجربة العملاء",
+          },
+          cta: {
+            kicker: "عرض الأعمال",
+            title: "جاهز لنقل مشروعك الحرفي إلى المستوى التالي؟",
+            description:
+              "انضم إلى منظومة البائعين لدينا، وانشر منتجاتك، وابدأ النمو عبر منصة مصممة للمبدعين.",
+            button: "احصل على استشارة مجانية",
+          },
         },
         contact: {
           title: "اتصل بنا",
