@@ -6,6 +6,7 @@ export interface AuthUser {
   firstName: string;
   lastName: string;
   email: string;
+  profileImage?: string;
   role: "user" | "artisan" | "admin";
   isVerified?: boolean;
   profileImage?: string;
@@ -65,6 +66,12 @@ export interface ResetPasswordInput {
   passwordConfirm: string;
 }
 
+export interface UpdatePasswordInput {
+  currentPassword: string;
+  newPassword: string;
+  newPasswordConfirm: string;
+}
+
 export const signup = async (payload: SignupInput): Promise<AuthResponse> => {
   const formData = new FormData();
   formData.append("firstName", payload.firstName);
@@ -115,5 +122,12 @@ export const resetPassword = async (
   payload: ResetPasswordInput,
 ): Promise<AuthResponse> => {
   const response = await apiClient.patch(`/api/auth/reset-password/${token}`, payload);
+  return response.data;
+};
+
+export const updatePassword = async (
+  payload: UpdatePasswordInput,
+): Promise<AuthResponse> => {
+  const response = await apiClient.patch("/api/auth/update-password", payload);
   return response.data;
 };
