@@ -51,6 +51,12 @@ export interface UpdateUserPayload {
   isVerified?: boolean;
 }
 
+export interface UpdateCurrentUserPayload {
+  firstName?: string;
+  lastName?: string;
+  profileImage?: File;
+}
+
 const normalizeUser = (user: AdminUser): AdminUser => {
   const normalizedId = user.id ?? user._id;
   if (!normalizedId) return user;
@@ -93,4 +99,37 @@ export const updateUser = async (
 export const deleteUser = async (userId: string): Promise<DeleteUserResponse> => {
   const response = await apiClient.delete(`/api/users/${userId}`);
   return response.data;
+};
+
+export const updateCurrentUser = async (
+  payload: UpdateCurrentUserPayload,
+): Promise<UserResponse> => {
+  const formData = new FormData();
+
+  if (payload.firstName !== undefined) {
+    formData.append("firstName", payload.firstName);
+  }
+
+  if (payload.lastName !== undefined) {
+    formData.append("lastName", payload.lastName);
+  }
+
+  if (payload.profileImage) {
+    formData.append("profileImage", payload.profileImage);
+  }
+
+  const response = await apiClient.patch("/api/users/me", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
+
+  const data = response.data as UserResponse;
+  return {
+    ...data,
+    data: {
+      ...data.data,
+      user: normalizeUser(data.data.user),
+    },
+  };
 };
