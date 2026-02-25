@@ -3,7 +3,7 @@ import {
   MessageSquareText,
   Package,
   ShoppingCart,
-  Store,
+  Settings,
   Tags,
   UserRoundCog,
   Users,
@@ -27,11 +27,5 @@ export const artisanDefaultNav: DashboardNavItem[] = [
   { label: "My products", to: "/dashboard/products", icon: Package },
   { label: "Orders", to: "/dashboard/orders", icon: ShoppingCart },
   { label: "Reviews", to: "/dashboard/my-reviews", icon: MessageSquareText },
-  {
-    label: "Storefront",
-    to: "/dashboard/storefront",
-    icon: Store,
-    disabled: true,
-    badge: "Soon",
-  },
+  { label: "Settings", to: "/dashboard/settings", icon: Settings },
 ];
