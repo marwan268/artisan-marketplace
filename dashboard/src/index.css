@@ -192,4 +192,8 @@
   h6 {
     font-family: var(--font-display);
   }
+  .leaflet-container {
+    z-index: 0;
+    font-family: inherit;
+  }
 }

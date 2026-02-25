@@ -1,5 +1,91 @@
 import apiClient from "@/services/api/client";
 
+export interface ReviewUser {
+  _id: string;
+  firstName: string;
+  lastName: string;
+}
+
+export interface ReviewProductSummary {
+  _id?: string;
+  id?: string;
+  name?: string;
+  images?: string[];
+  price?: number;
+}
+
+export interface ReviewReply {
+  user: string | ReviewUser;
+  comment: string;
+  createdAt?: string;
+}
+
+export interface Review {
+  id?: string;
+  _id: string;
+  user: string | ReviewUser;
+  product: string | ReviewProductSummary;
+  rating: number;
+  comment?: string;
+  isVerifiedPurchase?: boolean;
+  images?: string[];
+  likes?: string[];
+  replies?: ReviewReply[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ReviewStatistics {
+  totalReviews: number;
+  averageRating: number;
+  verifiedPurchaseCount: number;
+  ratingDistribution: Array<{
+    rating: number;
+    count: number;
+    percentage: number;
+  }>;
+}
+
+export interface ReviewsResponse {
+  status: string;
+  total?: number;
+  page?: number;
+  pages?: number;
+  results?: number;
+  data: {
+    reviews: Review[];
+    statistics?: ReviewStatistics;
+  };
+}
+
+export interface ReviewResponse {
+  status: string;
+  data: {
+    review: Review;
+  };
+  message?: string;
+}
+
+export interface AddReplyPayload {
+  comment: string;
+}
+
+export const getProductReviews = async (
+  productId: string,
+  params?: { page?: number; limit?: number; sort?: string },
+): Promise<ReviewsResponse> => {
+  const response = await apiClient.get(`/api/reviews/product/${productId}`, { params });
+  return response.data;
+};
+
+export const addReplyToReview = async (
+  id: string,
+  payload: AddReplyPayload,
+): Promise<ReviewResponse> => {
+  const response = await apiClient.post(`/api/reviews/${id}/reply`, payload);
+  return response.data;
+};
+
 export interface AdminReviewEntityRef {
   _id?: string;
   id?: string;

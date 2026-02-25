@@ -8,6 +8,12 @@ export interface AuthUser {
   email: string;
   role: "user" | "artisan" | "admin";
   isVerified?: boolean;
+  profileImage?: string;
+  bio?: string;
+  specialty?: string;
+  location?: string;
+  locationCoordinates?: { lat: number; lng: number };
+  language?: "en" | "fr" | "ar";
   artisanVerificationStatus?: "pending" | "approved" | "rejected";
   artisanVerificationDocumentUrl?: string;
   artisanVerificationReviewNote?: string;
