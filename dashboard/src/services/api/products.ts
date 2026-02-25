@@ -223,6 +223,13 @@ export const updateProduct = async ({
         jsonPayload[key] = value;
       }
     });
+    // Always send dimensions explicitly so backend applies them (JSON body)
+    const dims = data.dimensions;
+    jsonPayload.dimensions = {
+      length: dims && typeof dims.length === "number" ? dims.length : 0,
+      width: dims && typeof dims.width === "number" ? dims.width : 0,
+      height: dims && typeof dims.height === "number" ? dims.height : 0,
+    };
     const response = await apiClient.patch(`/api/products/${id}`, jsonPayload);
     return response.data;
   }

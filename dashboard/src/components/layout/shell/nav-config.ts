@@ -26,6 +26,7 @@ export const artisanDefaultNav: DashboardNavItem[] = [
   { label: "Overview", to: "/dashboard", icon: LayoutDashboard },
   { label: "My products", to: "/dashboard/products", icon: Package },
   { label: "Orders", to: "/dashboard/orders", icon: ShoppingCart },
+  { label: "Reviews", to: "/dashboard/my-reviews", icon: MessageSquareText },
   {
     label: "Storefront",
     to: "/dashboard/storefront",

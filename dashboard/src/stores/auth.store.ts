@@ -6,6 +6,7 @@ interface AuthState {
   token: string | null;
   user: AuthUser | null;
   setAuth: (payload: { token?: string; user?: AuthUser }) => void;
+  updateUser: (fields: Partial<AuthUser>) => void;
   clearAuth: () => void;
 }
 
@@ -42,6 +43,15 @@ export const useAuthStore = create<AuthState>((set) => ({
         token: nextToken,
         user: nextUser,
       };
+    }),
+  updateUser: (fields) =>
+    set((state) => {
+      if (!state.user) return state;
+      const nextUser = { ...state.user, ...fields };
+      if (typeof window !== "undefined") {
+        localStorage.setItem("currentUser", JSON.stringify(nextUser));
+      }
+      return { user: nextUser };
     }),
   clearAuth: () => {
     if (typeof window !== "undefined") {

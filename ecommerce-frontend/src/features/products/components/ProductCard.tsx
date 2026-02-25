@@ -38,15 +38,26 @@ function ProductCard({
   const averageRating = Number(product.ratingsAverage ?? 0).toFixed(1);
   const reviewsCount = product.ratingsQuantity ?? 0;
   const inStock = (product.quantity ?? 0) > 0;
+  const productImages = (product.images ?? []).filter(
+    (image): image is string => Boolean(image && image.trim()),
+  );
+  const imagesToRender = productImages.length > 0 ? productImages : [""];
   const artisanName = `${product.seller?.firstName ?? ""} ${product.seller?.lastName ?? ""}`.trim();
   const artisanInitials = `${product.seller?.firstName?.[0] ?? ""}${product.seller?.lastName?.[0] ?? ""}`.toUpperCase() || "A";
 
   return (
     <Card className="group flex h-full flex-col gap-0 overflow-hidden rounded-2xl border-border/70 bg-card/80 py-0 shadow-sm transition hover:shadow-lg">
       <div className="relative border-b border-border/60 bg-muted/40">
-        <Carousel opts={{ loop: product.images.length > 1, align: "start" }} className="w-full">
+        <Carousel
+          opts={{
+            loop: imagesToRender.length > 1,
+            align: "start",
+            direction: isRtl ? "rtl" : "ltr",
+          }}
+          className="w-full"
+        >
           <CarouselContent className="ml-0">
-            {(product.images.length > 0 ? product.images : [""]).map((image, idx) => (
+            {imagesToRender.map((image, idx) => (
               <CarouselItem key={`${productId || "product"}-img-${idx}`} className="pl-0">
                 <div className="aspect-square w-full overflow-hidden">
                   {image ? (
@@ -64,7 +75,7 @@ function ProductCard({
               </CarouselItem>
             ))}
           </CarouselContent>
-          {product.images.length > 1 && (
+          {imagesToRender.length > 1 && (
             <>
               <CarouselPrevious className="left-3 border-border/60 bg-background/80 backdrop-blur" />
               <CarouselNext className="right-3 border-border/60 bg-background/80 backdrop-blur" />

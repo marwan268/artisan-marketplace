@@ -30,7 +30,9 @@ interface NavbarMobileMenuProps {
   currentUser?: User;
   fullName: string;
   fallbackInitials: string;
+  showBecomeSeller: boolean;
   onClose: () => void;
+  onBecomeSeller: () => void;
   onSignOut: () => void;
 }
 
@@ -39,7 +41,9 @@ function NavbarMobileMenu({
   currentUser,
   fullName,
   fallbackInitials,
+  showBecomeSeller,
   onClose,
+  onBecomeSeller,
   onSignOut,
 }: NavbarMobileMenuProps) {
   const { t, i18n } = useTranslation();
@@ -72,6 +76,18 @@ function NavbarMobileMenu({
           <div className="rounded-2xl border border-border/70 bg-card/70 p-4">
             <NavbarLinks mobile onNavigate={onClose} />
           </div>
+
+          {showBecomeSeller && (
+            <div className="rounded-2xl border border-border/70 bg-card/70 p-4">
+              <button
+                type="button"
+                className="inline-flex w-full items-center justify-center rounded-md border border-border bg-background px-4 py-2 text-sm font-medium text-foreground transition hover:bg-accent"
+                onClick={onBecomeSeller}
+              >
+                {t("nav.becomeSeller")}
+              </button>
+            </div>
+          )}
 
           {!currentUser ? (
             <div className="rounded-2xl border border-border/70 bg-card/70 p-4">
