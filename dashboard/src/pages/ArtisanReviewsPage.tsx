@@ -292,7 +292,7 @@ function ReviewItem({ review }: { review: Review }) {
         <Button
           type="button"
           variant="outline"
-          size="xs"
+          size="sm"
           className="h-7 px-2 text-xs"
           onClick={() => setShowReplyForm((prev) => !prev)}
         >
