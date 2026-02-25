@@ -9,7 +9,6 @@ export interface AuthUser {
   profileImage?: string;
   role: "user" | "artisan" | "admin";
   isVerified?: boolean;
-  profileImage?: string;
   bio?: string;
   specialty?: string;
   location?: string;
