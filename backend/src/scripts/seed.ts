@@ -287,7 +287,7 @@ const inferProductPhysicalSpec = (
 };
 
 const seed = async () => {
-  const dbUri = process.env.DATABASE_LOCAL;
+  const dbUri = process.env.MONGO_URI;
   if (!dbUri) {
     throw new Error("DATABASE_LOCAL is not set in backend/.env");
   }
@@ -352,7 +352,9 @@ const seed = async () => {
     images: string[];
   }> = [];
 
-  const categoryByName = new Map(categories.map((category) => [category.name, category]));
+  const categoryByName = new Map(
+    categories.map((category) => [category.name, category]),
+  );
   const artisanBySpecialty = new Map(
     artisans
       .filter((artisan) => Boolean(artisan.specialty))
@@ -391,7 +393,13 @@ const seed = async () => {
       .slice(0, 3);
 
     const tags = Array.from(
-      new Set([category.slug, "handmade", "artisan", artisan.firstName.toLowerCase(), ...nameTokens]),
+      new Set([
+        category.slug,
+        "handmade",
+        "artisan",
+        artisan.firstName.toLowerCase(),
+        ...nameTokens,
+      ]),
     );
     const physicalSpec = inferProductPhysicalSpec(
       sourceProduct.categoryName,
