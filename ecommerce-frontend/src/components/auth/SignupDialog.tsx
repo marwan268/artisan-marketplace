@@ -1,6 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -15,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import {
   InputGroup,
   InputGroupAddon,
+  InputGroupButton,
   InputGroupInput,
   InputGroupText,
 } from "@/components/ui/input-group";
@@ -31,6 +34,7 @@ interface SignupDialogProps {
 function SignupDialog({ onGoToLogin, onSuccess }: SignupDialogProps) {
   const { t } = useTranslation();
   const signupMutation = useSignup();
+  const [showPassword, setShowPassword] = useState(false);
 
   const form = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
@@ -152,13 +156,26 @@ function SignupDialog({ onGoToLogin, onSuccess }: SignupDialogProps) {
                     <InputGroupInput
                       {...field}
                       id="signup-password"
-                      type="password"
+                      type={showPassword ? "text" : "password"}
                       aria-invalid={fieldState.invalid}
                       placeholder="Create a secure password"
                       autoComplete="new-password"
                     />
                     <InputGroupAddon align="inline-end">
                       <InputGroupText>{field.value.length}/64</InputGroupText>
+                      <InputGroupButton
+                        type="button"
+                        size="icon-xs"
+                        variant="ghost"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                      >
+                        {showPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </InputGroupButton>
                     </InputGroupAddon>
                   </InputGroup>
                   <FieldDescription>
@@ -177,14 +194,25 @@ function SignupDialog({ onGoToLogin, onSuccess }: SignupDialogProps) {
                   <FieldLabel htmlFor="signup-confirm-password">
                     {t("auth.confirmPassword")}
                   </FieldLabel>
-                  <Input
-                    {...field}
-                    id="signup-confirm-password"
-                    type="password"
-                    aria-invalid={fieldState.invalid}
-                    placeholder="Repeat password"
-                    autoComplete="new-password"
-                  />
+                  <div className="relative">
+                    <Input
+                      {...field}
+                      id="signup-confirm-password"
+                      type={showPassword ? "text" : "password"}
+                      aria-invalid={fieldState.invalid}
+                      placeholder="Repeat password"
+                      autoComplete="new-password"
+                      className="pr-10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
               )}

@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { LoaderCircle } from "lucide-react";
+import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 
 import AuthSplitCard from "@/components/auth/AuthSplitCard";
 import { signupSchema, type SignupFormValues } from "@/components/auth/auth.schemas";
@@ -18,6 +18,7 @@ interface SignupCardProps {
 function SignupCard({ onGoToLogin, onSignupSuccess, onError }: SignupCardProps) {
   const signupMutation = useSignup();
   const proofInputRef = useRef<HTMLInputElement | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
   const form = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
@@ -131,13 +132,24 @@ function SignupCard({ onGoToLogin, onSignupSuccess, onError }: SignupCardProps) 
           <label htmlFor="signup-password" className="text-sm font-medium">
             Password
           </label>
-          <Input
-            id="signup-password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="Create a secure password"
-            {...form.register("password")}
-          />
+          <div className="relative">
+            <Input
+              id="signup-password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="Create a secure password"
+              className="pr-10"
+              {...form.register("password")}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
           {form.formState.errors.password && (
             <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>
           )}
@@ -147,13 +159,24 @@ function SignupCard({ onGoToLogin, onSignupSuccess, onError }: SignupCardProps) 
           <label htmlFor="signup-confirm-password" className="text-sm font-medium">
             Confirm password
           </label>
-          <Input
-            id="signup-confirm-password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="Repeat password"
-            {...form.register("confirmPassword")}
-          />
+          <div className="relative">
+            <Input
+              id="signup-confirm-password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="Repeat password"
+              className="pr-10"
+              {...form.register("confirmPassword")}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
           {form.formState.errors.confirmPassword && (
             <p className="text-xs text-destructive">
               {form.formState.errors.confirmPassword.message}
