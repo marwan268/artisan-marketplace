@@ -10,9 +10,8 @@ import { useTranslation } from "react-i18next";
 import NavbarLinks from "@/components/navbar/NavbarLinks";
 import NavbarMobileMenu from "@/components/navbar/NavbarMobileMenu";
 import NavbarUserMenu from "@/components/navbar/NavbarUserMenu";
-import LanguageSwitcher from "@/components/navbar/LanguageSwitcher";
+import NavbarQuickSettings from "@/components/navbar/NavbarQuickSettings";
 import NotificationsBell from "@/components/navbar/NotificationsBell";
-import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { selectCartCount, useCartStore } from "@/stores/cart.store";
 import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/services/api/errors";
@@ -29,8 +28,7 @@ function Navbar() {
   const currentUser = currentUserResponse?.data?.user ?? undefined;
   const sellerDashboardUrl =
     import.meta.env.VITE_SELLER_DASHBOARD_URL || "http://localhost:5174";
-  const shouldShowBecomeSeller =
-    !currentUser || currentUser.role === "user";
+  const shouldShowBecomeSeller = !currentUser;
   const isRtl = (i18n.resolvedLanguage || i18n.language || "en") === "ar";
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
@@ -97,9 +95,11 @@ function Navbar() {
             className="flex items-center gap-3 text-foreground"
             onClick={closeMobileMenu}
           >
-            <span className="text-2xl font-semibold tracking-tight sm:text-3xl [font-family:var(--font-display)]">
-              LOGO
-            </span>
+            <img
+              src={isRtl ? "/Logo-Ar.png" : "/Logo-En.png"}
+              alt="Artisan Marketplace"
+              className="h-10 w-auto object-contain sm:h-12"
+            />
           </Link>
         </div>
 
@@ -123,12 +123,7 @@ function Navbar() {
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="hidden md:block">
-              <LanguageSwitcher />
-            </div>
-            <AnimatedThemeToggler
-              className="hidden h-10 w-10 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-sm transition hover:bg-accent md:inline-flex"
-            />
+            <NavbarQuickSettings />
 
             <Link
               to="/cart"

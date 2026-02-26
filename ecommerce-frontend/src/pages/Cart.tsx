@@ -7,16 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useBatchTranslation } from "@/features/translations/api/use-batch-translation";
 import { selectCartCount, selectCartSubtotal, useCartStore } from "@/stores/cart.store";
-
-const formatCurrency = (value: number): string =>
-  new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 2,
-  }).format(value);
+import { useCurrencyFormatter } from "@/lib/currency";
 
 function Cart() {
   const { t, i18n } = useTranslation();
+  const { formatCurrency } = useCurrencyFormatter();
   const navigate = useNavigate();
   const items = useCartStore((state) => state.items);
   const removeItem = useCartStore((state) => state.removeItem);

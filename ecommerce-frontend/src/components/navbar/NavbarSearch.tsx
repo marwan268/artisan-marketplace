@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import { useBatchTranslation } from "@/features/translations/api/use-batch-translation";
 import { cn } from "@/lib/utils";
 import { getProductSearchSuggestions } from "@/services/api/products";
+import { useCurrencyFormatter } from "@/lib/currency";
 
 type SearchCategory = "products" | "artisans";
 
@@ -56,6 +57,7 @@ function NavbarSearch({
   hasVerifyBanner = false,
 }: NavbarSearchProps) {
   const { t, i18n } = useTranslation();
+  const { formatCurrency } = useCurrencyFormatter();
   const navigate = useNavigate();
   const isRtl = (i18n.resolvedLanguage || i18n.language || "en") === "ar";
   const isHeroVariant = variant === "hero";
@@ -498,7 +500,7 @@ function NavbarSearch({
                                   : "text-muted-foreground",
                               )}
                             >
-                              ${product.price}
+                              {formatCurrency(product.price)}
                             </p>
                           </div>
                         </button>

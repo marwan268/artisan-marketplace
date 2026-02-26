@@ -4,16 +4,11 @@ import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useGetMyOrders } from "@/features/orders/api/use-get-my-orders";
 import { useBatchTranslation } from "@/features/translations/api/use-batch-translation";
-
-const formatCurrency = (value: number): string =>
-  new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 2,
-  }).format(value);
+import { useCurrencyFormatter } from "@/lib/currency";
 
 function Orders() {
   const { t, i18n } = useTranslation();
+  const { formatCurrency } = useCurrencyFormatter();
   const { data, isPending } = useGetMyOrders();
   const orders = data?.data?.orders ?? [];
   const orderItemNames = orders.flatMap((order) =>

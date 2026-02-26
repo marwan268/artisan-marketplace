@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import AuthDialog from "@/components/auth/AuthDialog";
 import NavbarLinks from "@/components/navbar/NavbarLinks";
 import LanguageSwitcher from "@/components/navbar/LanguageSwitcher";
+import CurrencySwitcher from "@/components/navbar/CurrencySwitcher";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -69,6 +70,7 @@ function NavbarMobileMenu({
           <div className="rounded-2xl border border-border/70 bg-card/70 p-4">
             <div className={`flex items-center justify-between gap-3 ${isRtl ? "flex-row-reverse" : ""}`}>
               <LanguageSwitcher />
+              <CurrencySwitcher />
               <AnimatedThemeToggler className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-sm transition hover:bg-accent" />
             </div>
           </div>

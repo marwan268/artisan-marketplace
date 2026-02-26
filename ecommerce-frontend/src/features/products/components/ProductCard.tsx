@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/carousel";
 import type { Product } from "@/services/api/products";
 import { cn } from "@/lib/utils";
+import { useCurrencyFormatter } from "@/lib/currency";
 
 interface ProductCardProps {
   product: Product;
@@ -33,6 +34,7 @@ function ProductCard({
   onAddToCart,
 }: ProductCardProps) {
   const { t, i18n } = useTranslation();
+  const { formatCurrency } = useCurrencyFormatter();
   const isRtl = (i18n.resolvedLanguage || i18n.language || "en") === "ar";
   const productId = product._id ?? product.id ?? "";
   const averageRating = Number(product.ratingsAverage ?? 0).toFixed(1);
@@ -141,7 +143,9 @@ function ProductCard({
         <div className="flex items-end justify-between gap-2">
           <div>
             <p className="text-[11px] text-muted-foreground">{t("productsPage.price")}</p>
-            <p className="text-lg font-bold leading-none text-foreground">${product.price}</p>
+            <p className="text-lg font-bold leading-none text-foreground">
+              {formatCurrency(product.price)}
+            </p>
           </div>
           <div className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1 text-[11px] text-foreground">
             <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />

@@ -12,18 +12,21 @@ import { getApiErrorMessage } from "@/services/api/errors";
 import type { User } from "@/services/api/users";
 import { useUpdateCurrentUser } from "@/features/users/api/use-update-current-user";
 import EditableSection from "@/features/settings/components/EditableSection";
+import { useCurrencyStore } from "@/stores/currency.store";
 
 const profileSchema = z.object({
   firstName: z.string().trim().min(2).max(50),
   lastName: z.string().trim().min(2).max(50),
   language: z.string().trim().min(2),
   timezone: z.string().trim().min(2),
-  currency: z.string().trim().min(2),
+  currency: z.enum(["MAD", "USD"]),
 });
 
 type ProfileValues = z.infer<typeof profileSchema>;
 
 const PREFS_KEY = "settings.profilePreferences";
+const resolveCurrency = (value?: string): "MAD" | "USD" =>
+  value === "USD" ? "USD" : "MAD";
 
 interface ProfilePreferencesSectionProps {
   user: User;
@@ -33,6 +36,8 @@ function ProfilePreferencesSection({ user }: ProfilePreferencesSectionProps) {
   const { t, i18n } = useTranslation();
   const [isEditing, setIsEditing] = useState(false);
   const updateCurrentUserMutation = useUpdateCurrentUser();
+  const currency = useCurrencyStore((state) => state.currency);
+  const setCurrency = useCurrencyStore((state) => state.setCurrency);
   const activeLanguage = (user.language ||
     i18n.resolvedLanguage ||
     i18n.language ||
@@ -50,7 +55,7 @@ function ProfilePreferencesSection({ user }: ProfilePreferencesSectionProps) {
       lastName: user.lastName,
       language: activeLanguage,
       timezone: "UTC+00:00",
-      currency: "USD",
+      currency: resolveCurrency(currency),
     },
   });
 
@@ -70,9 +75,11 @@ function ProfilePreferencesSection({ user }: ProfilePreferencesSectionProps) {
       lastName: user.lastName,
       language: activeLanguage,
       timezone: localPrefs.timezone || "UTC+00:00",
-      currency: localPrefs.currency || "USD",
+      currency: localPrefs.currency
+        ? resolveCurrency(localPrefs.currency)
+        : resolveCurrency(currency),
     });
-  }, [activeLanguage, form, user]);
+  }, [activeLanguage, currency, form, user]);
 
   const values = form.watch();
 
@@ -93,6 +100,7 @@ function ProfilePreferencesSection({ user }: ProfilePreferencesSectionProps) {
           currency: data.currency,
         }),
       );
+      setCurrency(data.currency);
 
       toast.success(t("settings.profilePrefsUpdated"));
       setIsEditing(false);
@@ -208,7 +216,16 @@ function ProfilePreferencesSection({ user }: ProfilePreferencesSectionProps) {
                   <FieldLabel htmlFor="settings-currency">
                     {t("settings.currency")}
                   </FieldLabel>
-                  <Input {...field} id="settings-currency" aria-invalid={fieldState.invalid} />
+                  <select
+                    id="settings-currency"
+                    className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-9 w-full rounded-md border px-3 py-1 text-base shadow-sm transition-colors focus-visible:ring-1 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
+                    aria-invalid={fieldState.invalid}
+                    value={field.value}
+                    onChange={(event) => field.onChange(event.target.value)}
+                  >
+                    <option value="MAD">MAD</option>
+                    <option value="USD">USD</option>
+                  </select>
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
               )}

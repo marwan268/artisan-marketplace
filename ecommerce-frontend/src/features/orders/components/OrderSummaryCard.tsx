@@ -2,7 +2,8 @@ import { useTranslation } from "react-i18next";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Order } from "@/services/api/orders";
-import { formatCurrency, formatDate } from "@/features/orders/utils/order-format";
+import { formatDate } from "@/features/orders/utils/order-format";
+import { useCurrencyFormatter } from "@/lib/currency";
 
 interface OrderSummaryCardProps {
   order: Order;
@@ -11,6 +12,7 @@ interface OrderSummaryCardProps {
 
 function OrderSummaryCard({ order, sellerLabel }: OrderSummaryCardProps) {
   const { t } = useTranslation();
+  const { formatCurrency } = useCurrencyFormatter();
 
   return (
     <Card className="rounded-2xl border-border/70">

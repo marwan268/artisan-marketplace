@@ -12,11 +12,13 @@ import { useGetProduct } from "@/features/products/api/use-get-product";
 import ProductReviewsSection from "@/features/reviews/components/ProductReviewsSection";
 import { useBatchTranslation } from "@/features/translations/api/use-batch-translation";
 import { useCartStore } from "@/stores/cart.store";
+import { useCurrencyFormatter } from "@/lib/currency";
 
 type DetailTab = "details" | "features" | "returns";
 
 function ProductDetails() {
   const { t, i18n } = useTranslation();
+  const { formatCurrency } = useCurrencyFormatter();
   const { id = "" } = useParams();
   const { data: productResponse, isPending } = useGetProduct(id);
   const product = productResponse?.data?.product;
@@ -171,7 +173,7 @@ function ProductDetails() {
 
           <div className="flex items-end gap-3">
             <p className="text-3xl font-bold text-foreground">
-              ${product.price}
+              {formatCurrency(product.price)}
             </p>
           </div>
 
