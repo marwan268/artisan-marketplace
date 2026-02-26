@@ -3,6 +3,8 @@ import nodemailer from "nodemailer";
 import dotenv from "dotenv";
 dotenv.config();
 
+export type FrontendApp = "store" | "dashboard";
+
 export interface EmailOptions {
   to: string;
   subject: string;
@@ -10,16 +12,48 @@ export interface EmailOptions {
   text?: string;
 }
 
+const toBool = (value?: string) => value?.trim().toLowerCase() === "true";
+const normalizeUrl = (url: string) => url.trim().replace(/\/+$/, "");
+
+const getFrontendBaseUrl = (app: FrontendApp): string => {
+  const defaultStoreUrl = "http://localhost:5173";
+  const defaultDashboardUrl = "http://localhost:5174";
+  const legacyUrl = process.env.FRONTEND_URL;
+
+  if (app === "dashboard") {
+    return normalizeUrl(
+      process.env.DASHBOARD_FRONTEND_URL || legacyUrl || defaultDashboardUrl,
+    );
+  }
+
+  return normalizeUrl(process.env.STORE_FRONTEND_URL || legacyUrl || defaultStoreUrl);
+};
+
+const buildFrontendUrl = (app: FrontendApp, path: string) =>
+  `${getFrontendBaseUrl(app)}${path.startsWith("/") ? path : `/${path}`}`;
+
 // Create transporter once and reuse it
 const createTransporter = () => {
+  const port = Number(process.env.EMAIL_PORT || "587");
+  const secure = process.env.EMAIL_SECURE ? toBool(process.env.EMAIL_SECURE) : port === 465;
+  const service = process.env.EMAIL_SERVICE;
+  const auth = {
+    user: process.env.EMAIL_USERNAME,
+    pass: process.env.EMAIL_PASSWORD,
+  };
+
+  if (service) {
+    return nodemailer.createTransport({
+      service,
+      auth,
+    });
+  }
+
   return nodemailer.createTransport({
     host: process.env.EMAIL_HOST,
-    port: parseInt(process.env.EMAIL_PORT || "587"),
-    secure: false,
-    auth: {
-      user: process.env.EMAIL_USERNAME,
-      pass: process.env.EMAIL_PASSWORD,
-    },
+    port,
+    secure,
+    auth,
   });
 };
 
@@ -28,8 +62,11 @@ const transporter = createTransporter();
 
 // Send generic email
 export const sendEmail = async (options: EmailOptions): Promise<void> => {
+  const fromName = process.env.EMAIL_FROM_NAME || process.env.APP_NAME || "Artisan Marketplace";
+  const fromAddress = process.env.EMAIL_FROM || process.env.EMAIL_USERNAME;
+
   const mailOptions = {
-    from: `${process.env.EMAIL_FROM_NAME} <${process.env.EMAIL_FROM}>`,
+    from: `${fromName} <${fromAddress}>`,
     to: options.to,
     subject: options.subject,
     html: options.html,
@@ -43,8 +80,12 @@ export const sendEmail = async (options: EmailOptions): Promise<void> => {
 export const sendVerificationEmail = async (
   email: string,
   token: string,
+  frontendApp: FrontendApp = "store",
 ): Promise<void> => {
-  const verificationUrl = `${process.env.FRONTEND_URL}/verify-email/${token}`;
+  const verificationUrl = buildFrontendUrl(
+    frontendApp,
+    `/verify-email/${encodeURIComponent(token)}`,
+  );
 
   const html = `
     <!DOCTYPE html>
@@ -60,7 +101,8 @@ export const sendVerificationEmail = async (
           display: inline-block; 
           padding: 12px 24px; 
           background-color: #4F46E5; 
-          color: white; 
+          color: #ffffff !important; 
+          -webkit-text-fill-color: #ffffff !important;
           text-decoration: none; 
           border-radius: 5px; 
           font-weight: bold;
@@ -77,7 +119,7 @@ export const sendVerificationEmail = async (
           <p>Hello,</p>
           <p>Thank you for registering! Please verify your email address by clicking the button below:</p>
           <p style="text-align: center; margin: 30px 0;">
-            <a href="${verificationUrl}" class="button">Verify Email Address</a>
+            <a href="${verificationUrl}" class="button" style="color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; text-decoration:none;">Verify Email Address</a>
           </p>
           <p>Or copy and paste this link into your browser:</p>
           <p style="word-break: break-all; background-color: #eee; padding: 10px; border-radius: 5px;">
@@ -108,8 +150,12 @@ export const sendVerificationEmail = async (
 export const sendPasswordResetEmail = async (
   email: string,
   token: string,
+  frontendApp: FrontendApp = "store",
 ): Promise<void> => {
-  const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${token}`;
+  const resetUrl = buildFrontendUrl(
+    frontendApp,
+    `/reset-password/${encodeURIComponent(token)}`,
+  );
 
   const html = `
     <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto;">
@@ -120,7 +166,7 @@ export const sendPasswordResetEmail = async (
         <p>Hello,</p>
         <p>You requested a password reset. Click the button below to reset your password:</p>
         <div style="text-align: center; margin: 30px 0;">
-          <a href="${resetUrl}" style="display: inline-block; padding: 12px 24px; background-color: #4F46E5; color: white; text-decoration: none; border-radius: 5px; font-weight: bold;">
+          <a href="${resetUrl}" style="display: inline-block; padding: 12px 24px; background-color: #4F46E5; color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; text-decoration: none; border-radius: 5px; font-weight: bold;">
             Reset Password
           </a>
         </div>

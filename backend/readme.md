@@ -25,6 +25,35 @@ NODE_ENV=development
 
 MONGO_URI="mongodb+srv://<username>:<password>@cluster0.ht3xicn.mongodb.net/?appName=Cluster0"
 DATABASE_LOCAL="mongodb://127.0.0.1:27017/artisan"
+
+# JWT
+JWT_SECRET="replace-with-a-strong-secret"
+JWT_EXPIRES_IN="7d"
+
+# SMTP (real provider, not Mailtrap)
+# Example for Gmail SMTP:
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=465
+EMAIL_SECURE=true
+EMAIL_USERNAME="your-business-email@gmail.com"
+EMAIL_PASSWORD="your-app-password"
+EMAIL_FROM="your-business-email@gmail.com"
+EMAIL_FROM_NAME="Artisan Marketplace"
+
+# Optional if using a provider service preset (e.g. gmail, outlook)
+# EMAIL_SERVICE=gmail
+
+# Frontend URLs used in verification/reset emails
+STORE_FRONTEND_URL="http://localhost:5173"
+DASHBOARD_FRONTEND_URL="http://localhost:5174"
+
+# Backward-compatible fallback (optional)
+FRONTEND_URL="http://localhost:5173"
+
+# CORS list (comma separated)
+CORS_ORIGIN="http://localhost:5173,http://localhost:5174"
+
+APP_NAME="Artisan Marketplace"
 ```
 
 ### 🔐 Important Notes
@@ -65,3 +94,19 @@ http://localhost:3000
 - Express
 - MongoDB & Mongoose
 - Zod (input validation)
+
+---
+
+## 📧 Recommended setup for real email delivery
+
+Use a transactional mailbox/provider (Brevo, SendGrid, Postmark, AWS SES) and plug its SMTP credentials into the `EMAIL_*` variables above.
+
+Fast local option:
+1. Create a dedicated sender mailbox (not a personal inbox).
+2. Generate SMTP credentials (or app password for Gmail).
+3. Set `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_SECURE`, `EMAIL_USERNAME`, `EMAIL_PASSWORD`, and `EMAIL_FROM`.
+4. Restart the backend server.
+
+The backend now supports separate email links for:
+- `STORE_FRONTEND_URL` for shoppers/ecommerce.
+- `DASHBOARD_FRONTEND_URL` for artisans/admin dashboard.

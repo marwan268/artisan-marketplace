@@ -9,11 +9,15 @@ import type {
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import {
+  type FrontendApp,
   sendPasswordResetEmail,
   sendVerificationEmail,
 } from "../utils/email.utils.ts";
 import { generateToken } from "../utils/jwt.utils.ts";
 import { createNotification } from "../services/notification.service.ts";
+
+const resolveFrontendAppByRole = (role?: string): FrontendApp =>
+  role === "artisan" || role === "admin" ? "dashboard" : "store";
 
 export const signup = async (
   req: Request<{}, {}, SignUpInput>,
@@ -73,9 +77,10 @@ export const signup = async (
 
     // Generate verification token
     const verificationToken = await user.createEmailVerificationToken();
+    const frontendApp = resolveFrontendAppByRole(user.role);
 
     // Send verification email
-    await sendVerificationEmail(email, verificationToken);
+    await sendVerificationEmail(email, verificationToken, frontendApp);
 
     const userResponse = {
       id: user._id,
@@ -102,7 +107,7 @@ export const signup = async (
     res.status(201).json({
       status: "success",
       message: isArtisanSignup
-        ? "Artisan account submitted successfully. Your verification document is pending admin review."
+        ? "Artisan account submitted successfully. Please verify your email, then wait for admin review of your verification document."
         : "User registered successfully! Please check your email to verify your account.",
       ...(token ? { token } : {}),
       data: {
@@ -243,9 +248,10 @@ export const resendVerificationEmail = async (
 
     // Generate verification token
     const verificationToken = await user.createEmailVerificationToken();
+    const frontendApp = resolveFrontendAppByRole(user.role);
 
     // Send verification email
-    await sendVerificationEmail(email, verificationToken);
+    await sendVerificationEmail(email, verificationToken, frontendApp);
 
     user.verificationEmailRequestCount += 1;
     user.verificationEmailRequestWindowStart ??= now;
@@ -385,12 +391,10 @@ export const forgotPassword = async (
     // 2) Generate password reset token
     const resetToken = await user.createPasswordResetToken();
 
-    // 3) Create reset URL
-    const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
-
     // 4) Send email
     try {
-      await sendPasswordResetEmail(email, resetToken);
+      const frontendApp = resolveFrontendAppByRole(user.role);
+      await sendPasswordResetEmail(email, resetToken, frontendApp);
 
       res.status(200).json({
         status: "success",
