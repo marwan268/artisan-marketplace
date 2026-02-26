@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 dotenv.config();
 
 export type FrontendApp = "store" | "dashboard";
+type EmailProvider = "smtp" | "brevo" | "resend";
 
 export interface EmailOptions {
   to: string;
@@ -14,6 +15,25 @@ export interface EmailOptions {
 
 const toBool = (value?: string) => value?.trim().toLowerCase() === "true";
 const normalizeUrl = (url: string) => url.trim().replace(/\/+$/, "");
+const EMAIL_REQUEST_TIMEOUT_MS = Number(process.env.EMAIL_REQUEST_TIMEOUT_MS || "10000");
+
+const resolveEmailProvider = (): EmailProvider => {
+  const configured = process.env.EMAIL_PROVIDER?.trim().toLowerCase();
+
+  if (!configured || configured === "auto") {
+    if (process.env.BREVO_API_KEY) return "brevo";
+    if (process.env.RESEND_API_KEY) return "resend";
+    return "smtp";
+  }
+
+  if (configured === "smtp" || configured === "brevo" || configured === "resend") {
+    return configured;
+  }
+
+  throw new Error(
+    `Unsupported EMAIL_PROVIDER value "${process.env.EMAIL_PROVIDER}". Use smtp, brevo, resend, or auto.`,
+  );
+};
 
 const getFrontendBaseUrl = (app: FrontendApp): string => {
   const defaultStoreUrl = "http://localhost:5173";
@@ -32,11 +52,17 @@ const getFrontendBaseUrl = (app: FrontendApp): string => {
 const buildFrontendUrl = (app: FrontendApp, path: string) =>
   `${getFrontendBaseUrl(app)}${path.startsWith("/") ? path : `/${path}`}`;
 
-// Create transporter once and reuse it
 const createTransporter = () => {
   const port = Number(process.env.EMAIL_PORT || "587");
   const secure = process.env.EMAIL_SECURE ? toBool(process.env.EMAIL_SECURE) : port === 465;
   const service = process.env.EMAIL_SERVICE;
+
+  if (!service && !process.env.EMAIL_HOST) {
+    throw new Error(
+      "Missing SMTP configuration. Set EMAIL_HOST (or EMAIL_SERVICE) when EMAIL_PROVIDER=smtp.",
+    );
+  }
+
   const auth = {
     user: process.env.EMAIL_USERNAME,
     pass: process.env.EMAIL_PASSWORD,
@@ -46,6 +72,9 @@ const createTransporter = () => {
     return nodemailer.createTransport({
       service,
       auth,
+      connectionTimeout: EMAIL_REQUEST_TIMEOUT_MS,
+      greetingTimeout: EMAIL_REQUEST_TIMEOUT_MS,
+      socketTimeout: EMAIL_REQUEST_TIMEOUT_MS * 2,
     });
   }
 
@@ -54,26 +83,121 @@ const createTransporter = () => {
     port,
     secure,
     auth,
+    connectionTimeout: EMAIL_REQUEST_TIMEOUT_MS,
+    greetingTimeout: EMAIL_REQUEST_TIMEOUT_MS,
+    socketTimeout: EMAIL_REQUEST_TIMEOUT_MS * 2,
   });
 };
 
-// Singleton transporter instance
-const transporter = createTransporter();
+let transporter: nodemailer.Transporter | null = null;
+
+const getTransporter = () => {
+  if (!transporter) {
+    transporter = createTransporter();
+  }
+  return transporter;
+};
+
+const sendJsonPost = async (
+  url: string,
+  headers: Record<string, string>,
+  body: Record<string, unknown>,
+) => {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), EMAIL_REQUEST_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...headers,
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      const details = await response.text().catch(() => "");
+      throw new Error(
+        `Email provider request failed (${response.status} ${response.statusText})${
+          details ? `: ${details}` : ""
+        }`,
+      );
+    }
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error(`Email provider request timed out after ${EMAIL_REQUEST_TIMEOUT_MS}ms`);
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+};
 
 // Send generic email
 export const sendEmail = async (options: EmailOptions): Promise<void> => {
   const fromName = process.env.EMAIL_FROM_NAME || process.env.APP_NAME || "Artisan Marketplace";
   const fromAddress = process.env.EMAIL_FROM || process.env.EMAIL_USERNAME;
+  const provider = resolveEmailProvider();
 
-  const mailOptions = {
-    from: `${fromName} <${fromAddress}>`,
-    to: options.to,
-    subject: options.subject,
-    html: options.html,
-    text: options.text,
-  };
+  if (!fromAddress) {
+    throw new Error("Missing sender email. Set EMAIL_FROM or EMAIL_USERNAME.");
+  }
 
-  await transporter.sendMail(mailOptions);
+  if (provider === "smtp") {
+    const mailOptions = {
+      from: `${fromName} <${fromAddress}>`,
+      to: options.to,
+      subject: options.subject,
+      html: options.html,
+      text: options.text,
+    };
+
+    await getTransporter().sendMail(mailOptions);
+    return;
+  }
+
+  if (provider === "brevo") {
+    const apiKey = process.env.BREVO_API_KEY;
+    if (!apiKey) {
+      throw new Error("Missing BREVO_API_KEY for EMAIL_PROVIDER=brevo");
+    }
+
+    const url = process.env.BREVO_API_URL || "https://api.brevo.com/v3/smtp/email";
+
+    await sendJsonPost(
+      url,
+      { "api-key": apiKey },
+      {
+        sender: { name: fromName, email: fromAddress },
+        to: [{ email: options.to }],
+        subject: options.subject,
+        htmlContent: options.html,
+        ...(options.text ? { textContent: options.text } : {}),
+      },
+    );
+    return;
+  }
+
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    throw new Error("Missing RESEND_API_KEY for EMAIL_PROVIDER=resend");
+  }
+
+  const url = process.env.RESEND_API_URL || "https://api.resend.com/emails";
+
+  await sendJsonPost(
+    url,
+    { Authorization: `Bearer ${apiKey}` },
+    {
+      from: `${fromName} <${fromAddress}>`,
+      to: [options.to],
+      subject: options.subject,
+      html: options.html,
+      ...(options.text ? { text: options.text } : {}),
+    },
+  );
 };
 
 // Send verification email
@@ -97,14 +221,14 @@ export const sendVerificationEmail = async (
         .container { max-width: 600px; margin: 0 auto; padding: 20px; }
         .header { background-color: #4F46E5; color: white; padding: 20px; text-align: center; }
         .content { padding: 30px; background-color: #f9f9f9; }
-        .button { 
-          display: inline-block; 
-          padding: 12px 24px; 
-          background-color: #4F46E5; 
-          color: #ffffff !important; 
+        .button {
+          display: inline-block;
+          padding: 12px 24px;
+          background-color: #4F46E5;
+          color: #ffffff !important;
           -webkit-text-fill-color: #ffffff !important;
-          text-decoration: none; 
-          border-radius: 5px; 
+          text-decoration: none;
+          border-radius: 5px;
           font-weight: bold;
         }
         .footer { margin-top: 20px; text-align: center; color: #666; font-size: 12px; }

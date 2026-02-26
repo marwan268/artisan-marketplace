@@ -30,17 +30,31 @@ DATABASE_LOCAL="mongodb://127.0.0.1:27017/artisan"
 JWT_SECRET="replace-with-a-strong-secret"
 JWT_EXPIRES_IN="7d"
 
-# SMTP (real provider, not Mailtrap)
-# Example for Gmail SMTP:
-EMAIL_HOST=smtp.gmail.com
-EMAIL_PORT=465
-EMAIL_SECURE=true
-EMAIL_USERNAME="your-business-email@gmail.com"
-EMAIL_PASSWORD="your-app-password"
-EMAIL_FROM="your-business-email@gmail.com"
+# Email provider mode: auto | smtp | brevo | resend
+# auto will prefer BREVO_API_KEY, then RESEND_API_KEY, else SMTP.
+EMAIL_PROVIDER=auto
+
+# Sender identity (required for all providers)
+EMAIL_FROM="no-reply@yourdomain.com"
 EMAIL_FROM_NAME="Artisan Marketplace"
 
-# Optional if using a provider service preset (e.g. gmail, outlook)
+# HTTP email API timeout (ms)
+EMAIL_REQUEST_TIMEOUT_MS=10000
+
+# Option A: Brevo API (recommended on Render free)
+BREVO_API_KEY="xkeysib-..."
+# BREVO_API_URL="https://api.brevo.com/v3/smtp/email"
+
+# Option B: Resend API
+# RESEND_API_KEY="re_..."
+# RESEND_API_URL="https://api.resend.com/emails"
+
+# Option C: SMTP (works locally; on Render free SMTP ports are blocked)
+# EMAIL_HOST=smtp.gmail.com
+# EMAIL_PORT=465
+# EMAIL_SECURE=true
+# EMAIL_USERNAME="your-business-email@gmail.com"
+# EMAIL_PASSWORD="your-app-password"
 # EMAIL_SERVICE=gmail
 
 # Frontend URLs used in verification/reset emails
@@ -97,16 +111,25 @@ http://localhost:3000
 
 ---
 
-## 📧 Recommended setup for real email delivery
+## 📧 Production Email on Render
 
-Use a transactional mailbox/provider (Brevo, SendGrid, Postmark, AWS SES) and plug its SMTP credentials into the `EMAIL_*` variables above.
+For Render free instances, use API-based email (`brevo` or `resend`) instead of SMTP.
 
-Fast local option:
-1. Create a dedicated sender mailbox (not a personal inbox).
-2. Generate SMTP credentials (or app password for Gmail).
-3. Set `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_SECURE`, `EMAIL_USERNAME`, `EMAIL_PASSWORD`, and `EMAIL_FROM`.
-4. Restart the backend server.
+Brevo quick setup:
+1. Create a Brevo account and verify sender/domain.
+2. Generate an API key.
+3. Set:
+   - `EMAIL_PROVIDER=brevo`
+   - `BREVO_API_KEY=...`
+   - `EMAIL_FROM=verified@yourdomain.com`
+   - `EMAIL_FROM_NAME=Artisan Marketplace`
+4. Redeploy backend.
 
-The backend now supports separate email links for:
-- `STORE_FRONTEND_URL` for shoppers/ecommerce.
-- `DASHBOARD_FRONTEND_URL` for artisans/admin dashboard.
+Required production URL vars:
+- `STORE_FRONTEND_URL=https://your-store-domain.com`
+- `DASHBOARD_FRONTEND_URL=https://your-dashboard-domain.com`
+- `CORS_ORIGIN=https://your-store-domain.com,https://your-dashboard-domain.com`
+
+The backend uses:
+- `STORE_FRONTEND_URL` for shopper email links.
+- `DASHBOARD_FRONTEND_URL` for artisan/admin email links.
