@@ -21,8 +21,7 @@ if (process.env.NODE_ENV === "development") {
 
 const allowedOrigins = (
   process.env.CORS_ORIGIN ||
-  process.env.FRONTEND_URL ||
-  "https://artisan-marketplace-eight.vercel.app,http://127.0.0.1:5173"
+  "https://artisan-marketplace-eight.vercel.app,http://127.0.0.1:5173,http://127.0.0.1:5174"
 )
   .split(",")
   .map((origin) => origin.trim())

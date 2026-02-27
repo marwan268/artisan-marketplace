@@ -18,6 +18,7 @@ import EditProductPage from "@/pages/EditProductPage";
 import ResetPasswordPage from "@/pages/ResetPasswordPage";
 import SettingsPage from "@/pages/SettingsPage";
 import VerifyEmailPage from "@/pages/VerifyEmailPage";
+import AdminOrdersPage from "./pages/AdminOrdersPage";
 
 function App() {
   return (
@@ -29,7 +30,10 @@ function App() {
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/dashboard/products" element={<ProductsPage />} />
         <Route path="/dashboard/products/new" element={<AddProductPage />} />
-        <Route path="/dashboard/products/:id/edit" element={<EditProductPage />} />
+        <Route
+          path="/dashboard/products/:id/edit"
+          element={<EditProductPage />}
+        />
         <Route path="/dashboard/orders" element={<OrdersPage />} />
         <Route path="/dashboard/orders/:id" element={<OrderDetailPage />} />
         <Route path="/dashboard/settings" element={<SettingsPage />} />
@@ -38,6 +42,7 @@ function App() {
       <Route element={<RequireAdminRoute />}>
         <Route path="/dashboard/artisans" element={<AdminArtisansPage />} />
         <Route path="/dashboard/categories" element={<AdminCategoriesPage />} />
+        <Route path="/dashboard/orders" element={<AdminOrdersPage />} />
         <Route path="/dashboard/reviews" element={<AdminReviewsPage />} />
         <Route path="/dashboard/users" element={<AdminUsersPage />} />
         <Route path="/dashboard/profile" element={<AdminProfilePage />} />

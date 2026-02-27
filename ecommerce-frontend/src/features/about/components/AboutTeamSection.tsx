@@ -14,28 +14,24 @@ function AboutTeamSection({ isRtl }: AboutTeamSectionProps) {
 
   const teamMembers = [
     {
-      name: "Zakaria Elghem",
-      role: t("about.team.role1"),
-      image:
-        "https://images.unsplash.com/photo-1568602471122-7832951cc4c5?auto=format&fit=crop&w=600&q=80",
+      name: "Walid Hdayach",
+      role: "Fullstack Developper",
+      image: "/team/walid-hdayach.jpg",
     },
     {
-      name: "Imane Zahiri",
-      role: t("about.team.role2"),
-      image:
-        "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80",
+      name: "Amine BOUAAYDA",
+      role: "Fullstack Developper",
+      image: "/team/amine-bouaayda.jpg",
     },
     {
-      name: "Rachid Karimi",
-      role: t("about.team.role3"),
-      image:
-        "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80",
+      name: "Zakaria Elghenam",
+      role: "Fullstack Developper",
+      image: "/team/zakaria-elghenam.jpg",
     },
     {
-      name: "Polina Steward",
-      role: t("about.team.role4"),
-      image:
-        "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=600&q=80",
+      name: "Marouane Naciri",
+      role: "Fullstack Developper",
+      image: "/team/marouane-naciri.jpg",
     },
   ];
 

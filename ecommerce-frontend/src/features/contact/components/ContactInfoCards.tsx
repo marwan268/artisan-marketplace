@@ -11,14 +11,14 @@ function ContactInfoCards() {
     {
       icon: Mail,
       title: t("contact.emailTitle"),
-      value: "support@artisanmarketplace.com",
+      value: "assala.marketplace@gmail.com",
       color: "text-primary",
       bgColor: "bg-primary/15",
     },
     {
       icon: Phone,
       title: t("contact.phoneTitle"),
-      value: "+1 (555) 010-2040",
+      value: "0682124453",
       color: "text-secondary-foreground",
       bgColor: "bg-secondary/50",
     },
