@@ -42,16 +42,28 @@ function HomeFooterSection() {
             {t("home.explore")}
           </h3>
           <div className="mt-3 flex flex-col gap-2 text-sm">
-            <Link to="/products" className="text-muted-foreground hover:text-foreground">
+            <Link
+              to="/products"
+              className="text-muted-foreground hover:text-foreground"
+            >
               {t("nav.products")}
             </Link>
-            <Link to="/about" className="text-muted-foreground hover:text-foreground">
+            <Link
+              to="/about"
+              className="text-muted-foreground hover:text-foreground"
+            >
               {t("nav.aboutUs")}
             </Link>
-            <Link to="/contact" className="text-muted-foreground hover:text-foreground">
+            <Link
+              to="/contact"
+              className="text-muted-foreground hover:text-foreground"
+            >
               {t("nav.contactUs")}
             </Link>
-            <Link to="/cart" className="text-muted-foreground hover:text-foreground">
+            <Link
+              to="/cart"
+              className="text-muted-foreground hover:text-foreground"
+            >
               {t("nav.cart")}
             </Link>
           </div>
@@ -61,14 +73,14 @@ function HomeFooterSection() {
           <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground/90">
             {t("home.contact")}
           </h3>
-          <div className="mt-3 space-y-2 text-sm text-muted-foreground">
+          <div className="mt-3 space-y-2 text-sm text-muted-foreground flex flex-col">
             <p className="inline-flex items-center gap-2">
               <Mail className="h-4 w-4" />
-              support@artisanmarketplace.com
+              assala.marketplace@gmail.com
             </p>
             <p className="inline-flex items-center gap-2">
               <Phone className="h-4 w-4" />
-              +1 (555) 010-2040
+              0682124453
             </p>
             <p className="inline-flex items-center gap-2">
               <MapPin className="h-4 w-4" />
@@ -126,7 +138,8 @@ function HomeFooterSection() {
 
       <div className="flex flex-wrap items-center justify-between gap-2 p-6 text-xs text-muted-foreground sm:px-8">
         <p>
-          © {new Date().getFullYear()} Artisan Marketplace. {t("home.rightsReserved")}
+          © {new Date().getFullYear()} Artisan Marketplace.{" "}
+          {t("home.rightsReserved")}
         </p>
         <div className="flex items-center gap-4">
           <Link to="/contact" className="hover:text-foreground">
