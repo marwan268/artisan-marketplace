@@ -10,7 +10,7 @@ import AdminUsersPage from "@/pages/AdminUsersPage";
 import AuthPage from "@/pages/AuthPage";
 import DashboardPage from "@/pages/DashboardPage";
 import ArtisanReviewsPage from "@/pages/ArtisanReviewsPage";
-import OrdersPage from "@/pages/ArtisanOrdersPage";
+import OrdersPage from "@/pages/OrdersPage";
 import OrderDetailPage from "@/pages/OrderDetailPage";
 import ProductsPage from "@/pages/ProductsPage";
 import AddProductPage from "@/pages/AddProductPage";
