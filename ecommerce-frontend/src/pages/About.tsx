@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+
 import {
   Users,
   Heart,
@@ -16,52 +17,52 @@ function About() {
   const { t } = useTranslation();
 
   const stats = [
-    { icon: Users, value: "5000+", label: t("about.statArtisans") },
-    { icon: Heart, value: "50K+", label: t("about.statCustomers") },
-    { icon: Globe, value: "100+", label: t("about.statCountries") },
+    { icon: Users, value: "5000+", label: t("about.artisans") },
+    { icon: Heart, value: "50K+", label: t("about.happyCustomers") },
+    { icon: Globe, value: "100+", label: t("about.countries") },
   ];
 
   const values = [
     {
       icon: Hammer,
-      title: t("about.valueQualityTitle"),
-      description: t("about.valueQualityDesc"),
+      title: t("about.handcraftedQuality"),
+      description: t("about.handcraftedQualityDesc"),
     },
     {
       icon: Leaf,
-      title: t("about.valueSustainableTitle"),
-      description: t("about.valueSustainableDesc"),
+      title: t("about.sustainablePractices"),
+      description: t("about.sustainablePracticesDesc"),
     },
     {
       icon: Star,
-      title: t("about.valueEmpowermentTitle"),
-      description: t("about.valueEmpowermentDesc"),
+      title: t("about.artisanEmpowerment"),
+      description: t("about.artisanEmpowermentDesc"),
     },
   ];
 
   const team = [
     {
       name: "Amine BOUAAYDA",
-      role: t("about.teamRole"),
-      bio: t("about.teamBioAmine"),
+      role: "Full Stack Developer",
+    
       initial: "A",
     },
     {
       name: "Marouane NACIRI",
-      role: t("about.teamRole"),
-      bio: t("about.teamBioMarouane"),
+      role: "Full Stack Developer",
+      
       initial: "M",
     },
     {
       name: "Walid Hdayach",
-      role: t("about.teamRole"),
-      bio: t("about.teamBioWalid"),
+      role: "Full Stack Developer",
+      
       initial: "W",
     },
     {
       name: "Zakaria ELGHENAM",
-      role: t("about.teamRole"),
-      bio: t("about.teamBioZakaria"),
+      role: "Full Stack Developer",
+      
       initial: "Z",
     },
   ];
@@ -75,7 +76,7 @@ function About() {
             {t("about.heroTitle")}
           </h1>
           <p className="max-w-lg text-base leading-7 text-muted-foreground">
-            {t("about.heroDescription")}
+            {t("about.heroDesc")}
           </p>
           <Button asChild size="lg" className="rounded-full px-7">
             <Link to="/products">
@@ -87,7 +88,7 @@ function About() {
 
         <div className="overflow-hidden rounded-2xl">
           <img
-            src="https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=1200&q=80"
+            src="https://images.unsplash.com/photo-1550697318-929498858774?q=80&w=387&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
             alt={t("about.heroImageAlt")}
             className="h-72 w-full object-cover sm:h-96"
           />
@@ -111,7 +112,7 @@ function About() {
       <section className="grid items-center gap-8 py-12 lg:grid-cols-2 lg:gap-12">
         <div className="overflow-hidden rounded-2xl">
           <img
-            src="https://images.unsplash.com/photo-1519677100203-a0e668c92439?auto=format&fit=crop&w=1200&q=80"
+            src="https://images.unsplash.com/photo-1546989411-fdd94c3c5ebe?q=80&w=870&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
             alt={t("about.storyImageAlt")}
             className="h-72 w-full object-cover sm:h-96"
           />
@@ -119,7 +120,7 @@ function About() {
 
         <div className="space-y-5">
           <h2 className="text-3xl font-bold text-foreground [font-family:var(--font-display)] sm:text-4xl">
-            {t("about.storyTitle")}
+            {t("about.ourStory")}
           </h2>
           <p className="text-sm leading-7 text-muted-foreground">
             {t("about.storyP1")}
@@ -136,7 +137,7 @@ function About() {
       {/* ── Our Core Values ── */}
       <section className="space-y-8 py-12">
         <h2 className="text-center text-3xl font-bold text-foreground [font-family:var(--font-display)] sm:text-4xl">
-          {t("about.valuesTitle")}
+          {t("about.coreValues")}
         </h2>
 
         <div className="grid gap-6 sm:grid-cols-3">
@@ -160,7 +161,7 @@ function About() {
       {/* ── Meet Our Team ── */}
       <section className="space-y-8 py-12">
         <h2 className="text-center text-3xl font-bold text-foreground [font-family:var(--font-display)] sm:text-4xl">
-          {t("about.teamTitle")}
+          {t("about.meetTeam")}
         </h2>
 
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -185,22 +186,22 @@ function About() {
       </section>
 
       {/* ── Join Our Community CTA ── */}
-      <section className="my-12 rounded-2xl border border-border/70 bg-card p-8 text-center sm:p-12">
-        <h2 className="text-3xl font-bold text-foreground [font-family:var(--font-display)] sm:text-4xl">
-          {t("about.ctaTitle")}
+      <section className="my-12 rounded-2xl bg-[#8B6F47] p-8 text-center text-white sm:p-12">
+        <h2 className="text-3xl font-bold text-white [font-family:var(--font-display)] sm:text-4xl">
+          {t("about.joinCommunity")}
         </h2>
-        <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">
-          {t("about.ctaDescription")}
+        <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-white/90">
+          {t("about.joinCommunityDesc")}
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
-          <Button asChild size="lg" className="rounded-full px-7">
+          <Button asChild size="lg" className="rounded-full bg-white px-7 text-[#8B6F47] hover:bg-white/90">
             <Link to="/products">
-              {t("about.ctaStartShopping")}
+              {t("about.startShopping")}
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </Button>
-          <Button asChild variant="outline" size="lg" className="rounded-full px-7">
-            <Link to="/artisans">{t("about.ctaBecomeArtisan")}</Link>
+          <Button asChild variant="outline" size="lg" className="rounded-full border-white px-7 text-white hover:bg-white/10">
+            <Link to="/artisans">{t("about.becomeArtisan")}</Link>
           </Button>
         </div>
       </section>
